@@ -67,20 +67,57 @@ function toResult(result) {
   };
 }
 
+// Google calls window.gm_authFailure when the key is rejected (e.g. the site URL
+// isn't in the key's allowed referrers). In that case geocode() never settles,
+// so we remember the failure and stop waiting on the JavaScript API.
+let mapsAuthFailed = false;
+const authWaiters = new Set();
+window.gm_authFailure = () => {
+  mapsAuthFailed = true;
+  authWaiters.forEach((reject) => reject(new Error("Google Maps rejected the API key for this site")));
+  authWaiters.clear();
+};
+
+function withTimeout(promise, ms, label) {
+  let timer;
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error(`${label} timed out`)), ms);
+    }),
+  ]).finally(() => clearTimeout(timer));
+}
+
 async function viaMapsJs(lat, lng) {
+  if (mapsAuthFailed) throw new Error("Google Maps rejected the API key for this site");
   const maps = await loadMapsGeocoding();
   const geocoder = new maps.Geocoder();
-  const { results } = await geocoder.geocode({ location: { lat, lng } });
-  if (!results?.length) throw new Error("No address found for this location");
-  return toResult(results[0]);
+
+  let rejectOnAuth;
+  const authFailure = new Promise((_, reject) => {
+    rejectOnAuth = reject;
+    authWaiters.add(reject);
+  });
+
+  try {
+    const { results } = await withTimeout(
+      Promise.race([geocoder.geocode({ location: { lat, lng } }), authFailure]),
+      8000,
+      "Google Maps geocoding"
+    );
+    if (!results?.length) throw new Error("No address found for this location");
+    return toResult(results[0]);
+  } finally {
+    authWaiters.delete(rejectOnAuth);
+  }
 }
 
 async function viaRest(lat, lng) {
-  const res = await fetch(
+  const res = await withTimeout(fetch(
     `https://maps.googleapis.com/maps/api/geocode/json?latlng=${lat},${lng}&key=${encodeURIComponent(
       API_KEY
     )}`
-  );
+  ), 8000, "Geocoding request");
   const data = await res.json();
   if (data.status !== "OK" || !data.results?.length) {
     throw new Error(
