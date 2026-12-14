@@ -1,7 +1,6 @@
 import { useState } from "react";
-import { db } from "../firebase";
-import { addDoc, collection, serverTimestamp } from "firebase/firestore";
 import { useNavigate } from "react-router-dom";
+import { RateLimitError, submitReport } from "../lib/submitReport";
 import { getCategory, getSeverity } from "../constants/categories";
 import CategoryPicker from "./CategoryPicker";
 import SeverityPicker from "./SeverityPicker";
@@ -148,7 +147,7 @@ export default function IncidentForm() {
 
     try {
       const category = getCategory(typeValue);
-      await addDoc(collection(db, "incidents"), {
+      await submitReport(user.uid, {
         typeValue: category.value,
         severity: getSeverity(severity).value,
         type: category.label,
@@ -156,22 +155,27 @@ export default function IncidentForm() {
         location: loc,
         locationName: locationName || loc,
         coords: coords ? { lat: coords.lat, lng: coords.lng } : null,
-        userId: user.uid,
         status: "unverified",
         hidden: false,
-        createdAt: serverTimestamp(),
       });
 
       navigate("/dashboard", { state: { submitted: true } });
     } catch (err) {
-      console.error("Error saving incident:", err);
-      setMessage({
-        kind: "error",
-        text:
-          err.code === "permission-denied"
-            ? "The report was rejected by the server. Please check the details and try again."
-            : "Failed to submit the report. Check your connection and try again.",
-      });
+      if (err instanceof RateLimitError) {
+        setMessage({
+          kind: "error",
+          text: `To prevent spam, each person can post one report per minute. Please try again in ${err.secondsLeft} seconds — your details are still here.`,
+        });
+      } else {
+        console.error("Error saving incident:", err);
+        setMessage({
+          kind: "error",
+          text:
+            err.code === "permission-denied"
+              ? "The report was rejected by the server. Please check the details and try again."
+              : "Failed to submit the report. Check your connection and try again.",
+        });
+      }
       setSubmitting(false);
     }
   };

@@ -10,6 +10,7 @@ import "leaflet/dist/leaflet.css";
 import { CATEGORIES, getCategory, getSeverity, hasValidCoords } from "../constants/categories";
 import { formatTime, placeLabel } from "../lib/format";
 import { sortNewestFirst } from "../lib/reports";
+import { DEFAULT_PERIOD, PERIODS, inPeriod, periodCutoff } from "../lib/periods";
 import { useAuth } from "../auth/authContext";
 import { CategoryBadge, SeverityBadge, StatusBadge } from "./ui";
 
@@ -86,6 +87,7 @@ export default function ReportsDashboard() {
   const [filterType, setFilterType] = useState("All");
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState("newest"); // "newest" | "urgent"
+  const [period, setPeriod] = useState(DEFAULT_PERIOD);
   const navigate = useNavigate();
   const location = useLocation();
   const [showSubmitted, setShowSubmitted] = useState(
@@ -99,38 +101,59 @@ export default function ReportsDashboard() {
     }
   }, [location.state, location.pathname, navigate]);
 
-  // Live Firestore sync
+  // Live Firestore sync — only reports moderators haven't hidden, within the chosen period.
+  // The period filter needs a composite index (hidden + createdAt). If that index is
+  // missing, fall back to loading all visible reports and filtering in the browser.
   useEffect(() => {
-    // Public view: only reports moderators haven't hidden. Sorted in the browser
-    // (newest first) so this query doesn't need a composite Firestore index.
-    const q = query(collection(db, "incidents"), where("hidden", "==", false));
-    const unsub = onSnapshot(
-      q,
-      (snap) => {
-        setIncidents(
-          sortNewestFirst(
-            snap.docs.map((d) => ({
-              id: d.id,
-              // "estimate" shows a time immediately for a report that was just submitted
-              ...d.data({ serverTimestamps: "estimate" }),
-            }))
-          )
-        );
-        setStatus("ready");
-        setErrorMsg("");
-      },
-      (err) => {
-        console.error("Firestore listener error:", err);
-        setStatus("error");
-        setErrorMsg(
-          err.code === "permission-denied"
-            ? "Reports can't be loaded right now because the database refused access. Please try again later."
-            : "Reports can't be loaded right now. Check your connection and try again."
-        );
-      }
+    const cutoff = periodCutoff(period);
+    const base = collection(db, "incidents");
+    const toList = (snap) =>
+      sortNewestFirst(
+        snap.docs
+          .map((d) => ({
+            id: d.id,
+            // "estimate" shows a time immediately for a report that was just submitted
+            ...d.data({ serverTimestamps: "estimate" }),
+          }))
+          .filter((r) => inPeriod(r, cutoff))
+      );
+    let unsub = () => {};
+    const listen = (q, isFallback) => {
+      unsub = onSnapshot(
+        q,
+        (snap) => {
+          setIncidents(toList(snap));
+          setStatus("ready");
+          setErrorMsg("");
+        },
+        (err) => {
+          if (!isFallback && err.code === "failed-precondition") {
+            console.warn("Missing Firestore index — loading without the date filter. Create it here:", err.message);
+            listen(query(base, where("hidden", "==", false)), true);
+            return;
+          }
+          onError(err);
+        }
+      );
+    };
+    const onError = (err) => {
+      console.error("Firestore listener error:", err);
+      setStatus("error");
+      setErrorMsg(
+        err.code === "permission-denied"
+          ? "Reports can't be loaded right now because the database refused access. Please try again later."
+          : "Reports can't be loaded right now. Check your connection and try again."
+      );
+    };
+    setStatus("loading");
+    listen(
+      cutoff
+        ? query(base, where("hidden", "==", false), where("createdAt", ">=", cutoff))
+        : query(base, where("hidden", "==", false)),
+      false
     );
     return () => unsub();
-  }, []);
+  }, [period]);
 
   // Filter + search
   const filtered = useMemo(() => {
@@ -153,12 +176,14 @@ export default function ReportsDashboard() {
 
   const mapped = filtered.filter((inc) => hasValidCoords(inc.coords));
   const points = mapped.map((inc) => [inc.coords.lat, inc.coords.lng]);
-  const filtersActive = filterType !== "All" || search.trim() !== "" || sortBy !== "newest";
+  const filtersActive =
+    filterType !== "All" || search.trim() !== "" || sortBy !== "newest" || period !== DEFAULT_PERIOD;
 
   const resetFilters = () => {
     setFilterType("All");
     setSearch("");
     setSortBy("newest");
+    setPeriod(DEFAULT_PERIOD);
   };
 
   return (
@@ -227,6 +252,19 @@ export default function ReportsDashboard() {
           >
             <option value="newest">Newest first</option>
             <option value="urgent">Most urgent first</option>
+          </select>
+
+          <select
+            value={period}
+            onChange={(e) => setPeriod(e.target.value)}
+            className="w-full sm:w-auto px-3 py-2.5 border border-gray-300 rounded-lg text-sm sm:text-base bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            aria-label="Time period"
+          >
+            {PERIODS.map((p) => (
+              <option key={p.value} value={p.value}>
+                {p.label}
+              </option>
+            ))}
           </select>
 
           <input
@@ -336,8 +374,18 @@ export default function ReportsDashboard() {
               <div className="text-5xl mb-3">{incidents.length === 0 ? "🛡️" : "🔍"}</div>
               {incidents.length === 0 ? (
                 <>
-                  <p className="text-lg font-medium text-gray-700">No incidents reported yet</p>
-                  <p className="text-sm">When someone reports an incident, it will appear here instantly.</p>
+                  <p className="text-lg font-medium text-gray-700">
+                    {period === "all" ? "No incidents reported yet" : `No incidents in the ${PERIODS.find((p) => p.value === period).label.toLowerCase()}`}
+                  </p>
+                  <p className="text-sm mb-4">When someone reports an incident, it will appear here instantly.</p>
+                  {period !== "all" && (
+                    <button
+                      onClick={() => setPeriod("all")}
+                      className="px-4 py-2 rounded-lg border border-gray-300 text-sm font-medium hover:bg-gray-50"
+                    >
+                      Show all time
+                    </button>
+                  )}
                 </>
               ) : (
                 <>
