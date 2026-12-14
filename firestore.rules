@@ -1,0 +1,38 @@
+// Firestore security rules for Community Safety Alert.
+// These are the rules published in the Firebase console (Firestore Database → Rules).
+// This file is a reference copy: editing it does NOT change the live rules —
+// paste changes into the console (or deploy with the Firebase CLI).
+//
+// - Anyone can read reports (public community dashboard).
+// - Anyone can create a report, but only with the expected shape.
+// - Nobody can edit or delete reports from the app.
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /incidents/{id} {
+      allow read: if true;
+
+      allow create: if
+        request.resource.data.keys().hasOnly(
+          ['typeValue','type','color','description','location','locationName','coords','createdAt'])
+        && request.resource.data.typeValue in
+          ['fire','crime','violence','accident','disaster','medical','other']
+        && request.resource.data.description is string
+        && request.resource.data.description.size() > 0
+        && request.resource.data.description.size() <= 1000
+        && request.resource.data.location is string
+        && request.resource.data.location.size() > 0
+        && request.resource.data.location.size() <= 300
+        && request.resource.data.createdAt == request.time
+        && (!('coords' in request.resource.data)
+            || request.resource.data.coords == null
+            || (request.resource.data.coords.lat is number
+                && request.resource.data.coords.lng is number
+                && request.resource.data.coords.lat >= -90 && request.resource.data.coords.lat <= 90
+                && request.resource.data.coords.lng >= -180 && request.resource.data.coords.lng <= 180));
+
+      allow update, delete: if false;
+    }
+  }
+}
