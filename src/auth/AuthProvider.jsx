@@ -18,15 +18,23 @@ import { doc, getDoc } from "firebase/firestore";
 import { auth, db } from "../firebase";
 import { AuthContext } from "./authContext";
 
+// When a guest account is linked to Google, Firebase keeps the Google name/photo on
+// the linked provider entry (providerData) rather than on the user itself.
+function providerProfile(u) {
+  const p = (u?.providerData || []).find((x) => x?.displayName || x?.photoURL);
+  return { displayName: p?.displayName || null, photoURL: p?.photoURL || null, email: p?.email || null };
+}
+
 // A plain snapshot of the Firebase user, so React re-renders when we change it.
 function snapshot(u) {
   if (!u) return null;
+  const fromProvider = providerProfile(u);
   return {
     uid: u.uid,
     isAnonymous: u.isAnonymous,
-    email: u.email,
-    displayName: u.displayName,
-    photoURL: u.photoURL,
+    email: u.email || fromProvider.email,
+    displayName: u.displayName || fromProvider.displayName,
+    photoURL: u.photoURL || fromProvider.photoURL,
   };
 }
 
@@ -87,7 +95,12 @@ export default function AuthProvider({ children }) {
     const current = auth.currentUser;
     if (current?.isAnonymous) {
       try {
-        await linkWithPopup(current, provider);
+        const result = await linkWithPopup(current, provider);
+        // Copy the Google name/photo onto the account itself so it's stored permanently.
+        const google = providerProfile(result.user);
+        if (!result.user.displayName && (google.displayName || google.photoURL)) {
+          await updateProfile(result.user, { displayName: google.displayName, photoURL: google.photoURL });
+        }
         await refresh();
         return { linked: true };
       } catch (err) {
@@ -129,6 +142,15 @@ export default function AuthProvider({ children }) {
     await sendPasswordResetEmail(auth, email);
   }, []);
 
+  const updateDisplayName = useCallback(
+    async (name) => {
+      if (!auth.currentUser) return;
+      await updateProfile(auth.currentUser, { displayName: name.trim() || null });
+      await refresh();
+    },
+    [refresh]
+  );
+
   const logOut = useCallback(async () => {
     await signOut(auth); // the listener then starts a fresh guest session
   }, []);
@@ -144,9 +166,10 @@ export default function AuthProvider({ children }) {
       signUpWithEmail,
       signInWithEmail,
       resetPassword,
+      updateDisplayName,
       logOut,
     }),
-    [user, ready, authError, isAdmin, signInWithGoogle, signUpWithEmail, signInWithEmail, resetPassword, logOut]
+    [user, ready, authError, isAdmin, signInWithGoogle, signUpWithEmail, signInWithEmail, resetPassword, updateDisplayName, logOut]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

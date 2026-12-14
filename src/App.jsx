@@ -16,7 +16,11 @@ const navClass = ({ isActive }) =>
 
 function NavBar() {
   const { user, isGuest, isAdmin } = useAuth();
-  const accountLabel = !user || isGuest ? "Sign in" : (user.displayName || user.email || "Account").split(" ")[0];
+  // First name if set, otherwise the part of the email before "@".
+  const accountLabel =
+    !user || isGuest
+      ? "Sign in"
+      : user.displayName?.trim().split(/\s+/)[0] || user.email?.split("@")[0] || "Account";
 
   return (
     <nav className="bg-blue-600 text-white px-4 py-3 shadow">

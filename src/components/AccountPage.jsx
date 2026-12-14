@@ -132,6 +132,71 @@ function SignInPanel({ isGuest, hasGuestReports }) {
   );
 }
 
+// Shows the display name with an inline "Edit name" form.
+function NameEditor({ user }) {
+  const { updateDisplayName } = useAuth();
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState(user.displayName || "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  if (!editing) {
+    return (
+      <p className="font-semibold text-gray-800 flex flex-wrap items-center gap-x-2">
+        <span className="truncate">{user.displayName || <span className="text-gray-500 font-normal">No name set</span>}</span>
+        <button
+          type="button"
+          onClick={() => {
+            setValue(user.displayName || "");
+            setError("");
+            setEditing(true);
+          }}
+          className="text-xs font-medium text-blue-700 hover:underline"
+        >
+          {user.displayName ? "Edit name" : "Add your name"}
+        </button>
+      </p>
+    );
+  }
+
+  return (
+    <form
+      className="flex flex-wrap items-center gap-2"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setBusy(true);
+        setError("");
+        try {
+          await updateDisplayName(value.slice(0, 60));
+          setEditing(false);
+        } catch (err) {
+          console.error(err);
+          setError("Couldn't save your name. Please try again.");
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      <input
+        autoFocus
+        value={value}
+        maxLength={60}
+        onChange={(e) => setValue(e.target.value)}
+        placeholder="Your name"
+        aria-label="Your name"
+        className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+      />
+      <button type="submit" disabled={busy} className="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 disabled:opacity-60">
+        {busy ? "Saving…" : "Save"}
+      </button>
+      <button type="button" disabled={busy} onClick={() => setEditing(false)} className="px-3 py-1.5 rounded-lg border border-gray-300 text-sm hover:bg-gray-50">
+        Cancel
+      </button>
+      {error && <span className="text-xs text-red-700 w-full">{error}</span>}
+    </form>
+  );
+}
+
 export default function AccountPage() {
   const { user, ready, authError, isGuest, isAdmin, logOut } = useAuth();
   const [reports, setReports] = useState([]);
@@ -166,7 +231,7 @@ export default function AccountPage() {
     );
   }
 
-  const name = user.displayName || user.email || "Guest";
+  const initial = (user.displayName || user.email || "?")[0].toUpperCase();
 
   return (
     <div className="max-w-3xl mx-auto px-2 sm:px-0 space-y-6">
@@ -179,11 +244,15 @@ export default function AccountPage() {
             <img src={user.photoURL} alt="" className="w-12 h-12 rounded-full" referrerPolicy="no-referrer" />
           ) : (
             <div className="w-12 h-12 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center text-xl font-bold">
-              {isGuest ? "?" : name[0].toUpperCase()}
+              {isGuest ? "?" : initial}
             </div>
           )}
           <div className="min-w-0">
-            <p className="font-semibold text-gray-800 truncate">{isGuest ? "Guest on this device" : name}</p>
+            {isGuest ? (
+              <p className="font-semibold text-gray-800 truncate">Guest on this device</p>
+            ) : (
+              <NameEditor key={user.uid} user={user} />
+            )}
             <p className="text-sm text-gray-500 truncate">
               {isGuest ? "Not signed in" : user.email}
               {isAdmin && <span className="ml-2 text-xs font-semibold text-purple-700 bg-purple-50 border border-purple-200 rounded-full px-2 py-0.5">Admin</span>}
