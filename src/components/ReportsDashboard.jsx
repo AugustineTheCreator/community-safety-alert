@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { ArrowRight, CircleCheckBig, Clock, List, Loader2, LocateFixed, Map as MapIcon, MapPin, Plus, SearchX, ShieldCheck, Siren, TriangleAlert, Users, X } from "lucide-react";
 import { db } from "../firebase";
 import { collection, query, where, onSnapshot } from "firebase/firestore";
 import { Circle, MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
@@ -10,11 +11,12 @@ import "leaflet/dist/leaflet.css";
 import { CATEGORIES, getCategory, getSeverity, hasValidCoords } from "../constants/categories";
 import { formatTime, placeLabel } from "../lib/format";
 import { sortNewestFirst } from "../lib/reports";
+import { confirmCount } from "../lib/community";
 import { DEFAULT_PERIOD, PERIODS, inPeriod, periodCutoff } from "../lib/periods";
 import { RADII, distanceKm, formatDistance, getMyPosition } from "../lib/geo";
 import { LAGOS, clusterIcon, markerIconFor, myLocationIcon } from "../lib/mapIcons";
 import { useAuth } from "../auth/authContext";
-import { CategoryBadge, Message, SeverityBadge, StatusBadge } from "./ui";
+import { CategoryBadge, IconText, Message, SeverityBadge, StatusBadge } from "./ui";
 
 // Auto-fit map to markers (and the user's position) — only when the set of points
 // actually changes, so the map doesn't jump around while someone is panning.
@@ -160,7 +162,10 @@ export default function ReportsDashboard() {
       });
     if (sortBy === "urgent") {
       // Most severe first, then newest (incidents are already newest-first).
-      return [...list].sort((a, b) => getSeverity(b.severity).rank - getSeverity(a.severity).rank);
+      return [...list].sort(
+        (a, b) =>
+          getSeverity(b.severity).rank - getSeverity(a.severity).rank || confirmCount(b) - confirmCount(a)
+      );
     }
     if (sortBy === "nearest" && myPos) {
       // Nearest first; reports without a GPS point go last.
@@ -195,23 +200,25 @@ export default function ReportsDashboard() {
       {/* Submitted banner */}
       {showSubmitted && (
         <div className="mb-4 flex items-start justify-between gap-3 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-green-800">
-          <p className="text-sm font-medium">
-            ✅ Your report was submitted and is now visible to the community.
+          <p className="text-sm font-medium inline-flex items-start gap-2">
+            <CircleCheckBig size={18} className="shrink-0" aria-hidden="true" />
+            Your report was submitted and is now visible to the community.
           </p>
           <button
             onClick={() => setShowSubmitted(false)}
             className="text-green-700 hover:text-green-900 text-sm"
             aria-label="Dismiss"
           >
-            ✕
+            <X size={18} aria-hidden="true" />
           </button>
         </div>
       )}
 
       {/* Header + Tabs */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-        <h2 className="text-2xl sm:text-3xl font-bold text-gray-800">
-          🚨 Community Incident Reports
+        <h2 className="text-2xl sm:text-3xl font-bold text-gray-800 inline-flex items-center gap-2">
+          <Siren size={28} strokeWidth={2.25} className="text-red-600" aria-hidden="true" />
+          Community Incident Reports
         </h2>
 
         <div className="flex gap-2 bg-gray-200 p-1 rounded-full self-start">
@@ -219,13 +226,14 @@ export default function ReportsDashboard() {
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
-              className={`px-4 sm:px-5 py-2 rounded-full text-sm sm:text-base font-medium transition ${
+              className={`px-4 sm:px-5 py-2 rounded-full text-sm sm:text-base font-medium transition inline-flex items-center gap-2 ${
                 activeTab === tab
                   ? "bg-blue-600 text-white shadow-md"
                   : "text-gray-700 hover:bg-gray-300"
               }`}
             >
-              {tab === "list" ? "📋 List View" : "🗺️ Map View"}
+              {tab === "list" ? <List size={18} aria-hidden="true" /> : <MapIcon size={18} aria-hidden="true" />}
+              {tab === "list" ? "List View" : "Map View"}
             </button>
           ))}
         </div>
@@ -286,13 +294,14 @@ export default function ReportsDashboard() {
             <button
               onClick={findNearMe}
               disabled={locating}
-              className="px-4 py-2.5 rounded-lg bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 disabled:opacity-60 self-start"
+              className="px-4 py-2.5 rounded-lg bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 disabled:opacity-60 self-start inline-flex items-center gap-2"
             >
-              {locating ? "Finding you…" : "📍 Show reports near me"}
+              {locating ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <LocateFixed size={16} aria-hidden="true" />}
+              {locating ? "Finding you…" : "Show reports near me"}
             </button>
           ) : (
             <>
-              <span className="text-sm text-gray-700">📍 Distances from your location</span>
+              <span className="text-sm text-gray-700 inline-flex items-center gap-1.5"><LocateFixed size={15} className="text-blue-600" aria-hidden="true" />Distances from your location</span>
               <select value={radius} onChange={(e) => setRadius(e.target.value)} className={selectClass} aria-label="Distance">
                 {RADII.map((r) => (
                   <option key={r.value} value={r.value}>
@@ -340,7 +349,7 @@ export default function ReportsDashboard() {
 
       {status === "error" && (
         <div className="rounded-2xl border border-red-200 bg-red-50 px-5 py-6 text-center text-red-800">
-          <div className="text-4xl mb-2">⚠️</div>
+          <TriangleAlert size={40} strokeWidth={1.75} className="mx-auto mb-2" aria-hidden="true" />
           <p className="font-semibold">Couldn't load reports</p>
           <p className="text-sm mt-1">{errorMsg}</p>
         </div>
@@ -384,16 +393,23 @@ export default function ReportsDashboard() {
                   </p>
 
                   <div className="mt-auto pt-3 border-t border-gray-100 text-sm text-gray-600">
-                    <p className="font-medium text-gray-700 break-words">📍 {placeLabel(inc)}</p>
+                    <p className="font-medium text-gray-700 break-words"><IconText icon={MapPin}>{placeLabel(inc)}</IconText></p>
                     {inc.locationName && inc.location && inc.location !== inc.locationName && (
                       <p className="text-xs text-gray-500 mt-0.5 break-words">{inc.location}</p>
                     )}
                     <div className="flex items-center justify-between gap-2 mt-2">
-                      <span className="text-xs font-semibold text-blue-700">
-                        {inc.distance !== null && formatDistance(inc.distance)}
+                      <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold">
+                        {confirmCount(inc) > 0 && (
+                          <span className="inline-flex items-center gap-1 text-green-700">
+                            <Users size={14} aria-hidden="true" />
+                            {confirmCount(inc)} confirmed
+                          </span>
+                        )}
+                        {inc.distance !== null && <span className="text-blue-700">{formatDistance(inc.distance)}</span>}
                       </span>
-                      <Link to={`/report/${inc.id}`} className="text-sm font-medium text-blue-700 hover:underline">
-                        Details & share →
+                      <Link to={`/report/${inc.id}`} className="text-sm font-medium text-blue-700 hover:underline inline-flex items-center gap-1">
+                        Details & share
+                        <ArrowRight size={14} aria-hidden="true" />
                       </Link>
                     </div>
                   </div>
@@ -404,7 +420,11 @@ export default function ReportsDashboard() {
 
           {filtered.length === 0 && (
             <div className="col-span-full text-center py-12 text-gray-500 bg-white rounded-2xl border border-dashed border-gray-300">
-              <div className="text-5xl mb-3">{incidents.length === 0 ? "🛡️" : "🔍"}</div>
+              {incidents.length === 0 ? (
+                <ShieldCheck size={48} strokeWidth={1.75} className="mx-auto mb-3 text-gray-400" aria-hidden="true" />
+              ) : (
+                <SearchX size={48} strokeWidth={1.75} className="mx-auto mb-3 text-gray-400" aria-hidden="true" />
+              )}
               {incidents.length === 0 ? (
                 <>
                   <p className="text-lg font-medium text-gray-700">
@@ -484,13 +504,22 @@ export default function ReportsDashboard() {
                       </div>
                       <div className="mt-2 font-medium text-gray-800">{inc.description}</div>
                       <div className="text-xs text-gray-600 mt-1">
-                        📍 {placeLabel(inc)}
-                        {inc.distance !== null && <> · {formatDistance(inc.distance)}</>}
+                        <IconText icon={MapPin} size={13}>
+                          {placeLabel(inc)}
+                          {inc.distance !== null && <> · {formatDistance(inc.distance)}</>}
+                        </IconText>
                         <br />
-                        🕒 {formatTime(inc.createdAt)}
+                        <IconText icon={Clock} size={13}>{formatTime(inc.createdAt)}</IconText>
+                        {confirmCount(inc) > 0 && (
+                          <>
+                            <br />
+                            <IconText icon={Users} size={13}>{confirmCount(inc)} confirmed</IconText>
+                          </>
+                        )}
                       </div>
-                      <Link to={`/report/${inc.id}`} className="inline-block mt-2 text-xs font-semibold text-blue-700">
-                        Details & share →
+                      <Link to={`/report/${inc.id}`} className="mt-2 text-xs font-semibold text-blue-700 inline-flex items-center gap-1">
+                        Details & share
+                        <ArrowRight size={14} aria-hidden="true" />
                       </Link>
                     </div>
                   </Popup>
@@ -503,12 +532,12 @@ export default function ReportsDashboard() {
 
       {/* Floating Action Button */}
       <button
-        onClick={() => navigate("/")}
-        className="fixed bottom-6 right-6 sm:bottom-8 sm:right-8 z-[1000] bg-red-600 text-white w-14 h-14 rounded-full shadow-lg hover:bg-red-700 transition transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-red-300 text-2xl"
+        onClick={() => navigate("/new")}
+        className="fixed bottom-6 right-6 sm:bottom-8 sm:right-8 z-[1000] bg-red-600 text-white w-14 h-14 rounded-full shadow-lg hover:bg-red-700 transition transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-red-300 inline-flex items-center justify-center"
         aria-label="Report incident"
         title="Report incident"
       >
-        ＋
+        <Plus size={28} strokeWidth={2.5} aria-hidden="true" />
       </button>
     </div>
   );
