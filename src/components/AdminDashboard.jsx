@@ -3,10 +3,11 @@ import { Link } from "react-router-dom";
 import { collection, onSnapshot, query } from "firebase/firestore";
 import { db } from "../firebase";
 import { useAuth } from "../auth/authContext";
-import { CATEGORIES, STATUSES, getCategory, getStatus } from "../constants/categories";
+import { CATEGORIES, SEVERITIES, STATUSES, getCategory, getSeverity, getStatus } from "../constants/categories";
+import { setGeocodingProvider, watchGeocodingProvider } from "../lib/geocodeSettings";
 import { deleteReport, isLegacy, moderateReport, sortNewestFirst, upgradeLegacyReport } from "../lib/reports";
 import { formatTime, placeLabel } from "../lib/format";
-import { CategoryBadge, ConfirmDeleteButton, Message, StatusBadge } from "./ui";
+import { CategoryBadge, ConfirmDeleteButton, Message, SeverityBadge, StatusBadge } from "./ui";
 import EditReportModal from "./EditReportModal";
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
@@ -26,15 +27,19 @@ function Stats({ reports }) {
   const now = Date.now();
   const thisWeek = reports.filter((r) => r.createdAt?.toMillis && now - r.createdAt.toMillis() < WEEK_MS).length;
   const hidden = reports.filter((r) => r.hidden === true).length;
+  const urgentOpen = reports.filter(
+    (r) => getSeverity(r.severity).rank >= 3 && !["resolved", "false"].includes(getStatus(r.status).value)
+  ).length;
   const byStatus = STATUSES.map((s) => ({ ...s, count: reports.filter((r) => getStatus(r.status).value === s.value).length }));
   const byCategory = CATEGORIES.map((c) => ({ ...c, count: reports.filter((r) => getCategory(r.typeValue).value === c.value).length }));
   const max = Math.max(1, ...byCategory.map((c) => c.count));
 
   return (
     <section className="space-y-4">
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
         <StatCard label="Total reports" value={reports.length} />
         <StatCard label="Last 7 days" value={thisWeek} />
+        <StatCard label="Urgent & open" value={urgentOpen} accent="#dc2626" />
         <StatCard label="Awaiting review" value={byStatus.find((s) => s.value === "unverified").count} accent="#b45309" />
         <StatCard label="Hidden" value={hidden} accent="#6b7280" />
       </div>
@@ -44,8 +49,9 @@ function Stats({ reports }) {
           <ul className="space-y-2">
             {byCategory.map((c) => (
               <li key={c.value} className="flex items-center gap-2 text-sm">
-                <span className="w-36 shrink-0 truncate">
-                  {c.emoji} {c.label}
+                <span className="w-44 shrink-0 truncate flex items-center gap-1.5">
+                  <c.icon size={15} style={{ color: c.colorHex }} aria-hidden="true" className="shrink-0" />
+                  {c.label}
                 </span>
                 <div className="flex-1 h-2.5 bg-gray-100 rounded-full overflow-hidden">
                   <div className="h-full rounded-full" style={{ width: `${(c.count / max) * 100}%`, background: c.colorHex }} />
@@ -99,6 +105,7 @@ function AdminReportCard({ report, onEdit, onNotice }) {
           <time className="text-xs text-gray-500">{formatTime(report.createdAt)}</time>
         </div>
         <div className="flex flex-wrap gap-2 items-center">
+          <SeverityBadge severity={report.severity} showAll />
           <StatusBadge status={report.status} showUnverified />
           {report.hidden && (
             <span className="text-xs font-medium px-2 py-0.5 rounded-full border bg-yellow-50 text-yellow-800 border-yellow-200">🙈 Hidden</span>
@@ -156,12 +163,96 @@ function AdminReportCard({ report, onEdit, onNotice }) {
   );
 }
 
+const PROVIDER_OPTIONS = [
+  {
+    value: "osm",
+    label: "OpenStreetMap",
+    tag: "Free",
+    hint: "No key or billing. Max 1 lookup per second for the whole app; addresses can be less precise.",
+  },
+  {
+    value: "google",
+    label: "Google",
+    tag: "Needs billing",
+    hint: "Most precise addresses. Only works once billing is enabled on the Google Cloud project.",
+  },
+  {
+    value: "off",
+    label: "Off",
+    tag: "No lookup",
+    hint: "GPS point is still saved; people type the address themselves.",
+  },
+];
+
+// The address-lookup switch: changes what "Use My Location" uses, instantly, for everyone.
+function AddressLookupSettings({ onNotice }) {
+  const [provider, setProvider] = useState(null);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => watchGeocodingProvider(setProvider), []);
+
+  const choose = async (value) => {
+    if (value === provider) return;
+    setSaving(true);
+    try {
+      await setGeocodingProvider(value);
+      onNotice({ kind: "success", text: `Address lookup set to ${PROVIDER_OPTIONS.find((o) => o.value === value).label}.` });
+    } catch (err) {
+      console.error(err);
+      onNotice({ kind: "error", text: "Couldn't change the address lookup setting." });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
+        <h3 className="text-sm font-semibold text-gray-700">Address lookup for “Use My Location”</h3>
+        <a
+          href="https://operations.osmfoundation.org/policies/nominatim/"
+          target="_blank"
+          rel="noreferrer"
+          className="text-xs text-blue-700 hover:underline"
+        >
+          OpenStreetMap usage policy
+        </a>
+      </div>
+      <div role="radiogroup" aria-label="Address lookup provider" className="grid gap-2 sm:grid-cols-3">
+        {PROVIDER_OPTIONS.map((o) => {
+          const selected = provider === o.value;
+          return (
+            <button
+              key={o.value}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              disabled={saving || provider === null}
+              onClick={() => choose(o.value)}
+              className={`text-left rounded-xl border-2 p-3 transition disabled:opacity-60 ${
+                selected ? "border-blue-600 bg-blue-50" : "border-gray-200 hover:border-gray-300"
+              }`}
+            >
+              <span className="flex items-center justify-between gap-2">
+                <span className="text-sm font-bold text-gray-800">{o.label}</span>
+                <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">{o.tag}</span>
+              </span>
+              <span className="block text-xs text-gray-600 mt-1 leading-snug">{o.hint}</span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
 export default function AdminDashboard() {
   const { user, ready, isAdmin } = useAuth();
   const [reports, setReports] = useState([]);
   const [status, setStatus] = useState("loading");
   const [filterStatus, setFilterStatus] = useState("all");
   const [filterCategory, setFilterCategory] = useState("all");
+  const [filterSeverity, setFilterSeverity] = useState("all");
   const [filterVisibility, setFilterVisibility] = useState("all");
   const [search, setSearch] = useState("");
   const [editing, setEditing] = useState(null);
@@ -189,6 +280,7 @@ export default function AdminDashboard() {
     return reports.filter((r) => {
       if (filterStatus !== "all" && getStatus(r.status).value !== filterStatus) return false;
       if (filterCategory !== "all" && getCategory(r.typeValue).value !== filterCategory) return false;
+      if (filterSeverity !== "all" && getSeverity(r.severity).value !== filterSeverity) return false;
       if (filterVisibility === "visible" && r.hidden === true) return false;
       if (filterVisibility === "hidden" && r.hidden !== true) return false;
       if (
@@ -203,7 +295,7 @@ export default function AdminDashboard() {
         return false;
       return true;
     });
-  }, [reports, filterStatus, filterCategory, filterVisibility, search]);
+  }, [reports, filterStatus, filterCategory, filterSeverity, filterVisibility, search]);
 
   const legacy = reports.filter(isLegacy);
 
@@ -274,9 +366,11 @@ export default function AdminDashboard() {
 
           <Stats reports={reports} />
 
+          <AddressLookupSettings onNotice={setNotice} />
+
           <section className="space-y-4">
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-3 sm:p-4">
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
                 <select aria-label="Filter by status" value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} className={selectClass}>
                   <option value="all">All statuses</option>
                   {STATUSES.map((s) => (
@@ -289,7 +383,15 @@ export default function AdminDashboard() {
                   <option value="all">All categories</option>
                   {CATEGORIES.map((c) => (
                     <option key={c.value} value={c.value}>
-                      {c.emoji} {c.label}
+                      {c.label}
+                    </option>
+                  ))}
+                </select>
+                <select aria-label="Filter by severity" value={filterSeverity} onChange={(e) => setFilterSeverity(e.target.value)} className={selectClass}>
+                  <option value="all">All severities</option>
+                  {SEVERITIES.map((s) => (
+                    <option key={s.value} value={s.value}>
+                      {s.label}
                     </option>
                   ))}
                 </select>

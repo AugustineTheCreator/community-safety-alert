@@ -10,6 +10,7 @@
 // - Admins (a document at admins/{uid}, created by hand in the console) can read,
 //   edit, moderate (status / hidden) and delete any report.
 // - Nobody can create, change or list admin entries from the app.
+// - settings/geocoding (the address-lookup switch) is public to read, admin-only to change.
 
 rules_version = '2';
 service cloud.firestore {
@@ -29,7 +30,9 @@ service cloud.firestore {
 
     // Shape checks shared by create and update.
     function validContent(d) {
-      return d.typeValue in ['fire','crime','violence','accident','disaster','medical','other']
+      return d.typeValue in ['fire','crime','violence','kidnapping','accident','disaster','medical',
+                             'hazard','suspicious','other']
+        && (!('severity' in d) || d.severity in ['low','medium','high','critical'])
         && d.description is string
         && d.description.size() > 0
         && d.description.size() <= 1000
@@ -62,6 +65,17 @@ service cloud.firestore {
       allow list, create, update, delete: if false;
     }
 
+    // App settings. Only "geocoding" exists: { provider: 'osm' | 'google' | 'off' }.
+    // Everyone reads it (the report form needs it); only admins change it.
+    match /settings/{id} {
+      allow read: if true;
+      allow write: if isAdmin()
+        && id == 'geocoding'
+        && request.resource.data.keys().hasOnly(['provider','updatedAt'])
+        && request.resource.data.provider in ['osm','google','off']
+        && request.resource.data.updatedAt == request.time;
+    }
+
     match /incidents/{id} {
       allow read: if resource.data.hidden == false
                   || isAdmin()
@@ -69,7 +83,7 @@ service cloud.firestore {
 
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(
-             ['typeValue','type','description','location','locationName','coords',
+             ['typeValue','type','severity','description','location','locationName','coords',
               'userId','status','hidden','createdAt'])
         && request.resource.data.keys().hasAll(
              ['typeValue','description','location','userId','status','hidden','createdAt'])
@@ -84,12 +98,12 @@ service cloud.firestore {
         && (
           // Owner: content only — can't change status, visibility, owner or creation time.
           (isOwner(resource.data)
-            && changed().hasOnly(['typeValue','type','description','location','locationName','coords',
+            && changed().hasOnly(['typeValue','type','severity','description','location','locationName','coords',
                                   'editedAt','updatedAt']))
           ||
           // Admin: content and moderation fields.
           (isAdmin()
-            && changed().hasOnly(['typeValue','type','description','location','locationName','coords',
+            && changed().hasOnly(['typeValue','type','severity','description','location','locationName','coords',
                                   'editedAt','updatedAt','status','hidden'])
             && request.resource.data.get('status', 'unverified') in ['unverified','verified','resolved','false']
             && request.resource.data.get('hidden', false) is bool)
