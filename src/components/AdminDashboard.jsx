@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { collection, onSnapshot, query } from "firebase/firestore";
+import { collection, onSnapshot, query, where } from "firebase/firestore";
+import { DEFAULT_PERIOD, PERIODS, periodCutoff } from "../lib/periods";
 import { db } from "../firebase";
 import { useAuth } from "../auth/authContext";
 import { CATEGORIES, SEVERITIES, STATUSES, getCategory, getSeverity, getStatus } from "../constants/categories";
@@ -37,7 +38,7 @@ function Stats({ reports }) {
   return (
     <section className="space-y-4">
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-        <StatCard label="Total reports" value={reports.length} />
+        <StatCard label="Reports in period" value={reports.length} />
         <StatCard label="Last 7 days" value={thisWeek} />
         <StatCard label="Urgent & open" value={urgentOpen} accent="#dc2626" />
         <StatCard label="Awaiting review" value={byStatus.find((s) => s.value === "unverified").count} accent="#b45309" />
@@ -258,10 +259,14 @@ export default function AdminDashboard() {
   const [editing, setEditing] = useState(null);
   const [notice, setNotice] = useState(null);
   const [upgrading, setUpgrading] = useState(false);
+  const [period, setPeriod] = useState(DEFAULT_PERIOD);
 
   useEffect(() => {
     if (!isAdmin) return;
-    const q = query(collection(db, "incidents"));
+    const cutoff = periodCutoff(period);
+    const base = collection(db, "incidents");
+    const q = cutoff ? query(base, where("createdAt", ">=", cutoff)) : query(base);
+    setStatus("loading");
     return onSnapshot(
       q,
       (snap) => {
@@ -273,7 +278,7 @@ export default function AdminDashboard() {
         setStatus("error");
       }
     );
-  }, [isAdmin]);
+  }, [isAdmin, period]);
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -328,6 +333,18 @@ export default function AdminDashboard() {
           <h2 className="text-2xl sm:text-3xl font-bold text-gray-800">🛡️ Admin Dashboard</h2>
           <p className="text-sm text-gray-600 mt-1">Review, verify, hide, edit or delete community reports.</p>
         </div>
+        <select
+          aria-label="Time period"
+          value={period}
+          onChange={(e) => setPeriod(e.target.value)}
+          className="px-3 py-2.5 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 self-start sm:self-auto"
+        >
+          {PERIODS.map((p) => (
+            <option key={p.value} value={p.value}>
+              {p.label}
+            </option>
+          ))}
+        </select>
       </div>
 
       {notice && <Message kind={notice.kind} onClose={() => setNotice(null)}>{notice.text}</Message>}

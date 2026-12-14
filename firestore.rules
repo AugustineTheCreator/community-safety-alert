@@ -11,6 +11,7 @@
 //   edit, moderate (status / hidden) and delete any report.
 // - Nobody can create, change or list admin entries from the app.
 // - settings/geocoding (the address-lookup switch) is public to read, admin-only to change.
+// - Each user can post at most 1 report per minute (users/{uid}.lastReportAt).
 
 rules_version = '2';
 service cloud.firestore {
@@ -65,6 +66,19 @@ service cloud.firestore {
       allow list, create, update, delete: if false;
     }
 
+    // Per-user rate limiting: { lastReportAt } — the time of this user's latest report.
+    match /users/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['lastReportAt'])
+        && request.resource.data.lastReportAt == request.time;
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['lastReportAt'])
+        && request.resource.data.lastReportAt == request.time
+        && resource.data.lastReportAt < request.time - duration.value(60, 's');
+      allow list, delete: if false;
+    }
+
     // App settings. Only "geocoding" exists: { provider: 'osm' | 'google' | 'off' }.
     // Everyone reads it (the report form needs it); only admins change it.
     match /settings/{id} {
@@ -91,7 +105,10 @@ service cloud.firestore {
         && request.resource.data.status == 'unverified'
         && request.resource.data.hidden == false
         && request.resource.data.createdAt == request.time
-        && validContent(request.resource.data);
+        && validContent(request.resource.data)
+        // Must be written together with users/{uid}.lastReportAt (see /users above),
+        // which can only move forward once per 60 seconds → max 1 report per minute.
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.lastReportAt == request.time;
 
       allow update: if validContent(request.resource.data)
         && honestTimestamps()
