@@ -1,25 +1,134 @@
-// Single source of truth for incident categories.
-// Used by IncidentForm (classification) and ReportsDashboard (filters, cards, map markers).
-// The `value` is what gets stored in Firestore as `typeValue` — never change existing values.
+// Single source of truth for incident categories, severities and statuses.
+// The `value` is what gets stored in Firestore — never change existing values
+// (firestore.rules lists them too).
+import {
+  CarFront,
+  CircleHelp,
+  Construction,
+  Eye,
+  Flame,
+  HeartPulse,
+  ShieldAlert,
+  Swords,
+  UserSearch,
+  Waves,
+} from "lucide-react";
 
 export const CATEGORIES = [
-  { value: "fire", label: "Fire/Explosion", emoji: "🔥", colorHex: "#dc2626" }, // Red
-  { value: "crime", label: "Crime/Theft", emoji: "🚔", colorHex: "#f59e0b" }, // Amber
-  { value: "violence", label: "Violence/Unrest", emoji: "⚠️", colorHex: "#ea580c" }, // Orange
-  { value: "accident", label: "Road Accident", emoji: "🚗", colorHex: "#2563eb" }, // Blue
-  { value: "disaster", label: "Natural Disaster", emoji: "🌊", colorHex: "#7c3aed" }, // Purple
-  { value: "medical", label: "Medical Emergency", emoji: "🏥", colorHex: "#16a34a" }, // Green
-  { value: "other", label: "Other", emoji: "❓", colorHex: "#6b7280" }, // Grey
+  {
+    value: "fire",
+    label: "Fire/Explosion",
+    icon: Flame,
+    colorHex: "#dc2626", // Red
+    example: "Burning building, explosion, gas leak",
+    includes: ["House, market or vehicle fire", "Explosion or blast", "Gas leak or strong gas smell", "Bush burning near homes"],
+    excludes: ["Electric sparks from a fallen power line → Infrastructure hazard"],
+  },
+  {
+    value: "crime",
+    label: "Crime/Theft",
+    icon: ShieldAlert,
+    colorHex: "#f59e0b", // Amber
+    example: "Robbery, burglary, pickpocketing, vandalism",
+    includes: ["Armed or unarmed robbery", "Break-in or burglary", "Phone snatching, pickpocketing", "Vandalism, fraud in progress"],
+    excludes: ["Someone taken against their will → Kidnapping/Missing person", "People acting strangely, no crime yet → Suspicious activity"],
+  },
+  {
+    value: "violence",
+    label: "Violence/Unrest",
+    icon: Swords,
+    colorHex: "#ea580c", // Orange
+    example: "Fights, attacks, riots, violent protests",
+    includes: ["Physical fights or assaults", "Cult or gang clashes", "Riots or protests turning violent", "Mob action"],
+    excludes: ["Peaceful protest blocking a road → Road Accident/Traffic"],
+  },
+  {
+    value: "kidnapping",
+    label: "Kidnapping/Missing person",
+    icon: UserSearch,
+    colorHex: "#db2777", // Pink
+    example: "Abduction, or someone who hasn't returned home",
+    includes: ["Someone forced into a vehicle", "A child or adult missing and unreachable", "Attempted abduction"],
+    excludes: ["Always also contact the police or emergency services"],
+  },
+  {
+    value: "accident",
+    label: "Road Accident/Traffic",
+    icon: CarFront,
+    colorHex: "#2563eb", // Blue
+    example: "Crash, road blocked, heavy gridlock",
+    includes: ["Vehicle, okada or keke crash", "Pedestrian hit", "Road blocked by a broken-down truck", "Unusual gridlock or road closure"],
+    excludes: ["Collapsed bridge or huge pothole → Infrastructure hazard"],
+  },
+  {
+    value: "disaster",
+    label: "Natural Disaster",
+    icon: Waves,
+    colorHex: "#7c3aed", // Purple
+    example: "Flooding, storm damage, erosion",
+    includes: ["Flooding or rising water", "Windstorm or rainstorm damage", "Gully erosion or landslide"],
+    excludes: ["Building collapse not caused by weather → Infrastructure hazard"],
+  },
+  {
+    value: "medical",
+    label: "Medical Emergency",
+    icon: HeartPulse,
+    colorHex: "#16a34a", // Green
+    example: "Someone collapsed, injured or needs urgent care",
+    includes: ["Person collapsed or unconscious", "Serious injury or heavy bleeding", "Woman in labour needing help", "Suspected poisoning or disease outbreak"],
+    excludes: ["Injuries from a crash → Road Accident/Traffic"],
+  },
+  {
+    value: "hazard",
+    label: "Infrastructure hazard",
+    icon: Construction,
+    colorHex: "#0d9488", // Teal
+    example: "Building collapse, fallen power line, open manhole",
+    includes: ["Building or wall collapse", "Fallen or sparking power line", "Open drain, manhole or deep pothole", "Damaged bridge or burst pipe"],
+    excludes: ["Fire caused by the hazard → Fire/Explosion"],
+  },
+  {
+    value: "suspicious",
+    label: "Suspicious activity",
+    icon: Eye,
+    colorHex: "#475569", // Slate
+    example: "Unusual behaviour worth watching, no crime yet",
+    includes: ["People watching houses or casing a street", "Unattended bag or vehicle", "Strangers going door to door at odd hours"],
+    excludes: ["A crime is happening → Crime/Theft"],
+  },
+  {
+    value: "other",
+    label: "Other",
+    icon: CircleHelp,
+    colorHex: "#6b7280", // Grey
+    example: "Anything that doesn't fit the categories above",
+    includes: ["Safety concerns that don't fit any other category"],
+    excludes: [],
+  },
 ];
 
-export const CATEGORY_BY_VALUE = Object.fromEntries(
-  CATEGORIES.map((c) => [c.value, c])
-);
+export const CATEGORY_VALUES = CATEGORIES.map((c) => c.value);
+
+export const CATEGORY_BY_VALUE = Object.fromEntries(CATEGORIES.map((c) => [c.value, c]));
 
 // Always returns a category — unknown or missing values fall back to "Other",
 // so one malformed document can never crash the dashboard.
 export function getCategory(typeValue) {
   return CATEGORY_BY_VALUE[typeValue] || CATEGORY_BY_VALUE.other;
+}
+
+// How urgent a report is (stored as `severity`). Older reports without one count as "medium".
+export const SEVERITIES = [
+  { value: "low", label: "Low", rank: 1, hint: "Minor, no one in immediate danger", className: "bg-gray-100 text-gray-700 border-gray-300" },
+  { value: "medium", label: "Medium", rank: 2, hint: "Needs attention soon", className: "bg-yellow-50 text-yellow-800 border-yellow-300" },
+  { value: "high", label: "High", rank: 3, hint: "Serious, people could get hurt", className: "bg-orange-50 text-orange-800 border-orange-300" },
+  { value: "critical", label: "Critical", rank: 4, hint: "Life in danger right now", className: "bg-red-600 text-white border-red-600" },
+];
+
+export const SEVERITY_BY_VALUE = Object.fromEntries(SEVERITIES.map((s) => [s.value, s]));
+
+export function getSeverity(severity) {
+  return SEVERITY_BY_VALUE[severity] || SEVERITY_BY_VALUE.medium;
 }
 
 // Moderation statuses (stored as `status`). Older reports without one count as "unverified".

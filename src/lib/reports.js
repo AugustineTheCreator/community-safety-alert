@@ -2,18 +2,19 @@
 // match what firestore.rules expects.
 import { deleteDoc, doc, serverTimestamp, updateDoc } from "firebase/firestore";
 import { db } from "../firebase";
-import { getCategory } from "../constants/categories";
+import { getCategory, getSeverity } from "../constants/categories";
 
 export const MAX_DESCRIPTION = 1000; // matches firestore.rules
 export const MAX_LOCATION = 300; // matches firestore.rules
 
 // Owner or admin edits the content of a report.
-export function editReportContent(id, { typeValue, description, location, locationName, coords }) {
+export function editReportContent(id, { typeValue, severity, description, location, locationName, coords }) {
   const category = getCategory(typeValue);
   const loc = location.trim();
   return updateDoc(doc(db, "incidents", id), {
     typeValue: category.value,
     type: category.label,
+    severity: getSeverity(severity).value,
     description: description.trim(),
     location: loc,
     locationName: (locationName || loc).trim(),

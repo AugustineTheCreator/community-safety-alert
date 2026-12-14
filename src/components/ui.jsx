@@ -1,14 +1,33 @@
 import { useState } from "react";
-import { getCategory, getStatus } from "../constants/categories";
+import { getCategory, getSeverity, getStatus } from "../constants/categories";
+
+export function CategoryIcon({ typeValue, size = 16, className = "" }) {
+  const Icon = getCategory(typeValue).icon;
+  return <Icon size={size} strokeWidth={2.25} aria-hidden="true" className={className} />;
+}
 
 export function CategoryBadge({ typeValue }) {
   const meta = getCategory(typeValue);
   return (
     <span
-      className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full text-white whitespace-nowrap"
+      className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full text-white whitespace-nowrap"
       style={{ background: meta.colorHex }}
     >
-      {meta.emoji} {meta.label}
+      <CategoryIcon typeValue={meta.value} size={14} />
+      {meta.label}
+    </span>
+  );
+}
+
+// Severity pill. By default "Low"/"Medium" are hidden on public cards to keep them calm;
+// pass showAll to always show it.
+export function SeverityBadge({ severity, showAll = false }) {
+  const meta = getSeverity(severity);
+  if (!showAll && meta.rank < 3) return null;
+  return (
+    <span className={`inline-flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded-full border whitespace-nowrap ${meta.className}`}>
+      {meta.rank >= 3 && "▲ "}
+      {meta.label}
     </span>
   );
 }
