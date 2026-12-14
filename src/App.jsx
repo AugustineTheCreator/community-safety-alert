@@ -1,7 +1,11 @@
 import { lazy, Suspense } from "react";
+import { ShieldAlert } from "lucide-react";
 import { BrowserRouter as Router, Routes, Route, NavLink } from "react-router-dom";
 import IncidentForm from "./components/IncidentForm";
 import ReportsDashboard from "./components/ReportsDashboard";
+import HomePage from "./components/HomePage";
+import AppStatus from "./components/AppStatus";
+import "./lib/install"; // start listening for the browser's install offer early
 import AuthProvider from "./auth/AuthProvider";
 import { useAuth } from "./auth/authContext";
 
@@ -26,9 +30,14 @@ function NavBar() {
   return (
     <nav className="bg-blue-600 text-white px-4 py-3 shadow">
       <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
-        <h1 className="font-bold text-lg sm:text-xl">Community Safety Alert 🚨</h1>
+        <h1 className="font-bold text-lg sm:text-xl inline-flex items-center gap-2"><ShieldAlert size={22} strokeWidth={2.25} aria-hidden="true" />
+          Community Safety Alert
+        </h1>
         <div className="flex flex-wrap gap-1">
           <NavLink to="/" end className={navClass}>
+            Home
+          </NavLink>
+          <NavLink to="/new" className={navClass}>
             Report
           </NavLink>
           <NavLink to="/dashboard" className={navClass}>
@@ -55,17 +64,19 @@ function App() {
       <AuthProvider>
         <div className="min-h-screen bg-gray-100">
           <NavBar />
+          <AppStatus />
 
           {/* Pages */}
           <main className="px-2 py-4 sm:p-6">
             <Suspense fallback={<p className="text-center text-gray-500 py-12">Loading…</p>}>
               <Routes>
-                <Route path="/" element={<IncidentForm />} />
+                <Route path="/" element={<HomePage />} />
+                <Route path="/new" element={<IncidentForm />} />
                 <Route path="/dashboard" element={<ReportsDashboard />} />
                 <Route path="/account" element={<AccountPage />} />
                 <Route path="/admin" element={<AdminDashboard />} />
                 <Route path="/report/:id" element={<ReportPage />} />
-                <Route path="*" element={<IncidentForm />} />
+                <Route path="*" element={<HomePage />} />
               </Routes>
             </Suspense>
           </main>

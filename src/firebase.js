@@ -1,6 +1,6 @@
 // src/firebase.js
 import { initializeApp } from "firebase/app";
-import { getFirestore } from "firebase/firestore";
+import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from "firebase/firestore";
 import { getAuth } from "firebase/auth";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
 
@@ -38,5 +38,19 @@ if (RECAPTCHA_SITE_KEY) {
   }
 }
 
-export const db = getFirestore(app);
+// Keep a copy of loaded reports on the device, so the app still shows the latest
+// reports it saw when the network drops (and opens faster). Falls back to the normal
+// in-memory cache where the browser doesn't allow storage (e.g. some private modes).
+function startFirestore() {
+  try {
+    return initializeFirestore(app, {
+      localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+    });
+  } catch (err) {
+    console.warn("Offline cache unavailable, continuing without it:", err);
+    return getFirestore(app);
+  }
+}
+
+export const db = startFirestore();
 export const auth = getAuth(app);
