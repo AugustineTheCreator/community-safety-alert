@@ -1,23 +1,23 @@
-import { createElement, useEffect, useMemo, useState } from "react";
-import { flushSync } from "react-dom";
-import { createRoot } from "react-dom/client";
+import { useEffect, useMemo, useState } from "react";
 import { db } from "../firebase";
 import { collection, query, where, onSnapshot } from "firebase/firestore";
-import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
+import { Circle, MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
+import MarkerClusterGroup from "react-leaflet-cluster";
+import "react-leaflet-cluster/dist/assets/MarkerCluster.css";
+import "react-leaflet-cluster/dist/assets/MarkerCluster.Default.css";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { CATEGORIES, getCategory, getSeverity, hasValidCoords } from "../constants/categories";
 import { formatTime, placeLabel } from "../lib/format";
 import { sortNewestFirst } from "../lib/reports";
 import { DEFAULT_PERIOD, PERIODS, inPeriod, periodCutoff } from "../lib/periods";
+import { RADII, distanceKm, formatDistance, getMyPosition } from "../lib/geo";
+import { LAGOS, clusterIcon, markerIconFor, myLocationIcon } from "../lib/mapIcons";
 import { useAuth } from "../auth/authContext";
-import { CategoryBadge, SeverityBadge, StatusBadge } from "./ui";
+import { CategoryBadge, Message, SeverityBadge, StatusBadge } from "./ui";
 
-const LAGOS = [6.5244, 3.3792];
-
-// Auto-fit map to markers — only when the set of points actually changes,
-// so the map doesn't jump around while someone is panning.
+// Auto-fit map to markers (and the user's position) — only when the set of points
+// actually changes, so the map doesn't jump around while someone is panning.
 function FitBounds({ points }) {
   const map = useMap();
   const key = points.map((p) => p.join(",")).join("|");
@@ -34,49 +34,8 @@ function FitBounds({ points }) {
   return null;
 }
 
-// Leaflet pins need plain HTML, so each category icon is rendered to an SVG string once,
-// when this file loads (outside any React render), using the React DOM already in the bundle.
-const svgCache = {};
-function iconSvg(category, size) {
-  const key = `${category.value}-${size}`;
-  if (!svgCache[key]) {
-    const el = document.createElement("div");
-    const root = createRoot(el);
-    flushSync(() => root.render(createElement(category.icon, { size, color: "white", strokeWidth: 2.25 })));
-    svgCache[key] = el.innerHTML;
-    root.unmount();
-  }
-  return svgCache[key];
-}
-CATEGORIES.forEach((c) => {
-  iconSvg(c, 20);
-  iconSvg(c, 23);
-});
-
-// Map pin with the category's icon, created once per category + severity.
-// Critical reports get a bigger pin with a red pulsing ring; High gets an orange ring.
-const iconCache = {};
-function markerIconFor(typeValue, severity) {
-  const meta = getCategory(typeValue);
-  const sev = getSeverity(severity);
-  const key = `${meta.value}-${sev.value}`;
-  if (!iconCache[key]) {
-    const size = sev.value === "critical" ? 46 : 40;
-    const ring =
-      sev.value === "critical" ? "box-shadow:0 0 0 4px #dc2626,0 6px 18px rgba(0,0,0,.3);" :
-      sev.value === "high" ? "box-shadow:0 0 0 3px #f97316,0 6px 18px rgba(0,0,0,.25);" :
-      "box-shadow:0 6px 18px rgba(0,0,0,.25);";
-    const svg = iconSvg(meta, sev.value === "critical" ? 23 : 20);
-    iconCache[key] = new L.DivIcon({
-      className: `custom-marker${sev.value === "critical" ? " marker-critical" : ""}`,
-      html: `<div style="background:${meta.colorHex};border-radius:50%;border:3px solid white;width:${size}px;height:${size}px;display:flex;align-items:center;justify-content:center;${ring}">${svg}</div>`,
-      iconSize: [size, size],
-      iconAnchor: [size / 2, size / 2],
-      popupAnchor: [0, -size / 2],
-    });
-  }
-  return iconCache[key];
-}
+const selectClass =
+  "w-full sm:w-auto px-3 py-2.5 border border-gray-300 rounded-lg text-sm sm:text-base bg-white focus:outline-none focus:ring-2 focus:ring-blue-500";
 
 export default function ReportsDashboard() {
   const { user } = useAuth();
@@ -86,8 +45,12 @@ export default function ReportsDashboard() {
   const [activeTab, setActiveTab] = useState("list"); // "list" | "map"
   const [filterType, setFilterType] = useState("All");
   const [search, setSearch] = useState("");
-  const [sortBy, setSortBy] = useState("newest"); // "newest" | "urgent"
+  const [sortBy, setSortBy] = useState("newest"); // "newest" | "urgent" | "nearest"
   const [period, setPeriod] = useState(DEFAULT_PERIOD);
+  const [myPos, setMyPos] = useState(null); // { lat, lng } once "Near me" is used
+  const [radius, setRadius] = useState("any");
+  const [locating, setLocating] = useState(false);
+  const [locError, setLocError] = useState("");
   const navigate = useNavigate();
   const location = useLocation();
   const [showSubmitted, setShowSubmitted] = useState(
@@ -155,35 +118,76 @@ export default function ReportsDashboard() {
     return () => unsub();
   }, [period]);
 
-  // Filter + search
+  const findNearMe = async () => {
+    setLocating(true);
+    setLocError("");
+    try {
+      const pos = await getMyPosition();
+      setMyPos(pos);
+      setSortBy("nearest");
+    } catch (err) {
+      setLocError(err.message);
+    } finally {
+      setLocating(false);
+    }
+  };
+
+  const clearNearMe = () => {
+    setMyPos(null);
+    setRadius("any");
+    if (sortBy === "nearest") setSortBy("newest");
+  };
+
+  // Filter + search + distance
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
-    const list = incidents.filter((inc) => {
-      const byType = filterType === "All" || getCategory(inc.typeValue).value === filterType;
-      const bySearch =
-        term === "" ||
-        inc.description?.toLowerCase().includes(term) ||
-        inc.location?.toLowerCase().includes(term) ||
-        inc.locationName?.toLowerCase().includes(term) ||
-        getCategory(inc.typeValue).label.toLowerCase().includes(term);
-      return byType && bySearch;
-    });
-    // "urgent": most severe first, then newest. Incidents are already newest-first.
-    return sortBy === "urgent"
-      ? [...list].sort((a, b) => getSeverity(b.severity).rank - getSeverity(a.severity).rank)
-      : list;
-  }, [incidents, filterType, search, sortBy]);
+    const maxKm = RADII.find((r) => r.value === radius)?.km ?? null;
+    const list = incidents
+      .map((inc) => ({
+        ...inc,
+        distance: myPos && hasValidCoords(inc.coords) ? distanceKm(myPos, inc.coords) : null,
+      }))
+      .filter((inc) => {
+        const byType = filterType === "All" || getCategory(inc.typeValue).value === filterType;
+        const bySearch =
+          term === "" ||
+          inc.description?.toLowerCase().includes(term) ||
+          inc.location?.toLowerCase().includes(term) ||
+          inc.locationName?.toLowerCase().includes(term) ||
+          getCategory(inc.typeValue).label.toLowerCase().includes(term);
+        const byDistance = !myPos || maxKm === null || (inc.distance !== null && inc.distance <= maxKm);
+        return byType && bySearch && byDistance;
+      });
+    if (sortBy === "urgent") {
+      // Most severe first, then newest (incidents are already newest-first).
+      return [...list].sort((a, b) => getSeverity(b.severity).rank - getSeverity(a.severity).rank);
+    }
+    if (sortBy === "nearest" && myPos) {
+      // Nearest first; reports without a GPS point go last.
+      return [...list].sort((a, b) => (a.distance ?? Infinity) - (b.distance ?? Infinity));
+    }
+    return list;
+  }, [incidents, filterType, search, sortBy, myPos, radius]);
 
   const mapped = filtered.filter((inc) => hasValidCoords(inc.coords));
-  const points = mapped.map((inc) => [inc.coords.lat, inc.coords.lng]);
+  const points = [
+    ...mapped.map((inc) => [inc.coords.lat, inc.coords.lng]),
+    ...(myPos ? [[myPos.lat, myPos.lng]] : []),
+  ];
+  const radiusKm = RADII.find((r) => r.value === radius)?.km ?? null;
   const filtersActive =
-    filterType !== "All" || search.trim() !== "" || sortBy !== "newest" || period !== DEFAULT_PERIOD;
+    filterType !== "All" ||
+    search.trim() !== "" ||
+    sortBy !== "newest" ||
+    period !== DEFAULT_PERIOD ||
+    radius !== "any";
 
   const resetFilters = () => {
     setFilterType("All");
     setSearch("");
     setSortBy("newest");
     setPeriod(DEFAULT_PERIOD);
+    setRadius("any");
   };
 
   return (
@@ -228,12 +232,12 @@ export default function ReportsDashboard() {
       </div>
 
       {/* Filters */}
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-3 sm:p-4 mb-6">
-        <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-3 sm:p-4 mb-6 space-y-3">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:items-center">
           <select
             value={filterType}
             onChange={(e) => setFilterType(e.target.value)}
-            className="w-full sm:w-auto px-3 py-2.5 border border-gray-300 rounded-lg text-sm sm:text-base bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className={selectClass}
             aria-label="Filter by category"
           >
             <option value="All">All Categories</option>
@@ -244,22 +248,13 @@ export default function ReportsDashboard() {
             ))}
           </select>
 
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value)}
-            className="w-full sm:w-auto px-3 py-2.5 border border-gray-300 rounded-lg text-sm sm:text-base bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-            aria-label="Sort reports"
-          >
+          <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} className={selectClass} aria-label="Sort reports">
             <option value="newest">Newest first</option>
             <option value="urgent">Most urgent first</option>
+            {myPos && <option value="nearest">Nearest first</option>}
           </select>
 
-          <select
-            value={period}
-            onChange={(e) => setPeriod(e.target.value)}
-            className="w-full sm:w-auto px-3 py-2.5 border border-gray-300 rounded-lg text-sm sm:text-base bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-            aria-label="Time period"
-          >
+          <select value={period} onChange={(e) => setPeriod(e.target.value)} className={selectClass} aria-label="Time period">
             {PERIODS.map((p) => (
               <option key={p.value} value={p.value}>
                 {p.label}
@@ -272,7 +267,7 @@ export default function ReportsDashboard() {
             placeholder="Search description or location…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full sm:flex-1 px-3 py-2.5 border border-gray-300 rounded-lg text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full sm:flex-1 sm:min-w-[200px] px-3 py-2.5 border border-gray-300 rounded-lg text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-blue-500"
             aria-label="Search reports"
           />
 
@@ -285,10 +280,40 @@ export default function ReportsDashboard() {
           </button>
         </div>
 
-        <div className="mt-3 text-sm text-gray-500">
+        {/* Near me */}
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 pt-3 border-t border-gray-100">
+          {!myPos ? (
+            <button
+              onClick={findNearMe}
+              disabled={locating}
+              className="px-4 py-2.5 rounded-lg bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 disabled:opacity-60 self-start"
+            >
+              {locating ? "Finding you…" : "📍 Show reports near me"}
+            </button>
+          ) : (
+            <>
+              <span className="text-sm text-gray-700">📍 Distances from your location</span>
+              <select value={radius} onChange={(e) => setRadius(e.target.value)} className={selectClass} aria-label="Distance">
+                {RADII.map((r) => (
+                  <option key={r.value} value={r.value}>
+                    {r.label}
+                  </option>
+                ))}
+              </select>
+              <button onClick={clearNearMe} className="text-sm text-blue-700 hover:underline self-start sm:self-auto">
+                Stop using my location
+              </button>
+            </>
+          )}
+          <span className="text-xs text-gray-400 sm:ml-auto">Your location stays on your device.</span>
+        </div>
+        {locError && <Message kind="error" onClose={() => setLocError("")}>{locError}</Message>}
+
+        <div className="text-sm text-gray-500">
           {activeTab === "list" ? (
             <>
               Showing <b>{filtered.length}</b> of {incidents.length}
+              {myPos && radiusKm !== null && " (reports without a GPS point are hidden by the distance filter)"}
             </>
           ) : (
             <>
@@ -363,6 +388,14 @@ export default function ReportsDashboard() {
                     {inc.locationName && inc.location && inc.location !== inc.locationName && (
                       <p className="text-xs text-gray-500 mt-0.5 break-words">{inc.location}</p>
                     )}
+                    <div className="flex items-center justify-between gap-2 mt-2">
+                      <span className="text-xs font-semibold text-blue-700">
+                        {inc.distance !== null && formatDistance(inc.distance)}
+                      </span>
+                      <Link to={`/report/${inc.id}`} className="text-sm font-medium text-blue-700 hover:underline">
+                        Details & share →
+                      </Link>
+                    </div>
                   </div>
                 </div>
               </article>
@@ -390,7 +423,9 @@ export default function ReportsDashboard() {
               ) : (
                 <>
                   <p className="text-lg font-medium text-gray-700">No incidents found</p>
-                  <p className="text-sm mb-4">Try changing filters or search terms</p>
+                  <p className="text-sm mb-4">
+                    {myPos && radiusKm !== null ? `Nothing within ${radiusKm} km of you. Try a wider distance.` : "Try changing filters or search terms"}
+                  </p>
                   <button
                     onClick={resetFilters}
                     className="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700"
@@ -415,29 +450,53 @@ export default function ReportsDashboard() {
 
             <FitBounds points={points} />
 
-            {mapped.map((inc) => (
-              <Marker
-                key={inc.id}
-                position={[inc.coords.lat, inc.coords.lng]}
-                icon={markerIconFor(inc.typeValue, inc.severity)}
-                zIndexOffset={getSeverity(inc.severity).rank * 100}
-              >
-                <Popup>
-                  <div className="text-sm max-w-[220px]">
-                    <div className="flex flex-wrap gap-1">
-                      <CategoryBadge typeValue={inc.typeValue} />
-                      <SeverityBadge severity={inc.severity} />
-                      <StatusBadge status={inc.status} />
+            {myPos && (
+              <>
+                <Marker position={[myPos.lat, myPos.lng]} icon={myLocationIcon} zIndexOffset={1000}>
+                  <Popup>You are here</Popup>
+                </Marker>
+                {radiusKm !== null && (
+                  <Circle
+                    center={[myPos.lat, myPos.lng]}
+                    radius={radiusKm * 1000}
+                    pathOptions={{ color: "#2563eb", weight: 1, fillOpacity: 0.06 }}
+                  />
+                )}
+              </>
+            )}
+
+            {/* Nearby pins group into numbered bubbles when zoomed out; red if any is critical */}
+            <MarkerClusterGroup chunkedLoading iconCreateFunction={clusterIcon} showCoverageOnHover={false} maxClusterRadius={50}>
+              {mapped.map((inc) => (
+                <Marker
+                  key={inc.id}
+                  position={[inc.coords.lat, inc.coords.lng]}
+                  icon={markerIconFor(inc.typeValue, inc.severity)}
+                  zIndexOffset={getSeverity(inc.severity).rank * 100}
+                  severity={getSeverity(inc.severity).value}
+                >
+                  <Popup>
+                    <div className="text-sm max-w-[220px]">
+                      <div className="flex flex-wrap gap-1">
+                        <CategoryBadge typeValue={inc.typeValue} />
+                        <SeverityBadge severity={inc.severity} />
+                        <StatusBadge status={inc.status} />
+                      </div>
+                      <div className="mt-2 font-medium text-gray-800">{inc.description}</div>
+                      <div className="text-xs text-gray-600 mt-1">
+                        📍 {placeLabel(inc)}
+                        {inc.distance !== null && <> · {formatDistance(inc.distance)}</>}
+                        <br />
+                        🕒 {formatTime(inc.createdAt)}
+                      </div>
+                      <Link to={`/report/${inc.id}`} className="inline-block mt-2 text-xs font-semibold text-blue-700">
+                        Details & share →
+                      </Link>
                     </div>
-                    <div className="mt-2 font-medium text-gray-800">{inc.description}</div>
-                    <div className="text-xs text-gray-600 mt-1">
-                      📍 {placeLabel(inc)} <br />
-                      🕒 {formatTime(inc.createdAt)}
-                    </div>
-                  </div>
-                </Popup>
-              </Marker>
-            ))}
+                  </Popup>
+                </Marker>
+              ))}
+            </MarkerClusterGroup>
           </MapContainer>
         </div>
       )}

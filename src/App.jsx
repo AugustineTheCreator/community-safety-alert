@@ -8,6 +8,7 @@ import { useAuth } from "./auth/authContext";
 // Loaded only when visited, so regular visitors don't download admin/account code.
 const AccountPage = lazy(() => import("./components/AccountPage"));
 const AdminDashboard = lazy(() => import("./components/AdminDashboard"));
+const ReportPage = lazy(() => import("./components/ReportPage"));
 
 const navClass = ({ isActive }) =>
   `px-3 py-1.5 rounded-full text-sm font-medium transition whitespace-nowrap ${
@@ -63,6 +64,7 @@ function App() {
                 <Route path="/dashboard" element={<ReportsDashboard />} />
                 <Route path="/account" element={<AccountPage />} />
                 <Route path="/admin" element={<AdminDashboard />} />
+                <Route path="/report/:id" element={<ReportPage />} />
                 <Route path="*" element={<IncidentForm />} />
               </Routes>
             </Suspense>
