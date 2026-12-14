@@ -22,6 +22,20 @@ export function getCategory(typeValue) {
   return CATEGORY_BY_VALUE[typeValue] || CATEGORY_BY_VALUE.other;
 }
 
+// Moderation statuses (stored as `status`). Older reports without one count as "unverified".
+export const STATUSES = [
+  { value: "unverified", label: "Unverified", emoji: "⏳", className: "bg-gray-100 text-gray-700 border-gray-200" },
+  { value: "verified", label: "Verified", emoji: "✅", className: "bg-green-50 text-green-800 border-green-200" },
+  { value: "resolved", label: "Resolved", emoji: "🏁", className: "bg-blue-50 text-blue-800 border-blue-200" },
+  { value: "false", label: "False report", emoji: "🚫", className: "bg-red-50 text-red-800 border-red-200" },
+];
+
+export const STATUS_BY_VALUE = Object.fromEntries(STATUSES.map((s) => [s.value, s]));
+
+export function getStatus(status) {
+  return STATUS_BY_VALUE[status] || STATUS_BY_VALUE.unverified;
+}
+
 // True only for real, finite coordinates within valid ranges (0 is allowed).
 export function hasValidCoords(coords) {
   if (!coords) return false;
