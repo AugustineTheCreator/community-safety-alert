@@ -4,33 +4,12 @@ import { addDoc, collection, serverTimestamp } from "firebase/firestore";
 import { useNavigate } from "react-router-dom";
 import { CATEGORIES, getCategory } from "../constants/categories";
 import { reverseGeocode } from "../lib/geocode";
-
-const MAX_DESCRIPTION = 1000; // matches firestore.rules
-const MAX_LOCATION = 300; // matches firestore.rules
-
-function Message({ kind, children, onClose }) {
-  const styles =
-    kind === "error"
-      ? "border-red-200 bg-red-50 text-red-800"
-      : kind === "success"
-      ? "border-green-200 bg-green-50 text-green-800"
-      : "border-blue-200 bg-blue-50 text-blue-800";
-  return (
-    <div
-      role={kind === "error" ? "alert" : "status"}
-      className={`flex items-start justify-between gap-3 rounded-xl border px-4 py-3 text-sm ${styles}`}
-    >
-      <div>{children}</div>
-      {onClose && (
-        <button type="button" onClick={onClose} aria-label="Dismiss" className="opacity-70 hover:opacity-100">
-          ✕
-        </button>
-      )}
-    </div>
-  );
-}
+import { MAX_DESCRIPTION, MAX_LOCATION } from "../lib/reports";
+import { useAuth } from "../auth/authContext";
+import { Message } from "./ui";
 
 export default function IncidentForm() {
+  const { user, ready: authReady, isGuest } = useAuth();
   const [typeValue, setTypeValue] = useState("");
   const [description, setDescription] = useState("");
   const [location, setLocation] = useState("");
@@ -118,6 +97,16 @@ export default function IncidentForm() {
       return;
     }
 
+    if (!user) {
+      setMessage({
+        kind: "error",
+        text: authReady
+          ? "Reporting is temporarily unavailable (couldn't start a guest session). Please refresh and try again."
+          : "Still connecting… please try again in a moment.",
+      });
+      return;
+    }
+
     setSubmitting(true);
     setMessage(null);
 
@@ -130,6 +119,9 @@ export default function IncidentForm() {
         location: loc,
         locationName: locationName || loc,
         coords: coords ? { lat: coords.lat, lng: coords.lng } : null,
+        userId: user.uid,
+        status: "unverified",
+        hidden: false,
         createdAt: serverTimestamp(),
       });
 
@@ -156,6 +148,12 @@ export default function IncidentForm() {
         Your report appears on the community dashboard immediately. In a life-threatening emergency, call
         emergency services first.
       </p>
+      {isGuest && (
+        <p className="text-xs text-gray-500 -mt-4 mb-6">
+          You're reporting as a guest — you can edit your reports from <b>Account</b> on this device.
+          Sign in to manage them anywhere.
+        </p>
+      )}
 
       <form
         onSubmit={handleSubmit}

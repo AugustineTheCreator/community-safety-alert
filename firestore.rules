@@ -1,38 +1,101 @@
-// Firestore security rules for Community Safety Alert.
-// These are the rules published in the Firebase console (Firestore Database → Rules).
-// This file is a reference copy: editing it does NOT change the live rules —
-// paste changes into the console (or deploy with the Firebase CLI).
+// Firestore security rules for Community Safety Alert (accounts + admin version).
+// These must match the rules published in the Firebase console (Firestore Database → Rules).
+// This file is a reference copy: editing it does NOT change the live rules.
 //
-// - Anyone can read reports (public community dashboard).
-// - Anyone can create a report, but only with the expected shape.
-// - Nobody can edit or delete reports from the app.
+// Who can do what:
+// - Everyone (even before sign-in) can read reports that aren't hidden.
+// - Every visitor gets a silent guest account, so creating a report requires
+//   request.auth — and the report is stamped with the creator's user ID.
+// - Owners can edit the content of, or delete, their own reports.
+// - Admins (a document at admins/{uid}, created by hand in the console) can read,
+//   edit, moderate (status / hidden) and delete any report.
+// - Nobody can create, change or list admin entries from the app.
 
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function isOwner(data) {
+      return signedIn() && data.get('userId', '') == request.auth.uid;
+    }
+
+    // Shape checks shared by create and update.
+    function validContent(d) {
+      return d.typeValue in ['fire','crime','violence','accident','disaster','medical','other']
+        && d.description is string
+        && d.description.size() > 0
+        && d.description.size() <= 1000
+        && d.location is string
+        && d.location.size() > 0
+        && d.location.size() <= 300
+        && (!('locationName' in d) || (d.locationName is string && d.locationName.size() <= 300))
+        && (!('type' in d) || d.type is string)
+        && (!('coords' in d)
+            || d.coords == null
+            || (d.coords.lat is number
+                && d.coords.lng is number
+                && d.coords.lat >= -90 && d.coords.lat <= 90
+                && d.coords.lng >= -180 && d.coords.lng <= 180));
+    }
+
+    function changed() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    // editedAt / updatedAt, when changed, must be the server time.
+    function honestTimestamps() {
+      return request.resource.data.updatedAt == request.time
+        && (!changed().hasAny(['editedAt']) || request.resource.data.editedAt == request.time);
+    }
+
+    match /admins/{uid} {
+      // A signed-in user may check whether *they* are an admin. Nothing else.
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+
     match /incidents/{id} {
-      allow read: if true;
+      allow read: if resource.data.hidden == false
+                  || isAdmin()
+                  || (signedIn() && resource.data.userId == request.auth.uid);
 
-      allow create: if
-        request.resource.data.keys().hasOnly(
-          ['typeValue','type','color','description','location','locationName','coords','createdAt'])
-        && request.resource.data.typeValue in
-          ['fire','crime','violence','accident','disaster','medical','other']
-        && request.resource.data.description is string
-        && request.resource.data.description.size() > 0
-        && request.resource.data.description.size() <= 1000
-        && request.resource.data.location is string
-        && request.resource.data.location.size() > 0
-        && request.resource.data.location.size() <= 300
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(
+             ['typeValue','type','description','location','locationName','coords',
+              'userId','status','hidden','createdAt'])
+        && request.resource.data.keys().hasAll(
+             ['typeValue','description','location','userId','status','hidden','createdAt'])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == 'unverified'
+        && request.resource.data.hidden == false
         && request.resource.data.createdAt == request.time
-        && (!('coords' in request.resource.data)
-            || request.resource.data.coords == null
-            || (request.resource.data.coords.lat is number
-                && request.resource.data.coords.lng is number
-                && request.resource.data.coords.lat >= -90 && request.resource.data.coords.lat <= 90
-                && request.resource.data.coords.lng >= -180 && request.resource.data.coords.lng <= 180));
+        && validContent(request.resource.data);
 
-      allow update, delete: if false;
+      allow update: if validContent(request.resource.data)
+        && honestTimestamps()
+        && (
+          // Owner: content only — can't change status, visibility, owner or creation time.
+          (isOwner(resource.data)
+            && changed().hasOnly(['typeValue','type','description','location','locationName','coords',
+                                  'editedAt','updatedAt']))
+          ||
+          // Admin: content and moderation fields.
+          (isAdmin()
+            && changed().hasOnly(['typeValue','type','description','location','locationName','coords',
+                                  'editedAt','updatedAt','status','hidden'])
+            && request.resource.data.get('status', 'unverified') in ['unverified','verified','resolved','false']
+            && request.resource.data.get('hidden', false) is bool)
+        );
+
+      allow delete: if isAdmin() || isOwner(resource.data);
     }
   }
 }

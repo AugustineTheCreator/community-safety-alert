@@ -1,22 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
 import { db } from "../firebase";
-import { collection, query, orderBy, onSnapshot } from "firebase/firestore";
+import { collection, query, where, onSnapshot } from "firebase/firestore";
 import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { CATEGORIES, getCategory, hasValidCoords } from "../constants/categories";
+import { formatTime, placeLabel } from "../lib/format";
+import { sortNewestFirst } from "../lib/reports";
+import { useAuth } from "../auth/authContext";
+import { CategoryBadge, StatusBadge } from "./ui";
 
 const LAGOS = [6.5244, 3.3792];
-
-function formatTime(createdAt) {
-  return createdAt?.toDate ? createdAt.toDate().toLocaleString() : "Just now";
-}
-
-// Prefer the short place name, fall back to the full address.
-function placeLabel(inc) {
-  return inc.locationName || inc.location || "Location not provided";
-}
 
 // Auto-fit map to markers — only when the set of points actually changes,
 // so the map doesn't jump around while someone is panning.
@@ -67,19 +62,8 @@ function markerIconFor(typeValue) {
   return iconCache[meta.value];
 }
 
-function CategoryBadge({ typeValue }) {
-  const meta = getCategory(typeValue);
-  return (
-    <span
-      className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full text-white whitespace-nowrap"
-      style={{ background: meta.colorHex }}
-    >
-      {meta.emoji} {meta.label}
-    </span>
-  );
-}
-
 export default function ReportsDashboard() {
+  const { user } = useAuth();
   const [incidents, setIncidents] = useState([]);
   const [status, setStatus] = useState("loading"); // "loading" | "ready" | "error"
   const [errorMsg, setErrorMsg] = useState("");
@@ -101,16 +85,20 @@ export default function ReportsDashboard() {
 
   // Live Firestore sync
   useEffect(() => {
-    const q = query(collection(db, "incidents"), orderBy("createdAt", "desc"));
+    // Public view: only reports moderators haven't hidden. Sorted in the browser
+    // (newest first) so this query doesn't need a composite Firestore index.
+    const q = query(collection(db, "incidents"), where("hidden", "==", false));
     const unsub = onSnapshot(
       q,
       (snap) => {
         setIncidents(
-          snap.docs.map((d) => ({
-            id: d.id,
-            // "estimate" shows a time immediately for a report that was just submitted
-            ...d.data({ serverTimestamps: "estimate" }),
-          }))
+          sortNewestFirst(
+            snap.docs.map((d) => ({
+              id: d.id,
+              // "estimate" shows a time immediately for a report that was just submitted
+              ...d.data({ serverTimestamps: "estimate" }),
+            }))
+          )
         );
         setStatus("ready");
         setErrorMsg("");
@@ -269,6 +257,7 @@ export default function ReportsDashboard() {
         <div className="grid gap-4 sm:gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((inc) => {
             const meta = getCategory(inc.typeValue);
+            const isMine = Boolean(user && inc.userId && inc.userId === user.uid);
             return (
               <article
                 key={inc.id}
@@ -282,6 +271,18 @@ export default function ReportsDashboard() {
                       {formatTime(inc.createdAt)}
                     </time>
                   </div>
+
+                  {(inc.status && inc.status !== "unverified") || inc.editedAt || isMine ? (
+                    <div className="flex flex-wrap items-center gap-2 -mt-1">
+                      <StatusBadge status={inc.status} />
+                      {inc.editedAt && <span className="text-xs text-gray-400">edited</span>}
+                      {isMine && (
+                        <Link to="/account" className="text-xs font-medium text-blue-700 hover:underline">
+                          Your report · Manage
+                        </Link>
+                      )}
+                    </div>
+                  ) : null}
 
                   <p className="text-gray-800 font-medium leading-snug break-words">
                     {inc.description || "No description"}
@@ -342,7 +343,10 @@ export default function ReportsDashboard() {
               >
                 <Popup>
                   <div className="text-sm max-w-[220px]">
-                    <CategoryBadge typeValue={inc.typeValue} />
+                    <div className="flex flex-wrap gap-1">
+                      <CategoryBadge typeValue={inc.typeValue} />
+                      <StatusBadge status={inc.status} />
+                    </div>
                     <div className="mt-2 font-medium text-gray-800">{inc.description}</div>
                     <div className="text-xs text-gray-600 mt-1">
                       📍 {placeLabel(inc)} <br />
