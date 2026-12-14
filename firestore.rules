@@ -10,8 +10,14 @@
 // - Admins (a document at admins/{uid}, created by hand in the console) can read,
 //   edit, moderate (status / hidden) and delete any report.
 // - Nobody can create, change or list admin entries from the app.
+// - adminLog: admins add an entry with every admin action; only admins can read it and
+//   nobody (admins included) can edit or delete entries.
 // - settings/geocoding (the address-lookup switch) is public to read, admin-only to change.
 // - Each user can post at most 1 report per minute (users/{uid}.lastReportAt).
+// - Community confirmation: any signed-in user (guests included) can confirm, or flag
+//   as false, a visible report that isn't theirs, once each. The marker lives at
+//   incidents/{id}/confirmations/{uid} (or flags/{uid}) and must be written together
+//   with a +1/-1 change to the report's confirmCount (or flagCount), so counts can't be faked.
 
 rules_version = '2';
 service cloud.firestore {
@@ -79,6 +85,22 @@ service cloud.firestore {
       allow list, delete: if false;
     }
 
+    // Admin activity log: append-only.
+    match /adminLog/{entryId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['action','reportId','summary','details','adminUid','adminName','at'])
+        && request.resource.data.keys().hasAll(['action','adminUid','at'])
+        && request.resource.data.action in ['status','hide','unhide','edit','delete','geocoding']
+        && request.resource.data.adminUid == request.auth.uid
+        && request.resource.data.at == request.time
+        && (request.resource.data.get('reportId', null) == null || request.resource.data.reportId is string)
+        && request.resource.data.get('summary', '') is string && request.resource.data.get('summary', '').size() <= 160
+        && request.resource.data.get('details', '') is string && request.resource.data.get('details', '').size() <= 300
+        && request.resource.data.get('adminName', '') is string && request.resource.data.get('adminName', '').size() <= 100;
+      allow update, delete: if false;
+    }
+
     // App settings. Only "geocoding" exists: { provider: 'osm' | 'google' | 'off' }.
     // Everyone reads it (the report form needs it); only admins change it.
     match /settings/{id} {
@@ -110,7 +132,22 @@ service cloud.firestore {
         // which can only move forward once per 60 seconds → max 1 report per minute.
         && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.lastReportAt == request.time;
 
-      allow update: if validContent(request.resource.data)
+      // A community vote: only confirmCount or flagCount moves, by exactly one, and only
+      // together with creating/removing this user's own marker document.
+      function voteChange(kind, field) {
+        let before = resource.data.get(field, 0);
+        let after = request.resource.data.get(field, 0);
+        let had = exists(/databases/$(database)/documents/incidents/$(id)/$(kind)/$(request.auth.uid));
+        let has = existsAfter(/databases/$(database)/documents/incidents/$(id)/$(kind)/$(request.auth.uid));
+        return signedIn()
+          && changed().hasOnly([field])
+          && ((after == before + 1 && !had && has)
+              || (after == before - 1 && had && !has));
+      }
+
+      allow update: if voteChange('confirmations', 'confirmCount')
+        || voteChange('flags', 'flagCount')
+        || (validContent(request.resource.data)
         && honestTimestamps()
         && (
           // Owner: content only — can't change status, visibility, owner or creation time.
@@ -124,9 +161,43 @@ service cloud.firestore {
                                   'editedAt','updatedAt','status','hidden'])
             && request.resource.data.get('status', 'unverified') in ['unverified','verified','resolved','false']
             && request.resource.data.get('hidden', false) is bool)
-        );
+        ));
 
       allow delete: if isAdmin() || isOwner(resource.data);
+
+      // Community votes. {kind} is 'confirmations' or 'flags'; the document ID is the voter's uid.
+      match /{kind}/{uid} {
+        function report() {
+          return get(/databases/$(database)/documents/incidents/$(id)).data;
+        }
+        function countAfter(field) {
+          return getAfter(/databases/$(database)/documents/incidents/$(id)).data.get(field, 0);
+        }
+        // The report's counter for this kind of vote moves by `step` in the same write.
+        function counterMoves(step) {
+          return (kind == 'confirmations'
+                  && countAfter('confirmCount') == report().get('confirmCount', 0) + step)
+              || (kind == 'flags'
+                  && countAfter('flagCount') == report().get('flagCount', 0) + step);
+        }
+
+        // You can see only your own vote (to show "You confirmed this").
+        allow get: if signedIn() && request.auth.uid == uid && kind in ['confirmations', 'flags'];
+
+        allow create: if signedIn() && request.auth.uid == uid
+          && kind in ['confirmations', 'flags']
+          && request.resource.data.keys().hasOnly(['createdAt'])
+          && request.resource.data.createdAt == request.time
+          && report().get('hidden', false) == false
+          && report().get('userId', '') != request.auth.uid
+          && counterMoves(1);
+
+        allow delete: if signedIn() && request.auth.uid == uid
+          && kind in ['confirmations', 'flags']
+          && counterMoves(-1);
+
+        allow list, update: if false;
+      }
     }
   }
 }

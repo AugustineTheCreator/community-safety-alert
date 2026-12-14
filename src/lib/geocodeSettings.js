@@ -1,7 +1,8 @@
 // The address-lookup "switch": one Firestore document, settings/geocoding,
 // that admins change from the Admin page. Everyone can read it; only admins can
 // write it (see firestore.rules). Changes take effect on the next button press.
-import { doc, getDoc, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
+import { doc, getDoc, onSnapshot, serverTimestamp, writeBatch } from "firebase/firestore";
+import { addLogEntry } from "./adminLog";
 import { db } from "../firebase";
 
 export const GEOCODING_PROVIDERS = ["osm", "google", "off"];
@@ -34,6 +35,14 @@ export function watchGeocodingProvider(callback) {
   );
 }
 
-export function setGeocodingProvider(provider) {
-  return setDoc(ref(), { provider, updatedAt: serverTimestamp() });
+const PROVIDER_LABELS = { osm: "OpenStreetMap", google: "Google", off: "Off" };
+
+export async function setGeocodingProvider(user, provider, previous) {
+  const batch = writeBatch(db);
+  batch.set(ref(), { provider, updatedAt: serverTimestamp() });
+  addLogEntry(batch, user, {
+    action: "geocoding",
+    details: `Address lookup: ${PROVIDER_LABELS[previous] || "?"} → ${PROVIDER_LABELS[provider]}`,
+  });
+  await batch.commit();
 }

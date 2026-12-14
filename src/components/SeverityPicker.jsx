@@ -1,3 +1,4 @@
+import { TriangleAlert } from "lucide-react";
 import { SEVERITIES } from "../constants/categories";
 
 const selectedStyles = {
@@ -26,7 +27,7 @@ export default function SeverityPicker({ value, onChange, disabled }) {
             }`}
           >
             <span className={`block text-sm font-bold ${s.value === "critical" ? "text-red-700" : "text-gray-800"}`}>
-              {s.rank >= 3 && "▲ "}
+              {s.rank >= 3 && <TriangleAlert size={15} strokeWidth={2.5} className="inline -mt-0.5 mr-1" aria-hidden="true" />}
               {s.label}
             </span>
             <span className="block text-xs text-gray-600 mt-0.5 leading-snug">{s.hint}</span>

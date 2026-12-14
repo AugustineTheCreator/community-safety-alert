@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Info, Loader2, LocateFixed, MapPinCheck, Siren } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { RateLimitError, submitReport } from "../lib/submitReport";
 import { getCategory, getSeverity } from "../constants/categories";
@@ -69,7 +70,7 @@ export default function IncidentForm() {
           setLocationName(result.locationName);
           setAddressSource(result.provider);
           setCoords({ lat, lng });
-          setMessage({ kind: "info", text: "📍 Location found. Check the address and edit it if needed." });
+          setMessage({ kind: "info", text: "Location found. Check the address and edit it if needed." });
         } catch (err) {
           // Keep the GPS point so the report still lands on the map,
           // but never put raw coordinates in the address box.
@@ -80,7 +81,7 @@ export default function IncidentForm() {
           if (err instanceof GeocodingDisabledError) {
             setMessage({
               kind: "info",
-              text: "📍 GPS position saved. Please type a nearby address or landmark so others can find it.",
+              text: "GPS position saved. Please type a nearby address or landmark so others can find it.",
             });
           } else {
             console.error("Reverse geocoding failed:", err);
@@ -184,7 +185,10 @@ export default function IncidentForm() {
 
   return (
     <div className="max-w-2xl mx-auto px-2 sm:px-0">
-      <h2 className="text-2xl sm:text-3xl font-bold mb-2 text-gray-800">🚨 Report an Incident</h2>
+      <h2 className="text-2xl sm:text-3xl font-bold mb-2 text-gray-800 inline-flex items-center gap-2">
+        <Siren size={28} strokeWidth={2.25} className="text-red-600" aria-hidden="true" />
+        Report an Incident
+      </h2>
       <p className="text-gray-600 mb-6 text-sm sm:text-base">
         Your report appears on the community dashboard immediately.
       </p>
@@ -213,7 +217,7 @@ export default function IncidentForm() {
             Incident Type <span className="text-red-500">*</span>
           </p>
           <p className="text-xs text-gray-500 mb-2">
-            Choose the category that best fits the incident. Tap <span className="font-semibold">ⓘ</span> to see what belongs where.
+            Choose the category that best fits the incident. Tap <Info size={14} className="inline -mt-0.5" aria-label="the info button" /> to see what belongs where.
           </p>
           <CategoryPicker value={typeValue} onChange={setTypeValue} disabled={submitting} />
         </div>
@@ -270,10 +274,11 @@ export default function IncidentForm() {
             <button
               type="button"
               onClick={handleUseLocation}
-              className="px-4 py-3 bg-blue-600 text-white rounded-lg shadow hover:bg-blue-700 disabled:opacity-50 whitespace-nowrap"
+              className="px-4 py-3 bg-blue-600 text-white rounded-lg shadow hover:bg-blue-700 disabled:opacity-50 whitespace-nowrap inline-flex items-center justify-center gap-2"
               disabled={busy}
             >
-              {locating ? "Locating…" : "📍 Use My Location"}
+              {locating ? <Loader2 size={18} className="animate-spin" aria-hidden="true" /> : <LocateFixed size={18} aria-hidden="true" />}
+              {locating ? "Locating…" : "Use My Location"}
             </button>
           </div>
           <p className="text-xs text-gray-500 mt-1">Provide the exact address or use your GPS for accuracy.</p>
@@ -287,7 +292,8 @@ export default function IncidentForm() {
           )}
           {coords && (
             <p className="text-xs text-green-700 mt-1 flex flex-wrap items-center gap-2">
-              ✓ GPS point attached — this report will appear on the map.
+              <MapPinCheck size={14} aria-hidden="true" />
+              GPS point attached — this report will appear on the map.
               <button type="button" onClick={clearGps} className="underline text-gray-500 hover:text-gray-700">
                 Remove GPS point
               </button>

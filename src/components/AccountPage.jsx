@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
+import { CircleUserRound, EyeOff, MapPin, Users } from "lucide-react";
 import { Link } from "react-router-dom";
 import { collection, onSnapshot, query, where } from "firebase/firestore";
 import { db } from "../firebase";
 import { useAuth, authErrorMessage } from "../auth/authContext";
 import { deleteReport, sortNewestFirst } from "../lib/reports";
 import { formatTime, inputClass, placeLabel } from "../lib/format";
-import { CategoryBadge, ConfirmDeleteButton, Message, StatusBadge } from "./ui";
+import { confirmCount } from "../lib/community";
+import { CategoryBadge, ConfirmDeleteButton, IconText, Message, StatusBadge } from "./ui";
 import EditReportModal from "./EditReportModal";
 
 function SignInPanel({ isGuest, hasGuestReports }) {
@@ -235,7 +237,10 @@ export default function AccountPage() {
 
   return (
     <div className="max-w-3xl mx-auto px-2 sm:px-0 space-y-6">
-      <h2 className="text-2xl sm:text-3xl font-bold text-gray-800">👤 My Account</h2>
+      <h2 className="text-2xl sm:text-3xl font-bold text-gray-800 inline-flex items-center gap-2">
+        <CircleUserRound size={28} strokeWidth={2} className="text-blue-600" aria-hidden="true" />
+        My Account
+      </h2>
 
       {/* Who am I */}
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 flex flex-col sm:flex-row sm:items-center gap-4 justify-between">
@@ -273,7 +278,7 @@ export default function AccountPage() {
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <h3 className="text-lg font-bold text-gray-800">My reports</h3>
-          <Link to="/" className="text-sm font-medium text-blue-700 hover:underline">+ New report</Link>
+          <Link to="/new" className="text-sm font-medium text-blue-700 hover:underline">+ New report</Link>
         </div>
 
         {notice && <Message kind={notice.kind} onClose={() => setNotice(null)}>{notice.text}</Message>}
@@ -296,14 +301,21 @@ export default function AccountPage() {
               <div className="flex flex-wrap gap-2">
                 <StatusBadge status={r.status} showUnverified />
                 {r.hidden && (
-                  <span className="text-xs font-medium px-2 py-0.5 rounded-full border bg-yellow-50 text-yellow-800 border-yellow-200">
-                    🙈 Hidden by moderators
+                  <span className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full border bg-yellow-50 text-yellow-800 border-yellow-200">
+                    <EyeOff size={13} aria-hidden="true" />
+                    Hidden by moderators
                   </span>
                 )}
                 {r.editedAt && <span className="text-xs text-gray-400">edited</span>}
               </div>
               <p className="text-gray-800 font-medium break-words">{r.description}</p>
-              <p className="text-sm text-gray-600 break-words">📍 {placeLabel(r)}</p>
+              {confirmCount(r) > 0 && (
+                <p className="text-xs font-semibold text-green-700 inline-flex items-center gap-1">
+                  <Users size={14} aria-hidden="true" />
+                  {confirmCount(r)} {confirmCount(r) === 1 ? "person" : "people"} confirmed this
+                </p>
+              )}
+              <p className="text-sm text-gray-600 break-words"><IconText icon={MapPin}>{placeLabel(r)}</IconText></p>
               <div className="flex gap-2 pt-2 border-t border-gray-100 mt-auto">
                 <button
                   onClick={() => setEditing(r)}

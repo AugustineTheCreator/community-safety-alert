@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { EyeOff, Flag, History, ListChecks, Lock, MapPin, ShieldCheck, Users } from "lucide-react";
 import { Link } from "react-router-dom";
 import { collection, onSnapshot, query, where } from "firebase/firestore";
 import { DEFAULT_PERIOD, PERIODS, periodCutoff } from "../lib/periods";
@@ -6,10 +7,12 @@ import { db } from "../firebase";
 import { useAuth } from "../auth/authContext";
 import { CATEGORIES, SEVERITIES, STATUSES, getCategory, getSeverity, getStatus } from "../constants/categories";
 import { setGeocodingProvider, watchGeocodingProvider } from "../lib/geocodeSettings";
-import { deleteReport, isLegacy, moderateReport, sortNewestFirst, upgradeLegacyReport } from "../lib/reports";
+import { adminDeleteReport, adminSetHidden, adminSetStatus, isLegacy, sortNewestFirst, upgradeLegacyReport } from "../lib/reports";
 import { formatTime, placeLabel } from "../lib/format";
-import { CategoryBadge, ConfirmDeleteButton, Message, SeverityBadge, StatusBadge } from "./ui";
+import { confirmCount, flagCount } from "../lib/community";
+import { CategoryBadge, ConfirmDeleteButton, IconText, Message, SeverityBadge, StatusBadge } from "./ui";
 import EditReportModal from "./EditReportModal";
+import AdminActivity from "./AdminActivity";
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -31,17 +34,21 @@ function Stats({ reports }) {
   const urgentOpen = reports.filter(
     (r) => getSeverity(r.severity).rank >= 3 && !["resolved", "false"].includes(getStatus(r.status).value)
   ).length;
+  const flaggedOpen = reports.filter(
+    (r) => flagCount(r) > 0 && !r.hidden && !["resolved", "false"].includes(getStatus(r.status).value)
+  ).length;
   const byStatus = STATUSES.map((s) => ({ ...s, count: reports.filter((r) => getStatus(r.status).value === s.value).length }));
   const byCategory = CATEGORIES.map((c) => ({ ...c, count: reports.filter((r) => getCategory(r.typeValue).value === c.value).length }));
   const max = Math.max(1, ...byCategory.map((c) => c.count));
 
   return (
     <section className="space-y-4">
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
         <StatCard label="Reports in period" value={reports.length} />
         <StatCard label="Last 7 days" value={thisWeek} />
         <StatCard label="Urgent & open" value={urgentOpen} accent="#dc2626" />
         <StatCard label="Awaiting review" value={byStatus.find((s) => s.value === "unverified").count} accent="#b45309" />
+        <StatCard label="Flagged as false" value={flaggedOpen} accent="#be123c" />
         <StatCard label="Hidden" value={hidden} accent="#6b7280" />
       </div>
       <div className="grid gap-3 lg:grid-cols-2">
@@ -67,8 +74,9 @@ function Stats({ reports }) {
           <ul className="grid grid-cols-2 gap-2">
             {byStatus.map((s) => (
               <li key={s.value} className={`rounded-xl border px-3 py-2 ${s.className}`}>
-                <p className="text-xs">
-                  {s.emoji} {s.label}
+                <p className="text-xs inline-flex items-center gap-1">
+                  <s.icon size={13} aria-hidden="true" />
+                  {s.label}
                 </p>
                 <p className="text-xl font-bold tabular-nums">{s.count}</p>
               </li>
@@ -81,6 +89,7 @@ function Stats({ reports }) {
 }
 
 function AdminReportCard({ report, onEdit, onNotice }) {
+  const { user } = useAuth();
   const [busy, setBusy] = useState(false);
   const meta = getCategory(report.typeValue);
 
@@ -109,7 +118,7 @@ function AdminReportCard({ report, onEdit, onNotice }) {
           <SeverityBadge severity={report.severity} showAll />
           <StatusBadge status={report.status} showUnverified />
           {report.hidden && (
-            <span className="text-xs font-medium px-2 py-0.5 rounded-full border bg-yellow-50 text-yellow-800 border-yellow-200">🙈 Hidden</span>
+            <span className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full border bg-yellow-50 text-yellow-800 border-yellow-200"><EyeOff size={13} aria-hidden="true" />Hidden</span>
           )}
           {isLegacy(report) && (
             <span className="text-xs font-medium px-2 py-0.5 rounded-full border bg-orange-50 text-orange-800 border-orange-200">Older report</span>
@@ -117,7 +126,23 @@ function AdminReportCard({ report, onEdit, onNotice }) {
           {report.editedAt && <span className="text-xs text-gray-400">edited</span>}
         </div>
         <p className="text-gray-800 font-medium break-words">{report.description}</p>
-        <p className="text-sm text-gray-600 break-words">📍 {placeLabel(report)}</p>
+        {(confirmCount(report) > 0 || flagCount(report) > 0) && (
+          <div className="flex flex-wrap gap-2 text-xs font-semibold">
+            {confirmCount(report) > 0 && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-green-50 text-green-800 border border-green-200">
+                <Users size={13} aria-hidden="true" />
+                {confirmCount(report)} confirmed
+              </span>
+            )}
+            {flagCount(report) > 0 && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 text-rose-800 border border-rose-200">
+                <Flag size={13} aria-hidden="true" />
+                {flagCount(report)} said it seems false
+              </span>
+            )}
+          </div>
+        )}
+        <p className="text-sm text-gray-600 break-words"><IconText icon={MapPin}>{placeLabel(report)}</IconText></p>
         <p className="text-xs text-gray-400 break-all">
           {report.userId ? `Reporter ID: ${report.userId}` : "Reporter unknown (created before accounts)"}
         </p>
@@ -127,12 +152,12 @@ function AdminReportCard({ report, onEdit, onNotice }) {
             aria-label="Status"
             value={getStatus(report.status).value}
             disabled={busy}
-            onChange={(e) => act(() => moderateReport(report.id, { status: e.target.value, hidden: Boolean(report.hidden) }), "Status updated.")}
+            onChange={(e) => act(() => adminSetStatus(user, report, e.target.value), "Status updated.")}
             className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
           >
             {STATUSES.map((s) => (
               <option key={s.value} value={s.value}>
-                {s.emoji} {s.label}
+                {s.label}
               </option>
             ))}
           </select>
@@ -141,7 +166,7 @@ function AdminReportCard({ report, onEdit, onNotice }) {
               disabled={busy}
               onClick={() =>
                 act(
-                  () => moderateReport(report.id, { status: getStatus(report.status).value, hidden: !report.hidden }),
+                  () => adminSetHidden(user, report, !report.hidden),
                   report.hidden ? "Report is visible again." : "Report hidden from the public."
                 )
               }
@@ -156,7 +181,7 @@ function AdminReportCard({ report, onEdit, onNotice }) {
             >
               Edit
             </button>
-            <ConfirmDeleteButton disabled={busy} onConfirm={() => act(() => deleteReport(report.id), "Report deleted.")} />
+            <ConfirmDeleteButton disabled={busy} onConfirm={() => act(() => adminDeleteReport(user, report), "Report deleted.")} />
           </div>
         </div>
       </div>
@@ -187,6 +212,7 @@ const PROVIDER_OPTIONS = [
 
 // The address-lookup switch: changes what "Use My Location" uses, instantly, for everyone.
 function AddressLookupSettings({ onNotice }) {
+  const { user } = useAuth();
   const [provider, setProvider] = useState(null);
   const [saving, setSaving] = useState(false);
 
@@ -196,7 +222,7 @@ function AddressLookupSettings({ onNotice }) {
     if (value === provider) return;
     setSaving(true);
     try {
-      await setGeocodingProvider(value);
+      await setGeocodingProvider(user, value, provider);
       onNotice({ kind: "success", text: `Address lookup set to ${PROVIDER_OPTIONS.find((o) => o.value === value).label}.` });
     } catch (err) {
       console.error(err);
@@ -255,11 +281,13 @@ export default function AdminDashboard() {
   const [filterCategory, setFilterCategory] = useState("all");
   const [filterSeverity, setFilterSeverity] = useState("all");
   const [filterVisibility, setFilterVisibility] = useState("all");
+  const [filterCommunity, setFilterCommunity] = useState("all");
   const [search, setSearch] = useState("");
   const [editing, setEditing] = useState(null);
   const [notice, setNotice] = useState(null);
   const [upgrading, setUpgrading] = useState(false);
   const [period, setPeriod] = useState(DEFAULT_PERIOD);
+  const [view, setView] = useState("reports"); // "reports" | "activity"
 
   useEffect(() => {
     if (!isAdmin) return;
@@ -288,6 +316,8 @@ export default function AdminDashboard() {
       if (filterSeverity !== "all" && getSeverity(r.severity).value !== filterSeverity) return false;
       if (filterVisibility === "visible" && r.hidden === true) return false;
       if (filterVisibility === "hidden" && r.hidden !== true) return false;
+      if (filterCommunity === "flagged" && flagCount(r) === 0) return false;
+      if (filterCommunity === "confirmed" && confirmCount(r) === 0) return false;
       if (
         term &&
         !(
@@ -300,7 +330,7 @@ export default function AdminDashboard() {
         return false;
       return true;
     });
-  }, [reports, filterStatus, filterCategory, filterSeverity, filterVisibility, search]);
+  }, [reports, filterStatus, filterCategory, filterSeverity, filterVisibility, filterCommunity, search]);
 
   const legacy = reports.filter(isLegacy);
 
@@ -309,7 +339,7 @@ export default function AdminDashboard() {
   if (!isAdmin) {
     return (
       <div className="max-w-xl mx-auto px-2 text-center py-12 space-y-3">
-        <div className="text-5xl">🔒</div>
+        <Lock size={48} strokeWidth={1.75} className="mx-auto text-gray-400" aria-hidden="true" />
         <h2 className="text-xl font-bold text-gray-800">Admins only</h2>
         <p className="text-gray-600 text-sm">
           {user && !user.isAnonymous
@@ -330,29 +360,56 @@ export default function AdminDashboard() {
     <div className="max-w-6xl mx-auto px-2 sm:px-0 space-y-6 pb-12">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
         <div>
-          <h2 className="text-2xl sm:text-3xl font-bold text-gray-800">🛡️ Admin Dashboard</h2>
+          <h2 className="text-2xl sm:text-3xl font-bold text-gray-800 inline-flex items-center gap-2">
+            <ShieldCheck size={28} strokeWidth={2} className="text-blue-600" aria-hidden="true" />
+            Admin Dashboard
+          </h2>
           <p className="text-sm text-gray-600 mt-1">Review, verify, hide, edit or delete community reports.</p>
         </div>
-        <select
-          aria-label="Time period"
-          value={period}
-          onChange={(e) => setPeriod(e.target.value)}
-          className="px-3 py-2.5 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 self-start sm:self-auto"
-        >
-          {PERIODS.map((p) => (
-            <option key={p.value} value={p.value}>
-              {p.label}
-            </option>
-          ))}
-        </select>
+        {view === "reports" && (
+          <select
+            aria-label="Time period"
+            value={period}
+            onChange={(e) => setPeriod(e.target.value)}
+            className="px-3 py-2.5 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 self-start sm:self-auto"
+          >
+            {PERIODS.map((p) => (
+              <option key={p.value} value={p.value}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
+
+      <div className="flex gap-2 bg-gray-200 p-1 rounded-full self-start w-fit" role="tablist" aria-label="Admin sections">
+        {[
+          { value: "reports", label: "Reports", icon: ListChecks },
+          { value: "activity", label: "Activity", icon: History },
+        ].map((t) => (
+          <button
+            key={t.value}
+            role="tab"
+            aria-selected={view === t.value}
+            onClick={() => setView(t.value)}
+            className={`px-4 sm:px-5 py-2 rounded-full text-sm font-medium transition inline-flex items-center gap-2 ${
+              view === t.value ? "bg-blue-600 text-white shadow-md" : "text-gray-700 hover:bg-gray-300"
+            }`}
+          >
+            <t.icon size={17} aria-hidden="true" />
+            {t.label}
+          </button>
+        ))}
       </div>
 
       {notice && <Message kind={notice.kind} onClose={() => setNotice(null)}>{notice.text}</Message>}
 
-      {status === "error" && <Message kind="error">Couldn't load reports. Check the Firestore rules and your admin entry.</Message>}
-      {status === "loading" && <p className="text-gray-500">Loading reports…</p>}
+      {view === "activity" && <AdminActivity />}
 
-      {status === "ready" && (
+      {view === "reports" && status === "error" && <Message kind="error">Couldn't load reports. Check the Firestore rules and your admin entry.</Message>}
+      {view === "reports" && status === "loading" && <p className="text-gray-500">Loading reports…</p>}
+
+      {view === "reports" && status === "ready" && (
         <>
           {legacy.length > 0 && (
             <div className="rounded-2xl border border-orange-200 bg-orange-50 p-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
@@ -387,12 +444,12 @@ export default function AdminDashboard() {
 
           <section className="space-y-4">
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-3 sm:p-4">
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 <select aria-label="Filter by status" value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} className={selectClass}>
                   <option value="all">All statuses</option>
                   {STATUSES.map((s) => (
                     <option key={s.value} value={s.value}>
-                      {s.emoji} {s.label}
+                      {s.label}
                     </option>
                   ))}
                 </select>
@@ -416,6 +473,11 @@ export default function AdminDashboard() {
                   <option value="all">Visible and hidden</option>
                   <option value="visible">Visible only</option>
                   <option value="hidden">Hidden only</option>
+                </select>
+                <select aria-label="Filter by community feedback" value={filterCommunity} onChange={(e) => setFilterCommunity(e.target.value)} className={selectClass}>
+                  <option value="all">Any community feedback</option>
+                  <option value="flagged">Flagged as false</option>
+                  <option value="confirmed">Confirmed by people</option>
                 </select>
                 <input
                   type="search"

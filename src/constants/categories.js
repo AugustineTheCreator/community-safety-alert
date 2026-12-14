@@ -3,6 +3,10 @@
 // (firestore.rules lists them too).
 import {
   CarFront,
+  Hourglass,
+  BadgeCheck,
+  CircleCheckBig,
+  Ban,
   CircleHelp,
   Construction,
   Eye,
@@ -133,10 +137,10 @@ export function getSeverity(severity) {
 
 // Moderation statuses (stored as `status`). Older reports without one count as "unverified".
 export const STATUSES = [
-  { value: "unverified", label: "Unverified", emoji: "⏳", className: "bg-gray-100 text-gray-700 border-gray-200" },
-  { value: "verified", label: "Verified", emoji: "✅", className: "bg-green-50 text-green-800 border-green-200" },
-  { value: "resolved", label: "Resolved", emoji: "🏁", className: "bg-blue-50 text-blue-800 border-blue-200" },
-  { value: "false", label: "False report", emoji: "🚫", className: "bg-red-50 text-red-800 border-red-200" },
+  { value: "unverified", label: "Unverified", icon: Hourglass, className: "bg-gray-100 text-gray-700 border-gray-200" },
+  { value: "verified", label: "Verified", icon: BadgeCheck, className: "bg-green-50 text-green-800 border-green-200" },
+  { value: "resolved", label: "Resolved", icon: CircleCheckBig, className: "bg-blue-50 text-blue-800 border-blue-200" },
+  { value: "false", label: "False report", icon: Ban, className: "bg-red-50 text-red-800 border-red-200" },
 ];
 
 export const STATUS_BY_VALUE = Object.fromEntries(STATUSES.map((s) => [s.value, s]));

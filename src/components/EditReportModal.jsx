@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
+import { X } from "lucide-react";
 import { CATEGORIES, SEVERITIES, STATUSES, getSeverity, getStatus } from "../constants/categories";
-import { editReportContent, moderateReport, MAX_DESCRIPTION, MAX_LOCATION } from "../lib/reports";
+import { adminEditReport, adminModerate, editReportContent, MAX_DESCRIPTION, MAX_LOCATION } from "../lib/reports";
+import { useAuth } from "../auth/authContext";
 import { inputClass } from "../lib/format";
 import { Message } from "./ui";
 
 // Edit a report. Owners can change the content; admins can also change status/visibility.
 export default function EditReportModal({ report, asAdmin = false, onClose, onSaved }) {
+  const { user } = useAuth();
   const [typeValue, setTypeValue] = useState(report.typeValue || "other");
   const [severity, setSeverity] = useState(getSeverity(report.severity).value);
   const [description, setDescription] = useState(report.description || "");
@@ -45,18 +48,22 @@ export default function EditReportModal({ report, asAdmin = false, onClose, onSa
     setSaving(true);
     setError("");
     try {
-      if (contentChanged) {
-        const locationChanged = location.trim() !== (report.location || "");
-        await editReportContent(report.id, {
-          typeValue,
-          severity,
-          description,
-          location,
-          locationName: locationChanged ? location : report.locationName || location,
-          coords: keepGps ? report.coords : null,
-        });
+      const locationChanged = location.trim() !== (report.location || "");
+      const fields = {
+        typeValue,
+        severity,
+        description,
+        location,
+        locationName: locationChanged ? location : report.locationName || location,
+        coords: keepGps ? report.coords : null,
+      };
+      if (asAdmin) {
+        // Admin changes are written together with an activity-log entry.
+        if (contentChanged) await adminEditReport(user, report, fields, moderationChanged ? { status, hidden } : null);
+        else await adminModerate(user, report, { status, hidden });
+      } else {
+        await editReportContent(report.id, fields);
       }
-      if (moderationChanged) await moderateReport(report.id, { status, hidden });
       onSaved?.();
       onClose();
     } catch (err) {
@@ -87,7 +94,7 @@ export default function EditReportModal({ report, asAdmin = false, onClose, onSa
             {asAdmin ? "Edit report (admin)" : "Edit your report"}
           </h3>
           <button type="button" onClick={onClose} disabled={saving} aria-label="Close" className="text-gray-500 hover:text-gray-800">
-            ✕
+            <X size={20} aria-hidden="true" />
           </button>
         </div>
 
@@ -155,7 +162,7 @@ export default function EditReportModal({ report, asAdmin = false, onClose, onSa
               <select id="edit-status" value={status} onChange={(e) => setStatus(e.target.value)} className={inputClass} disabled={saving}>
                 {STATUSES.map((s) => (
                   <option key={s.value} value={s.value}>
-                    {s.emoji} {s.label}
+                    {s.label}
                   </option>
                 ))}
               </select>

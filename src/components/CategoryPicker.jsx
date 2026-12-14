@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Info } from "lucide-react";
+import { Check, CornerDownRight, Info } from "lucide-react";
 import { CATEGORIES, getCategory } from "../constants/categories";
 
 // Tappable category tiles with an ⓘ button that explains what belongs in each one.
@@ -75,13 +75,13 @@ export default function CategoryPicker({ value, onChange, disabled, idPrefix = "
           <ul className="mt-2 space-y-1 text-gray-700">
             {meta.includes.map((x) => (
               <li key={x} className="flex gap-2">
-                <span className="text-green-600" aria-hidden="true">✓</span>
+                <Check size={16} strokeWidth={3} className="text-green-600 shrink-0" aria-hidden="true" />
                 {x}
               </li>
             ))}
             {meta.excludes.map((x) => (
               <li key={x} className="flex gap-2 text-gray-500">
-                <span aria-hidden="true">↪</span>
+                <CornerDownRight size={16} className="shrink-0" aria-hidden="true" />
                 {x}
               </li>
             ))}
