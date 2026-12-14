@@ -1,15 +1,17 @@
-import { useEffect, useMemo, useState } from "react";
+import { createElement, useEffect, useMemo, useState } from "react";
+import { flushSync } from "react-dom";
+import { createRoot } from "react-dom/client";
 import { db } from "../firebase";
 import { collection, query, where, onSnapshot } from "firebase/firestore";
 import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { CATEGORIES, getCategory, hasValidCoords } from "../constants/categories";
+import { CATEGORIES, getCategory, getSeverity, hasValidCoords } from "../constants/categories";
 import { formatTime, placeLabel } from "../lib/format";
 import { sortNewestFirst } from "../lib/reports";
 import { useAuth } from "../auth/authContext";
-import { CategoryBadge, StatusBadge } from "./ui";
+import { CategoryBadge, SeverityBadge, StatusBadge } from "./ui";
 
 const LAGOS = [6.5244, 3.3792];
 
@@ -31,35 +33,48 @@ function FitBounds({ points }) {
   return null;
 }
 
-// Emoji marker bubble, created once per category
+// Leaflet pins need plain HTML, so each category icon is rendered to an SVG string once,
+// when this file loads (outside any React render), using the React DOM already in the bundle.
+const svgCache = {};
+function iconSvg(category, size) {
+  const key = `${category.value}-${size}`;
+  if (!svgCache[key]) {
+    const el = document.createElement("div");
+    const root = createRoot(el);
+    flushSync(() => root.render(createElement(category.icon, { size, color: "white", strokeWidth: 2.25 })));
+    svgCache[key] = el.innerHTML;
+    root.unmount();
+  }
+  return svgCache[key];
+}
+CATEGORIES.forEach((c) => {
+  iconSvg(c, 20);
+  iconSvg(c, 23);
+});
+
+// Map pin with the category's icon, created once per category + severity.
+// Critical reports get a bigger pin with a red pulsing ring; High gets an orange ring.
 const iconCache = {};
-function markerIconFor(typeValue) {
+function markerIconFor(typeValue, severity) {
   const meta = getCategory(typeValue);
-  if (!iconCache[meta.value]) {
-    iconCache[meta.value] = new L.DivIcon({
-      className: "custom-marker",
-      html: `
-        <div style="
-          background:${meta.colorHex};
-          color:white;
-          border-radius:50%;
-          border:3px solid white;
-          width:40px;
-          height:40px;
-          display:flex;
-          align-items:center;
-          justify-content:center;
-          font-size:20px;
-          box-shadow:0 6px 18px rgba(0,0,0,0.25);
-        ">
-          ${meta.emoji}
-        </div>`,
-      iconSize: [40, 40],
-      iconAnchor: [20, 20],
-      popupAnchor: [0, -18],
+  const sev = getSeverity(severity);
+  const key = `${meta.value}-${sev.value}`;
+  if (!iconCache[key]) {
+    const size = sev.value === "critical" ? 46 : 40;
+    const ring =
+      sev.value === "critical" ? "box-shadow:0 0 0 4px #dc2626,0 6px 18px rgba(0,0,0,.3);" :
+      sev.value === "high" ? "box-shadow:0 0 0 3px #f97316,0 6px 18px rgba(0,0,0,.25);" :
+      "box-shadow:0 6px 18px rgba(0,0,0,.25);";
+    const svg = iconSvg(meta, sev.value === "critical" ? 23 : 20);
+    iconCache[key] = new L.DivIcon({
+      className: `custom-marker${sev.value === "critical" ? " marker-critical" : ""}`,
+      html: `<div style="background:${meta.colorHex};border-radius:50%;border:3px solid white;width:${size}px;height:${size}px;display:flex;align-items:center;justify-content:center;${ring}">${svg}</div>`,
+      iconSize: [size, size],
+      iconAnchor: [size / 2, size / 2],
+      popupAnchor: [0, -size / 2],
     });
   }
-  return iconCache[meta.value];
+  return iconCache[key];
 }
 
 export default function ReportsDashboard() {
@@ -70,6 +85,7 @@ export default function ReportsDashboard() {
   const [activeTab, setActiveTab] = useState("list"); // "list" | "map"
   const [filterType, setFilterType] = useState("All");
   const [search, setSearch] = useState("");
+  const [sortBy, setSortBy] = useState("newest"); // "newest" | "urgent"
   const navigate = useNavigate();
   const location = useLocation();
   const [showSubmitted, setShowSubmitted] = useState(
@@ -119,7 +135,7 @@ export default function ReportsDashboard() {
   // Filter + search
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
-    return incidents.filter((inc) => {
+    const list = incidents.filter((inc) => {
       const byType = filterType === "All" || getCategory(inc.typeValue).value === filterType;
       const bySearch =
         term === "" ||
@@ -129,15 +145,20 @@ export default function ReportsDashboard() {
         getCategory(inc.typeValue).label.toLowerCase().includes(term);
       return byType && bySearch;
     });
-  }, [incidents, filterType, search]);
+    // "urgent": most severe first, then newest. Incidents are already newest-first.
+    return sortBy === "urgent"
+      ? [...list].sort((a, b) => getSeverity(b.severity).rank - getSeverity(a.severity).rank)
+      : list;
+  }, [incidents, filterType, search, sortBy]);
 
   const mapped = filtered.filter((inc) => hasValidCoords(inc.coords));
   const points = mapped.map((inc) => [inc.coords.lat, inc.coords.lng]);
-  const filtersActive = filterType !== "All" || search.trim() !== "";
+  const filtersActive = filterType !== "All" || search.trim() !== "" || sortBy !== "newest";
 
   const resetFilters = () => {
     setFilterType("All");
     setSearch("");
+    setSortBy("newest");
   };
 
   return (
@@ -193,9 +214,19 @@ export default function ReportsDashboard() {
             <option value="All">All Categories</option>
             {CATEGORIES.map((c) => (
               <option key={c.value} value={c.value}>
-                {c.emoji} {c.label}
+                {c.label}
               </option>
             ))}
+          </select>
+
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value)}
+            className="w-full sm:w-auto px-3 py-2.5 border border-gray-300 rounded-lg text-sm sm:text-base bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            aria-label="Sort reports"
+          >
+            <option value="newest">Newest first</option>
+            <option value="urgent">Most urgent first</option>
           </select>
 
           <input
@@ -272,8 +303,9 @@ export default function ReportsDashboard() {
                     </time>
                   </div>
 
-                  {(inc.status && inc.status !== "unverified") || inc.editedAt || isMine ? (
+                  {(inc.status && inc.status !== "unverified") || inc.editedAt || isMine || getSeverity(inc.severity).rank >= 3 ? (
                     <div className="flex flex-wrap items-center gap-2 -mt-1">
+                      <SeverityBadge severity={inc.severity} />
                       <StatusBadge status={inc.status} />
                       {inc.editedAt && <span className="text-xs text-gray-400">edited</span>}
                       {isMine && (
@@ -339,12 +371,14 @@ export default function ReportsDashboard() {
               <Marker
                 key={inc.id}
                 position={[inc.coords.lat, inc.coords.lng]}
-                icon={markerIconFor(inc.typeValue)}
+                icon={markerIconFor(inc.typeValue, inc.severity)}
+                zIndexOffset={getSeverity(inc.severity).rank * 100}
               >
                 <Popup>
                   <div className="text-sm max-w-[220px]">
                     <div className="flex flex-wrap gap-1">
                       <CategoryBadge typeValue={inc.typeValue} />
+                      <SeverityBadge severity={inc.severity} />
                       <StatusBadge status={inc.status} />
                     </div>
                     <div className="mt-2 font-medium text-gray-800">{inc.description}</div>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CATEGORIES, STATUSES, getStatus } from "../constants/categories";
+import { CATEGORIES, SEVERITIES, STATUSES, getSeverity, getStatus } from "../constants/categories";
 import { editReportContent, moderateReport, MAX_DESCRIPTION, MAX_LOCATION } from "../lib/reports";
 import { inputClass } from "../lib/format";
 import { Message } from "./ui";
@@ -7,6 +7,7 @@ import { Message } from "./ui";
 // Edit a report. Owners can change the content; admins can also change status/visibility.
 export default function EditReportModal({ report, asAdmin = false, onClose, onSaved }) {
   const [typeValue, setTypeValue] = useState(report.typeValue || "other");
+  const [severity, setSeverity] = useState(getSeverity(report.severity).value);
   const [description, setDescription] = useState(report.description || "");
   const [location, setLocation] = useState(report.location || "");
   const [keepGps, setKeepGps] = useState(Boolean(report.coords));
@@ -24,6 +25,7 @@ export default function EditReportModal({ report, asAdmin = false, onClose, onSa
 
   const contentChanged =
     typeValue !== (report.typeValue || "other") ||
+    severity !== getSeverity(report.severity).value ||
     description.trim() !== (report.description || "") ||
     location.trim() !== (report.location || "") ||
     keepGps !== Boolean(report.coords);
@@ -47,6 +49,7 @@ export default function EditReportModal({ report, asAdmin = false, onClose, onSa
         const locationChanged = location.trim() !== (report.location || "");
         await editReportContent(report.id, {
           typeValue,
+          severity,
           description,
           location,
           locationName: locationChanged ? location : report.locationName || location,
@@ -95,7 +98,18 @@ export default function EditReportModal({ report, asAdmin = false, onClose, onSa
           <select id="edit-type" value={typeValue} onChange={(e) => setTypeValue(e.target.value)} className={inputClass} disabled={saving}>
             {CATEGORIES.map((c) => (
               <option key={c.value} value={c.value}>
-                {c.emoji} {c.label}
+                {c.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label htmlFor="edit-severity" className="block font-semibold text-gray-700 mb-1 text-sm">Severity</label>
+          <select id="edit-severity" value={severity} onChange={(e) => setSeverity(e.target.value)} className={inputClass} disabled={saving}>
+            {SEVERITIES.map((s) => (
+              <option key={s.value} value={s.value}>
+                {s.label} — {s.hint}
               </option>
             ))}
           </select>

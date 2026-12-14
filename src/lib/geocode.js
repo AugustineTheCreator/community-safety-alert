@@ -1,11 +1,25 @@
 // Reverse geocoding: turns GPS coordinates into a readable address.
 //
-// Strategy:
+// Which service is used is chosen by an admin on the Admin page (settings/geocoding):
+//   "osm"    → OpenStreetMap Nominatim (free, no key) — the default
+//   "google" → Google (needs billing enabled on the Google Cloud project)
+//   "off"    → no lookup; the person types the address, GPS point is still saved
+//
+// Google strategy:
 // 1. Google Maps JavaScript API Geocoder — works with an HTTP-referrer-restricted key,
 //    which is the safe way to ship a key in a public website.
-// 2. Fallback: Google Geocoding REST endpoint — only works with an unrestricted key,
-//    kept so geocoding still works while the key's settings are being changed.
-// If both fail, the caller gets an error and must NOT show raw coordinates as the address.
+// 2. Fallback: Google Geocoding REST endpoint — only works with an unrestricted key.
+// If lookup fails, the caller gets an error and must NOT show raw coordinates as the address.
+
+import { getGeocodingProvider } from "./geocodeSettings";
+import { nominatimReverse } from "./nominatim";
+
+export class GeocodingDisabledError extends Error {
+  constructor() {
+    super("Address lookup is turned off");
+    this.name = "GeocodingDisabledError";
+  }
+}
 
 const API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
 
@@ -127,7 +141,15 @@ async function viaRest(lat, lng) {
   return toResult(data.results[0]);
 }
 
+// Returns { address, locationName, provider } or throws.
 export async function reverseGeocode(lat, lng) {
+  const provider = await getGeocodingProvider();
+  if (provider === "off") throw new GeocodingDisabledError();
+  if (provider === "google") return { ...(await googleReverseGeocode(lat, lng)), provider: "google" };
+  return { ...(await nominatimReverse(lat, lng)), provider: "osm" };
+}
+
+async function googleReverseGeocode(lat, lng) {
   if (!API_KEY) {
     throw new Error("Google Maps API key is missing (VITE_GOOGLE_MAPS_API_KEY)");
   }

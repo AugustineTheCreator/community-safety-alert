@@ -2,19 +2,46 @@ import { useState } from "react";
 import { db } from "../firebase";
 import { addDoc, collection, serverTimestamp } from "firebase/firestore";
 import { useNavigate } from "react-router-dom";
-import { CATEGORIES, getCategory } from "../constants/categories";
-import { reverseGeocode } from "../lib/geocode";
+import { getCategory, getSeverity } from "../constants/categories";
+import CategoryPicker from "./CategoryPicker";
+import SeverityPicker from "./SeverityPicker";
+import { GeocodingDisabledError, reverseGeocode } from "../lib/geocode";
 import { MAX_DESCRIPTION, MAX_LOCATION } from "../lib/reports";
 import { useAuth } from "../auth/authContext";
 import { Message } from "./ui";
 
+// Nigeria: 112 is the national emergency number; Lagos State also uses 767 (both toll-free).
+function EmergencyCallout({ urgent }) {
+  return (
+    <div
+      className={`mb-6 rounded-xl border px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 transition ${
+        urgent ? "border-red-300 bg-red-50 text-red-900" : "border-gray-200 bg-white text-gray-700"
+      }`}
+    >
+      <p className="text-sm flex-1">
+        {urgent ? <b>Someone's life is in danger? Call now, then report.</b> : "Life in danger? Call emergency services first."}
+      </p>
+      <div className="flex gap-2">
+        <a href="tel:112" className="px-3 py-1.5 rounded-lg bg-red-600 text-white text-sm font-semibold hover:bg-red-700">
+          Call 112
+        </a>
+        <a href="tel:767" className="px-3 py-1.5 rounded-lg border border-red-300 text-red-700 text-sm font-semibold hover:bg-red-50">
+          Lagos: 767
+        </a>
+      </div>
+    </div>
+  );
+}
+
 export default function IncidentForm() {
   const { user, ready: authReady, isGuest } = useAuth();
   const [typeValue, setTypeValue] = useState("");
+  const [severity, setSeverity] = useState("medium");
   const [description, setDescription] = useState("");
   const [location, setLocation] = useState("");
   const [locationName, setLocationName] = useState("");
   const [coords, setCoords] = useState(null); // only ever set from GPS
+  const [addressSource, setAddressSource] = useState(null); // "osm" | "google" | null
   const [locating, setLocating] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState(null); // { kind, text }
@@ -41,19 +68,28 @@ export default function IncidentForm() {
           const result = await reverseGeocode(lat, lng);
           setLocation(result.address);
           setLocationName(result.locationName);
+          setAddressSource(result.provider);
           setCoords({ lat, lng });
           setMessage({ kind: "info", text: "📍 Location found. Check the address and edit it if needed." });
         } catch (err) {
-          console.error("Reverse geocoding failed:", err);
           // Keep the GPS point so the report still lands on the map,
           // but never put raw coordinates in the address box.
           setCoords({ lat, lng });
           setLocation("");
           setLocationName("");
-          setMessage({
-            kind: "error",
-            text: "We got your GPS position but couldn't look up the street address. Please type a nearby address or landmark — your GPS point will still be saved.",
-          });
+          setAddressSource(null);
+          if (err instanceof GeocodingDisabledError) {
+            setMessage({
+              kind: "info",
+              text: "📍 GPS position saved. Please type a nearby address or landmark so others can find it.",
+            });
+          } else {
+            console.error("Reverse geocoding failed:", err);
+            setMessage({
+              kind: "error",
+              text: "We got your GPS position but couldn't look up the street address. Please type a nearby address or landmark — your GPS point will still be saved.",
+            });
+          }
         } finally {
           setLocating(false);
         }
@@ -114,6 +150,7 @@ export default function IncidentForm() {
       const category = getCategory(typeValue);
       await addDoc(collection(db, "incidents"), {
         typeValue: category.value,
+        severity: getSeverity(severity).value,
         type: category.label,
         description: desc,
         location: loc,
@@ -145,9 +182,9 @@ export default function IncidentForm() {
     <div className="max-w-2xl mx-auto px-2 sm:px-0">
       <h2 className="text-2xl sm:text-3xl font-bold mb-2 text-gray-800">🚨 Report an Incident</h2>
       <p className="text-gray-600 mb-6 text-sm sm:text-base">
-        Your report appears on the community dashboard immediately. In a life-threatening emergency, call
-        emergency services first.
+        Your report appears on the community dashboard immediately.
       </p>
+      <EmergencyCallout urgent={severity === "critical"} />
       {isGuest && (
         <p className="text-xs text-gray-500 -mt-4 mb-6">
           You're reporting as a guest — you can edit your reports from <b>Account</b> on this device.
@@ -168,25 +205,21 @@ export default function IncidentForm() {
 
         {/* Incident Type */}
         <div>
-          <label htmlFor="incident-type" className="block font-semibold text-gray-700 mb-1">
+          <p className="block font-semibold text-gray-700 mb-1">
             Incident Type <span className="text-red-500">*</span>
-          </label>
-          <select
-            id="incident-type"
-            value={typeValue}
-            onChange={(e) => setTypeValue(e.target.value)}
-            className="w-full border border-gray-300 rounded-lg p-3 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-            required
-            disabled={submitting}
-          >
-            <option value="">-- Select a category --</option>
-            {CATEGORIES.map((c) => (
-              <option key={c.value} value={c.value}>
-                {c.emoji} {c.label}
-              </option>
-            ))}
-          </select>
-          <p className="text-xs text-gray-500 mt-1">Choose the category that best fits the incident.</p>
+          </p>
+          <p className="text-xs text-gray-500 mb-2">
+            Choose the category that best fits the incident. Tap <span className="font-semibold">ⓘ</span> to see what belongs where.
+          </p>
+          <CategoryPicker value={typeValue} onChange={setTypeValue} disabled={submitting} />
+        </div>
+
+        {/* Severity */}
+        <div>
+          <p className="block font-semibold text-gray-700 mb-1">
+            How serious is it? <span className="text-red-500">*</span>
+          </p>
+          <SeverityPicker value={severity} onChange={setSeverity} disabled={submitting} />
         </div>
 
         {/* Description */}
@@ -240,6 +273,14 @@ export default function IncidentForm() {
             </button>
           </div>
           <p className="text-xs text-gray-500 mt-1">Provide the exact address or use your GPS for accuracy.</p>
+          {addressSource === "osm" && (
+            <p className="text-[11px] text-gray-400 mt-0.5">
+              Address data ©{" "}
+              <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="underline">
+                OpenStreetMap contributors
+              </a>
+            </p>
+          )}
           {coords && (
             <p className="text-xs text-green-700 mt-1 flex flex-wrap items-center gap-2">
               ✓ GPS point attached — this report will appear on the map.
