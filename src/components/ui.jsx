@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { X, TriangleAlert } from "lucide-react";
 import { getCategory, getSeverity, getStatus } from "../constants/categories";
 
 export function CategoryIcon({ typeValue, size = 16, className = "" }) {
@@ -26,7 +27,7 @@ export function SeverityBadge({ severity, showAll = false }) {
   if (!showAll && meta.rank < 3) return null;
   return (
     <span className={`inline-flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded-full border whitespace-nowrap ${meta.className}`}>
-      {meta.rank >= 3 && "▲ "}
+      {meta.rank >= 3 && <TriangleAlert size={12} strokeWidth={2.5} aria-hidden="true" />}
       {meta.label}
     </span>
   );
@@ -39,7 +40,8 @@ export function StatusBadge({ status, showUnverified = false }) {
     <span
       className={`inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full border whitespace-nowrap ${meta.className}`}
     >
-      {meta.emoji} {meta.label}
+      <meta.icon size={13} strokeWidth={2.25} aria-hidden="true" />
+      {meta.label}
     </span>
   );
 }
@@ -59,7 +61,7 @@ export function Message({ kind = "info", children, onClose }) {
       <div>{children}</div>
       {onClose && (
         <button type="button" onClick={onClose} aria-label="Dismiss" className="opacity-70 hover:opacity-100">
-          ✕
+          <X size={16} aria-hidden="true" />
         </button>
       )}
     </div>
@@ -109,6 +111,17 @@ export function ConfirmDeleteButton({ onConfirm, label = "Delete", disabled }) {
       >
         Cancel
       </button>
+    </span>
+  );
+}
+
+// Small icon + text on one line, e.g. a location or time row on a card.
+export function IconText({ icon, children, className = "", size = 15 }) {
+  const Icon = icon;
+  return (
+    <span className={`inline-flex items-start gap-1.5 ${className}`}>
+      <Icon size={size} strokeWidth={2} aria-hidden="true" className="mt-0.5 shrink-0 opacity-70" />
+      <span className="min-w-0">{children}</span>
     </span>
   );
 }
