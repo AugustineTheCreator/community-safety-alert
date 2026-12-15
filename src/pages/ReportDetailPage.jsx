@@ -20,6 +20,7 @@ import EditReportModal from "../components/EditReportModal";
 import { SeverityPill } from "../components/ReportRow";
 import ReporterBadge from "../components/ReporterBadge";
 import { useReporterBadge } from "../lib/useReporterBadge";
+import { useSuspension } from "../lib/useSuspension";
 import { ConfirmDeleteButton, Message } from "../components/ui";
 
 const STATUS_PILL = {
@@ -61,7 +62,7 @@ function Timeline({ report, updates }) {
 export default function ReportDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { user, isGuest, isAdmin } = useAuth();
+  const { user, isGuest, isStaff } = useAuth();
   const { openSignIn } = useAppState();
   const [report, setReport] = useState(null);
   const [state, setState] = useState("loading");
@@ -93,6 +94,7 @@ export default function ReportDetailPage() {
   const saidOver = useMyVote("over", id, user?.uid, canVote);
   const flagged = useMyVote("flag", id, user?.uid, canVote);
   const badge = useReporterBadge(report?.userId, report?.reporterKind === "member");
+  const suspension = useSuspension(user?.uid);
 
   // A guest who signed in afterwards: their guest report now counts as a member's.
   useEffect(() => {
@@ -124,6 +126,10 @@ export default function ReportDetailPage() {
   async function vote(type, on) {
     if (!user || isGuest) {
       openSignIn("confirm", `/report/${id}`);
+      return;
+    }
+    if (suspension) {
+      setNotice({ kind: "error", text: "Your account is suspended, so you can't confirm or flag reports right now." });
       return;
     }
     setBusy(type);
@@ -286,7 +292,7 @@ export default function ReportDetailPage() {
         <div className="bg-white border border-slate-200 rounded-[18px] px-3.5 py-3">
           <p className="text-sm font-semibold mb-2.5">Updates</p>
           <Timeline report={report} updates={updates} />
-          {(mine && !isGuest) || isAdmin ? (
+          {(mine && !isGuest && !suspension) || isStaff ? (
             <form onSubmit={postUpdate} className="mt-3 flex gap-2">
               <label htmlFor="new-update" className="sr-only">Add an update</label>
               <input
