@@ -35,6 +35,7 @@ function snapshot(u) {
     email: u.email || fromProvider.email,
     displayName: u.displayName || fromProvider.displayName,
     photoURL: u.photoURL || fromProvider.photoURL,
+    createdAt: u.metadata?.creationTime || null,
   };
 }
 
@@ -101,6 +102,8 @@ export default function AuthProvider({ children }) {
         if (!result.user.displayName && (google.displayName || google.photoURL)) {
           await updateProfile(result.user, { displayName: google.displayName, photoURL: google.photoURL });
         }
+        // New ID token, so the security rules see a member (Google), not the guest.
+        await result.user.getIdToken?.(true);
         await refresh();
         return { linked: true };
       } catch (err) {
@@ -125,6 +128,8 @@ export default function AuthProvider({ children }) {
       const current = auth.currentUser;
       if (current?.isAnonymous) {
         await linkWithCredential(current, EmailAuthProvider.credential(email, password));
+        // New ID token, so the security rules see a member (email), not the guest.
+        await auth.currentUser.getIdToken?.(true);
       } else {
         await createUserWithEmailAndPassword(auth, email, password);
       }

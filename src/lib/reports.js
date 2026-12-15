@@ -4,6 +4,7 @@ import { deleteDoc, doc, serverTimestamp, updateDoc, writeBatch } from "firebase
 import { db } from "../firebase";
 import { getCategory, getSeverity, getStatus } from "../constants/categories";
 import { addLogEntry } from "./adminLog";
+import { addStatusUpdate } from "./updates";
 
 export const MAX_DESCRIPTION = 1000; // matches firestore.rules
 export const MAX_LOCATION = 300; // matches firestore.rules
@@ -62,6 +63,7 @@ export async function adminModerate(user, report, { status, hidden }) {
   if (statusChanged) notes.push(`${getStatus(before.status).label} → ${getStatus(status).label}`);
   if (statusChanged && hiddenChanged) notes.push(hidden ? "Hidden" : "Unhidden");
   addLogEntry(batch, user, { action, report, details: notes.join(" · ") });
+  if (statusChanged) addStatusUpdate(batch, user, report.id, status);
   await batch.commit();
 }
 
@@ -90,6 +92,7 @@ export async function adminEditReport(user, report, fields, moderation = null) {
   if (changedContent.length) notes.unshift(`Changed ${changedContent.join(", ")}`);
   batch.update(doc(db, "incidents", report.id), update);
   addLogEntry(batch, user, { action: "edit", report: { ...report, ...update }, details: notes.join(" · ") });
+  if (moderation && moderation.status !== getStatus(report.status).value) addStatusUpdate(batch, user, report.id, moderation.status);
   await batch.commit();
 }
 
@@ -117,4 +120,9 @@ export function upgradeLegacyReport(report) {
 export function sortNewestFirst(list) {
   const t = (r) => (r.createdAt?.toMillis ? r.createdAt.toMillis() : Date.now());
   return [...list].sort((a, b) => t(b) - t(a));
+}
+
+// The reporter says their incident has ended (their own report; can't be undone by others).
+export function markMyReportOver(id) {
+  return updateDoc(doc(db, "incidents", id), { endedAt: serverTimestamp(), updatedAt: serverTimestamp() });
 }

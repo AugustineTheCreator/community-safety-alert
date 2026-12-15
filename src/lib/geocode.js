@@ -25,7 +25,7 @@ const API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
 
 let mapsLoader = null;
 
-function loadMapsGeocoding() {
+export function loadMapsGeocoding() {
   if (window.google?.maps?.Geocoder) return Promise.resolve(window.google.maps);
   if (mapsLoader) return mapsLoader;
 
@@ -58,7 +58,7 @@ function loadMapsGeocoding() {
 }
 
 // Builds a short, human-friendly place name, e.g. "Owina Street, Benin City".
-function shortNameFrom(result) {
+export function shortNameFrom(result) {
   const comps = result.address_components || [];
   const pick = (...types) =>
     comps.find((c) => types.some((t) => c.types.includes(t)))?.long_name;
@@ -92,7 +92,7 @@ window.gm_authFailure = () => {
   authWaiters.clear();
 };
 
-function withTimeout(promise, ms, label) {
+export function withTimeout(promise, ms, label) {
   let timer;
   return Promise.race([
     promise,
@@ -101,6 +101,12 @@ function withTimeout(promise, ms, label) {
     }),
   ]).finally(() => clearTimeout(timer));
 }
+
+export function googleKeyRejected() {
+  return mapsAuthFailed;
+}
+
+export const HAS_GOOGLE_KEY = Boolean(API_KEY);
 
 async function viaMapsJs(lat, lng) {
   if (mapsAuthFailed) throw new Error("Google Maps rejected the API key for this site");
