@@ -71,7 +71,7 @@ export default function ReportSentPage() {
         </div>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-[800] px-4 pb-[calc(22px+env(safe-area-inset-bottom))] pt-3 bg-canvas">
+      <div className="fixed-layer fixed inset-x-0 bottom-0 z-[800] px-4 pb-[calc(22px+env(safe-area-inset-bottom))] pt-3 bg-canvas">
         <div className="max-w-lg mx-auto space-y-2.5">
           <a href={wa} target="_blank" rel="noreferrer" className="h-[54px] rounded-2xl bg-green-600 text-white text-base font-bold flex items-center justify-center gap-2">
             <MessageCircle size={20} aria-hidden="true" />

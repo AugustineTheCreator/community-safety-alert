@@ -9,6 +9,7 @@ import { timeAgo } from "../lib/format";
 import { CategoryIcon } from "../components/ui";
 import AreaPicker from "../components/AreaPicker";
 import Sheet from "../components/shell/Sheet";
+import TabHeader from "../components/shell/TabHeader";
 
 const NAMES = ["Home", "Work", "School", "Family", "Other"];
 
@@ -90,7 +91,7 @@ export default function AlertsPage() {
 
   return (
     <div className="max-w-lg mx-auto px-4 pt-[calc(20px+env(safe-area-inset-top))] pb-nav space-y-3.5">
-      <h1 className="text-2xl font-bold">Alerts</h1>
+      <TabHeader title="Alerts" subtitle="Urgent reports and warnings for the areas you watch" />
 
       <section className="bg-white border border-slate-200 rounded-[20px] p-3.5 space-y-2.5">
         <div className="flex items-center justify-between">
@@ -123,12 +124,15 @@ export default function AlertsPage() {
         <p className="text-xs text-slate-500">High and Critical reports · weather warnings · updates on your reports</p>
       </section>
 
-      <div className="rounded-2xl bg-slate-100 px-3.5 py-3 flex gap-2.5 text-[13px] text-slate-700">
-        <BellRing size={18} className="shrink-0 text-slate-500" aria-hidden="true" />
-        <p>
-          <b>Phone notifications</b> are coming soon. Your settings here will carry over.
-        </p>
-      </div>
+      <section className="bg-white border border-slate-200 rounded-[20px] p-3.5 flex items-center gap-3">
+        <span className="h-10 w-10 shrink-0 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center">
+          <BellRing size={20} aria-hidden="true" />
+        </span>
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-semibold">Phone notifications are coming soon</p>
+          <p className="text-xs text-slate-500 leading-snug">Your watched areas will carry over, so there's nothing to set up again.</p>
+        </div>
+      </section>
 
       {items.length === 0 && (
         <div className="bg-white border border-slate-200 rounded-[20px] p-6 text-center">
@@ -139,7 +143,7 @@ export default function AlertsPage() {
       )}
       {fresh.length > 0 && (
         <>
-          <p className="text-sm font-bold">New since your last visit</p>
+          <h2 className="text-base font-bold">New since your last visit</h2>
           <ul className="bg-white border border-slate-200 rounded-[20px] overflow-hidden divide-y divide-slate-100">
             {fresh.map((i) => (
               <Item key={i.id} item={i} unread />
@@ -149,7 +153,7 @@ export default function AlertsPage() {
       )}
       {earlier.length > 0 && (
         <>
-          <p className="text-sm font-bold text-slate-600">Earlier</p>
+          <h2 className="text-base font-bold text-slate-600">Earlier</h2>
           <ul className="bg-white border border-slate-200 rounded-[20px] overflow-hidden divide-y divide-slate-100">
             {earlier.map((i) => (
               <Item key={i.id} item={i} />
