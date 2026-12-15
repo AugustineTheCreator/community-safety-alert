@@ -210,7 +210,7 @@ function Home() {
       {status === "ready" && latest.length > 0 && (
         <>
           <div className="flex items-baseline justify-between pt-0.5">
-            <h1 className="text-lg font-bold">{area ? "Latest near you" : "Latest reports"}</h1>
+            <h2 className="text-base font-bold">{area ? "Latest near you" : "Latest reports"}</h2>
             <Link to="/reports" className="text-[13px] font-semibold text-blue-700">
               See all
             </Link>
