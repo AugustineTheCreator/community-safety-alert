@@ -21,6 +21,9 @@ import {
 export const CATEGORIES = [
   {
     value: "fire",
+    help: "House, market or vehicle fire, explosion, gas leak.",
+    short: "Fire",
+    defaultSeverity: "critical", // used by Quick report and preselected in the full report
     label: "Fire/Explosion",
     icon: Flame,
     colorHex: "#dc2626", // Red
@@ -30,6 +33,9 @@ export const CATEGORIES = [
   },
   {
     value: "crime",
+    help: "Robbery, break-in, phone snatching, vandalism.",
+    short: "Crime or theft",
+    defaultSeverity: "high", // used by Quick report and preselected in the full report
     label: "Crime/Theft",
     icon: ShieldAlert,
     colorHex: "#f59e0b", // Amber
@@ -39,6 +45,9 @@ export const CATEGORIES = [
   },
   {
     value: "violence",
+    help: "Fights, cult or gang clashes, riots, mob action.",
+    short: "Violence",
+    defaultSeverity: "high", // used by Quick report and preselected in the full report
     label: "Violence/Unrest",
     icon: Swords,
     colorHex: "#ea580c", // Orange
@@ -48,6 +57,9 @@ export const CATEGORIES = [
   },
   {
     value: "kidnapping",
+    help: "Abduction, attempted abduction, someone missing.",
+    short: "Kidnapping / missing",
+    defaultSeverity: "critical", // used by Quick report and preselected in the full report
     label: "Kidnapping/Missing person",
     icon: UserSearch,
     colorHex: "#db2777", // Pink
@@ -57,6 +69,9 @@ export const CATEGORIES = [
   },
   {
     value: "accident",
+    help: "Vehicle, okada or keke crash, road blocked, gridlock.",
+    short: "Road accident",
+    defaultSeverity: "high", // used by Quick report and preselected in the full report
     label: "Road Accident/Traffic",
     icon: CarFront,
     colorHex: "#2563eb", // Blue
@@ -66,6 +81,9 @@ export const CATEGORIES = [
   },
   {
     value: "disaster",
+    help: "Flooding, storm damage, erosion or landslide.",
+    short: "Flood or storm",
+    defaultSeverity: "high", // used by Quick report and preselected in the full report
     label: "Natural Disaster",
     icon: Waves,
     colorHex: "#7c3aed", // Purple
@@ -75,6 +93,9 @@ export const CATEGORIES = [
   },
   {
     value: "medical",
+    help: "Someone collapsed, serious injury, labour, poisoning.",
+    short: "Medical emergency",
+    defaultSeverity: "critical", // used by Quick report and preselected in the full report
     label: "Medical Emergency",
     icon: HeartPulse,
     colorHex: "#16a34a", // Green
@@ -84,6 +105,9 @@ export const CATEGORIES = [
   },
   {
     value: "hazard",
+    help: "Collapse, fallen power line, open manhole, burst pipe.",
+    short: "Hazard",
+    defaultSeverity: "medium", // used by Quick report and preselected in the full report
     label: "Infrastructure hazard",
     icon: Construction,
     colorHex: "#0d9488", // Teal
@@ -93,6 +117,9 @@ export const CATEGORIES = [
   },
   {
     value: "suspicious",
+    help: "People casing a street, unattended bag, odd-hour visitors.",
+    short: "Suspicious activity",
+    defaultSeverity: "medium", // used by Quick report and preselected in the full report
     label: "Suspicious activity",
     icon: Eye,
     colorHex: "#475569", // Slate
@@ -102,6 +129,9 @@ export const CATEGORIES = [
   },
   {
     value: "other",
+    help: "Any safety concern that doesn't fit above.",
+    short: "Other",
+    defaultSeverity: "medium", // used by Quick report and preselected in the full report
     label: "Other",
     icon: CircleHelp,
     colorHex: "#6b7280", // Grey
