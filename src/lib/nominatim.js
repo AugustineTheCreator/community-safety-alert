@@ -9,8 +9,10 @@
 //  - showing "© OpenStreetMap contributors" next to looked-up addresses and on the map
 //  - letting admins switch it off instantly (settings/geocoding) without a redeploy
 
+import { fromNominatim } from "./areaTag";
+
 const ENDPOINT = "https://nominatim.openstreetmap.org/reverse";
-const CACHE_KEY = "csa-geocode-cache-v1";
+const CACHE_KEY = "csa-geocode-cache-v2"; // v2 adds the structured area
 const CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 const CACHE_MAX = 200;
 const MIN_INTERVAL_MS = 1100;
@@ -74,6 +76,7 @@ export async function nominatimReverse(lat, lng) {
   const value = {
     address: data.display_name,
     locationName: shortName(data.address || {}, data.display_name),
+    area: fromNominatim(data.address || {}),
   };
   cache[key] = { t: Date.now(), v: value };
   writeCache(cache);

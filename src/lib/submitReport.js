@@ -9,6 +9,7 @@ import { collection, doc, getDoc, serverTimestamp, writeBatch } from "firebase/f
 import { db } from "../firebase";
 import { getCategory, getSeverity, hasValidCoords } from "../constants/categories";
 import { firstName } from "../state/appState";
+import { cleanArea } from "./areaTag";
 
 export const MEMBER_COOLDOWN_SECONDS = 60; // matches firestore.rules
 export const GUEST_COOLDOWN_SECONDS = 24 * 60 * 60; // matches firestore.rules
@@ -53,7 +54,7 @@ export async function secondsUntilNextReport(user) {
   }
 }
 
-// data: { typeValue, severity, description, location, locationName, coords }
+// data: { typeValue, severity, description, location, locationName, area, coords }
 // options: { hideName, quick }
 export async function submitReport(user, data, { hideName = false, quick = false } = {}) {
   if (!hasValidCoords(data.coords)) throw new MissingLocationError();
@@ -79,6 +80,8 @@ export async function submitReport(user, data, { hideName = false, quick = false
     userId: user.uid,
     createdAt: serverTimestamp(),
   };
+  const area = cleanArea(data.area);
+  if (area) report.area = area; // state / LGA / neighbourhood, for the stats pages
   const name = firstName(user);
   if (!guest && !hideName && name) report.reporterName = name.slice(0, 60);
 
