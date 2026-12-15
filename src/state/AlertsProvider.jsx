@@ -1,0 +1,175 @@
+// Builds the in-app alerts feed (stage 1, free):
+//  - High and Critical reports in the areas you watch (not your own, not over)
+//  - weather warnings for those areas
+//  - news about your own reports: verified / resolved, confirmations, people saying it's over
+// The unread count on the Alerts tab = items newer than your last visit to Alerts.
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { collection, onSnapshot, query, where } from "firebase/firestore";
+import { db } from "../firebase";
+import { useAuth } from "../auth/authContext";
+import { useAppState } from "./appState";
+import { AlertsContext } from "../lib/alertsContext";
+import { useVisibleReports } from "../lib/useVisibleReports";
+import { getAlertsSeen, getWatched, markAlertsSeen, saveWatched } from "../lib/watch";
+import { inArea } from "../lib/area";
+import { distanceKm, formatDistance } from "../lib/geo";
+import { getCategory, getSeverity, getStatus } from "../constants/categories";
+import { confirmCount, isOver, overCount } from "../lib/community";
+import { placeLabel } from "../lib/format";
+import { getWeather } from "../lib/weather";
+import { sortNewestFirst } from "../lib/reports";
+
+const ms = (ts) => (ts?.toMillis ? ts.toMillis() : Date.now());
+const HOUR = 3600 * 1000;
+
+function useMyReports(user) {
+  const [mine, setMine] = useState({ uid: null, list: [], status: "loading" });
+  useEffect(() => {
+    if (!user) return;
+    const q = query(collection(db, "incidents"), where("userId", "==", user.uid));
+    return onSnapshot(
+      q,
+      (snap) =>
+        setMine({
+          uid: user.uid,
+          list: sortNewestFirst(snap.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) }))),
+          status: "ready",
+        }),
+      (err) => {
+        console.error("My reports listener error:", err);
+        setMine({ uid: user.uid, list: [], status: "error" });
+      }
+    );
+  }, [user]);
+  // Ignore a previous account's reports while the new listener starts.
+  return mine.uid === user?.uid ? mine : { list: [], status: "loading" };
+}
+
+export default function AlertsProvider({ children }) {
+  const { user } = useAuth();
+  const { area } = useAppState();
+  const { reports } = useVisibleReports(3);
+  const myReports = useMyReports(user);
+  const [savedWatched, setSavedWatched] = useState(getWatched);
+  const [seen, setSeen] = useState(getAlertsSeen);
+  const [weather, setWeather] = useState({}); // areaId → summary
+
+  // Until the person edits the list, they watch their chosen area.
+  const watched = useMemo(() => {
+    if (savedWatched) return savedWatched;
+    return area ? [{ ...area, id: "my-area", name: "My area" }] : [];
+  }, [savedWatched, area]);
+
+  const setWatched = useCallback((list) => {
+    saveWatched(list);
+    setSavedWatched(list);
+  }, []);
+
+  const watchKey = watched.map((w) => `${w.id}:${w.lat.toFixed(2)},${w.lng.toFixed(2)}`).join("|");
+  useEffect(() => {
+    let cancelled = false;
+    watched.slice(0, 2).forEach((w) => {
+      getWeather(w.lat, w.lng)
+        .then((s) => !cancelled && setWeather((prev) => ({ ...prev, [w.id]: s })))
+        .catch(() => {});
+    });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [watchKey]);
+
+  const items = useMemo(() => {
+    const out = [];
+    const now = Date.now();
+    // 1. Urgent reports in watched areas.
+    for (const r of reports) {
+      if (r.userId === user?.uid || getSeverity(r.severity).rank < 3 || isOver(r)) continue;
+      const w = watched.find((a) => inArea(r, a));
+      if (!w) continue;
+      const cat = getCategory(r.typeValue);
+      const near =
+        w.kind === "gps" && r.coords ? `${formatDistance(distanceKm(w, r.coords)).replace(" away", "")} from ${w.name}` : `in ${w.name}`;
+      out.push({
+        id: `r-${r.id}`,
+        kind: "report",
+        severity: getSeverity(r.severity).value,
+        title: `${cat.short} reported ${near}`,
+        detail: `${getSeverity(r.severity).label} · ${placeLabel(r)}`,
+        at: ms(r.createdAt),
+        to: `/report/${r.id}`,
+        typeValue: cat.value,
+      });
+    }
+    // 2. Weather warnings.
+    for (const w of watched.slice(0, 2)) {
+      const s = weather[w.id];
+      if (s && s.level === "warning") {
+        out.push({
+          id: `w-${w.id}-${new Date().toDateString()}-${s.headline}`,
+          kind: "weather",
+          title: `${s.headline.replace(/^\d+° · /, "")} at ${w.name}`,
+          detail: `Weather · ${w.label}`,
+          // Weather counts as new once per day.
+          at: new Date(new Date().toDateString()).getTime() + 1,
+          to: "/",
+        });
+      }
+    }
+    // 3. My reports.
+    for (const r of myReports.list) {
+      const cat = getCategory(r.typeValue);
+      const what = `${cat.short}, ${placeLabel(r)}`;
+      const status = getStatus(r.status).value;
+      if (status !== "unverified" && r.updatedAt && now - ms(r.updatedAt) < 7 * 24 * HOUR) {
+        out.push({
+          id: `s-${r.id}-${status}`,
+          kind: "mine",
+          title: status === "verified" ? "Your report was verified" : status === "resolved" ? "Your report was marked resolved" : "Your report was marked false",
+          detail: what,
+          at: ms(r.updatedAt),
+          to: `/report/${r.id}`,
+        });
+      }
+      const n = confirmCount(r);
+      if (n > 0 && now - ms(r.createdAt) < 7 * 24 * HOUR) {
+        out.push({
+          id: `c-${r.id}-${n}`,
+          kind: "mine",
+          title: `${n} ${n === 1 ? "person" : "people"} confirmed your report`,
+          detail: what,
+          at: ms(r.updatedAt || r.createdAt),
+          to: `/report/${r.id}`,
+        });
+      }
+      const o = overCount(r);
+      if (o > 0 && !r.endedAt && now - ms(r.createdAt) < 7 * 24 * HOUR) {
+        out.push({
+          id: `o-${r.id}-${o}`,
+          kind: "mine",
+          title: `${o} ${o === 1 ? "person says" : "people say"} your report is over`,
+          detail: `${what} · tap to confirm it's ended`,
+          at: ms(r.updatedAt || r.createdAt),
+          to: `/report/${r.id}`,
+        });
+      }
+    }
+    return out.sort((a, b) => b.at - a.at).slice(0, 40);
+  }, [reports, watched, weather, myReports.list, user?.uid]);
+
+  // New = not on screen the last time Alerts was opened. On a first visit, only the last day counts.
+  const isNew = useCallback(
+    (item) => !seen.ids.includes(item.id) && (seen.at > 0 || Date.now() - item.at < 24 * HOUR),
+    [seen]
+  );
+  const unread = items.filter(isNew).length;
+
+  const markSeen = useCallback(() => setSeen(markAlertsSeen(items.map((i) => i.id))), [items]);
+
+  const value = useMemo(
+    () => ({ items, unread, isNew, markSeen, watched, setWatched, myReports, weather }),
+    [items, unread, isNew, markSeen, watched, setWatched, myReports, weather]
+  );
+
+  return <AlertsContext.Provider value={value}>{children}</AlertsContext.Provider>;
+}

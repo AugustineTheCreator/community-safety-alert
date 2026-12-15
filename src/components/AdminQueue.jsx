@@ -1,0 +1,158 @@
+// Admin review queue for the phone: one-tap Verify / Hide / Mark false.
+import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { useAuth } from "../auth/authContext";
+import { getCategory, getSeverity, getStatus } from "../constants/categories";
+import { confirmCount, flagCount, isOver } from "../lib/community";
+import { adminModerate, adminSetStatus } from "../lib/reports";
+import { placeLabel, timeAgo } from "../lib/format";
+import { Message } from "./ui";
+
+const QUEUES = [
+  { id: "review", label: "To review" },
+  { id: "flagged", label: "Flagged" },
+  { id: "guests", label: "Guests" },
+  { id: "all", label: "All" },
+];
+
+const needsReview = (r) => getStatus(r.status).value === "unverified" && !r.hidden;
+const isFlagged = (r) => flagCount(r) > 0 && !r.hidden && getStatus(r.status).value !== "false";
+
+function QueueCard({ report, hiddenBefore, onEdit, onNotice }) {
+  const { user } = useAuth();
+  const [busy, setBusy] = useState(false);
+  const cat = getCategory(report.typeValue);
+  const sev = getSeverity(report.severity);
+  const status = getStatus(report.status).value;
+  const flags = flagCount(report);
+
+  const act = async (fn, done) => {
+    setBusy(true);
+    try {
+      await fn();
+      onNotice({ kind: "success", text: done });
+    } catch (err) {
+      console.error(err);
+      onNotice({ kind: "error", text: "That didn't save. Check your connection and admin access." });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <article className={`bg-white border rounded-[20px] p-3.5 space-y-2 ${flags > 0 ? "border-rose-200" : "border-slate-200"}`}>
+      <div className="flex items-center gap-1.5 flex-wrap">
+        <span className="h-6 px-2.5 rounded-full text-white text-xs font-semibold inline-flex items-center" style={{ background: cat.colorHex }}>
+          {cat.short} · {sev.label}
+        </span>
+        {report.reporterKind === "guest" && <span className="h-6 px-2.5 rounded-full bg-amber-100 text-amber-800 text-xs font-semibold inline-flex items-center">Unverified guest</span>}
+        {flags > 0 && <span className="h-6 px-2.5 rounded-full bg-rose-100 text-rose-800 text-xs font-semibold inline-flex items-center">{flags} say false</span>}
+        {status !== "unverified" && <span className="h-6 px-2.5 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold inline-flex items-center">{getStatus(status).label}</span>}
+        {report.hidden && <span className="h-6 px-2.5 rounded-full bg-yellow-100 text-yellow-800 text-xs font-semibold inline-flex items-center">Hidden</span>}
+        <span className="ml-auto text-xs text-slate-500">{timeAgo(report.createdAt)}</span>
+      </div>
+      <Link to={`/report/${report.id}`} className="block text-sm font-semibold leading-snug break-words hover:underline">
+        {report.description}
+      </Link>
+      <p className="text-xs text-slate-500">
+        {placeLabel(report)} · {confirmCount(report)} confirmed · {flags} flagged
+        {isOver(report) ? " · probably over" : ""}
+        {hiddenBefore > 0 && <span className="text-rose-700 font-semibold"> · reporter has {hiddenBefore} earlier report{hiddenBefore === 1 ? "" : "s"} hidden</span>}
+      </p>
+      <div className="grid grid-cols-3 gap-1.5 pt-0.5">
+        <button
+          type="button"
+          disabled={busy || status === "verified"}
+          onClick={() => act(() => adminSetStatus(user, report, "verified"), "Marked verified.")}
+          className={`h-10 rounded-xl text-[13px] font-semibold disabled:opacity-50 ${flags > 0 ? "border border-slate-200 bg-white" : "bg-green-600 text-white"}`}
+        >
+          Verify
+        </button>
+        {flags > 0 ? (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => act(() => adminModerate(user, report, { status: "false", hidden: true }), "Marked false and hidden.")}
+            className="h-10 rounded-xl bg-rose-700 text-white text-[13px] font-semibold disabled:opacity-50"
+          >
+            Mark false
+          </button>
+        ) : (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => act(() => adminModerate(user, report, { status, hidden: !report.hidden }), report.hidden ? "Visible again." : "Hidden.")}
+            className="h-10 rounded-xl border border-slate-200 bg-white text-[13px] font-semibold disabled:opacity-50"
+          >
+            {report.hidden ? "Unhide" : "Hide"}
+          </button>
+        )}
+        <button type="button" disabled={busy} onClick={() => onEdit(report)} className="h-10 rounded-xl border border-slate-200 bg-white text-[13px] font-semibold">
+          More
+        </button>
+      </div>
+    </article>
+  );
+}
+
+export default function AdminQueue({ reports, onEdit }) {
+  const [queue, setQueue] = useState("review");
+  const [notice, setNotice] = useState(null);
+
+  const hiddenByUser = useMemo(() => {
+    const m = {};
+    reports.forEach((r) => {
+      if (r.hidden || getStatus(r.status).value === "false") m[r.userId] = (m[r.userId] || 0) + 1;
+    });
+    return m;
+  }, [reports]);
+
+  const counts = {
+    review: reports.filter(needsReview).length,
+    flagged: reports.filter(isFlagged).length,
+    urgent: reports.filter((r) => getSeverity(r.severity).rank >= 3 && !isOver(r) && !r.hidden).length,
+  };
+
+  const list = reports
+    .filter((r) =>
+      queue === "review" ? needsReview(r) : queue === "flagged" ? isFlagged(r) : queue === "guests" ? r.reporterKind === "guest" : true
+    )
+    .sort((a, b) => flagCount(b) - flagCount(a) || getSeverity(b.severity).rank - getSeverity(a.severity).rank)
+    .slice(0, 60);
+
+  return (
+    <div className="space-y-3">
+      <div className="grid grid-cols-3 gap-2">
+        {[
+          [counts.review, "Need review", "text-amber-700"],
+          [counts.flagged, "Flagged false", "text-rose-700"],
+          [counts.urgent, "Urgent open", "text-red-600"],
+        ].map(([n, l, c]) => (
+          <div key={l} className="bg-white border border-slate-200 rounded-2xl p-2.5">
+            <p className={`text-[22px] font-bold ${c}`}>{n}</p>
+            <p className="text-xs text-slate-600">{l}</p>
+          </div>
+        ))}
+      </div>
+      <div role="tablist" aria-label="Queue" className="grid grid-cols-4 bg-slate-200 rounded-full p-[3px]">
+        {QUEUES.map((q) => (
+          <button
+            key={q.id}
+            role="tab"
+            type="button"
+            aria-selected={queue === q.id}
+            onClick={() => setQueue(q.id)}
+            className={`h-8 rounded-full text-xs font-semibold ${queue === q.id ? "bg-white text-ink shadow-sm" : "text-slate-600"}`}
+          >
+            {q.label}
+          </button>
+        ))}
+      </div>
+      {notice && <Message kind={notice.kind} onClose={() => setNotice(null)}>{notice.text}</Message>}
+      {list.length === 0 && <p className="text-sm text-slate-600 text-center py-6">Nothing here. All caught up.</p>}
+      {list.map((r) => (
+        <QueueCard key={r.id} report={r} hiddenBefore={(hiddenByUser[r.userId] || 0) - (r.hidden ? 1 : 0)} onEdit={onEdit} onNotice={setNotice} />
+      ))}
+    </div>
+  );
+}
