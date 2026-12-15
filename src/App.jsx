@@ -28,7 +28,7 @@ function Shell() {
   const { pathname } = useLocation();
   const showNav = NAV_PATHS.includes(pathname.replace(/\/+$/, "") || "/");
   return (
-    <div className="min-h-[100dvh] bg-canvas text-ink font-sans">
+    <div className="min-h-screen bg-canvas text-ink font-sans">
       <AppStatus />
       <Suspense fallback={<p className="text-center text-slate-500 py-16">Loading…</p>}>
         <Routes>

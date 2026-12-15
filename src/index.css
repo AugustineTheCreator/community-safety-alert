@@ -47,8 +47,15 @@ body { -webkit-tap-highlight-color: transparent; }
 /* We draw our own clear (✕) button in search boxes. */
 input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
 
-/* Tab bar: no flicker on phones. Fixed elements with backdrop blur flash on some Android
-   browsers while scrolling unless they get their own compositing layer. */
+/* Fixed bars (tab bar, bottom action bars, tip banner) get their own compositing layer.
+   Without it, phone browsers can draw a blurred fixed bar a frame late while the page
+   scrolls, so it looks like it moves with the page and then snaps back. */
+.fixed-layer {
+  transform: translate3d(0, 0, 0);
+  will-change: transform;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
 .glass-fixed {
   transform: translateZ(0);
   -webkit-backface-visibility: hidden;

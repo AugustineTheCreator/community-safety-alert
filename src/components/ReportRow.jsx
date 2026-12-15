@@ -13,10 +13,12 @@ const SEV_PILL = {
   low: "bg-slate-100 text-slate-700",
 };
 
-export function SeverityPill({ severity, showLow = false }) {
+// size "sm" in lists, "md" next to the other badges on the report page.
+export function SeverityPill({ severity, showLow = false, size = "sm" }) {
   const s = getSeverity(severity);
   if (!showLow && s.rank < 3) return null;
-  return <span className={`shrink-0 text-[11px] font-semibold rounded-full px-2 py-0.5 ${SEV_PILL[s.value]}`}>{s.label}</span>;
+  const box = size === "md" ? "h-[26px] px-2.5 text-xs inline-flex items-center" : "text-[11px] px-2 py-0.5";
+  return <span className={`shrink-0 font-semibold rounded-full ${box} ${SEV_PILL[s.value]}`}>{s.label}</span>;
 }
 
 // One report in a list: category tile, title, description, place · time · distance · confirmations.
