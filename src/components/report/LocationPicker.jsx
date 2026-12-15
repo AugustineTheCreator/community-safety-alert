@@ -76,13 +76,13 @@ export default function LocationPicker({ value, onChange, near }) {
   // Look up an address for a point (GPS or dragged pin). Keeps the point either way.
   async function setPoint(coords, source) {
     const id = ++lookupId.current;
-    onChange({ coords, location: "", locationName: "", source, addressSource: null });
+    onChange({ coords, location: "", locationName: "", area: null, source, addressSource: null });
     setShowMap(true);
     setLooking(true);
     try {
       const r = await reverseGeocode(coords.lat, coords.lng);
       if (id !== lookupId.current) return;
-      onChange({ coords, location: r.address.slice(0, MAX_LOCATION), locationName: r.locationName, source, addressSource: r.provider });
+      onChange({ coords, location: r.address.slice(0, MAX_LOCATION), locationName: r.locationName, area: r.area || null, source, addressSource: r.provider });
     } catch {
       // Off, or no address found: the person names the place.
     } finally {
@@ -111,7 +111,7 @@ export default function LocationPicker({ value, onChange, near }) {
     setQuery("");
     setResults([]);
     setShowMap(true);
-    onChange({ coords: { lat: r.lat, lng: r.lng }, location: r.address.slice(0, MAX_LOCATION), locationName: r.locationName, source: "search", addressSource: provider });
+    onChange({ coords: { lat: r.lat, lng: r.lng }, location: r.address.slice(0, MAX_LOCATION), locationName: r.locationName, area: r.area || null, source: "search", addressSource: provider });
   }
 
   function pickOnMap() {
