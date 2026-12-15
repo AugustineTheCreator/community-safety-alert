@@ -39,7 +39,7 @@ export default function QuickReportPage() {
         setLocState("found");
         try {
           const r = await reverseGeocode(pos.lat, pos.lng);
-          if (!cancelled) setLoc({ coords: pos, location: r.address.slice(0, 300), locationName: r.locationName, source: "gps", addressSource: r.provider });
+          if (!cancelled) setLoc({ coords: pos, location: r.address.slice(0, 300), locationName: r.locationName, area: r.area || null, source: "gps", addressSource: r.provider });
         } catch {
           if (!cancelled) setLocState("editing"); // needs a place name
         }
@@ -64,7 +64,7 @@ export default function QuickReportPage() {
     try {
       const id = await submitReport(
         user,
-        { typeValue, severity, description: detail, location: loc.location, locationName: loc.locationName, coords: loc.coords },
+        { typeValue, severity, description: detail, location: loc.location, locationName: loc.locationName, area: loc.area, coords: loc.coords },
         { quick: true }
       );
       navigate(`/sent/${id}`, { replace: true, state: { guest: isGuest, place: loc.locationName || loc.location } });
