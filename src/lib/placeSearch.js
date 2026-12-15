@@ -6,6 +6,7 @@
 //   "off"    → no search: GPS or "Pick on the map" only.
 import { getGeocodingProvider } from "./geocodeSettings";
 import { loadMapsGeocoding, shortNameFrom, withTimeout } from "./geocode";
+import { fromGoogle, fromPhoton } from "./areaTag";
 
 const NIGERIA_BBOX = "2.6,4.2,14.7,13.95"; // minLon,minLat,maxLon,maxLat
 const cache = new Map(); // query → results, for this visit
@@ -43,6 +44,7 @@ async function photon(q, near) {
         lng,
         address: [title, detail].filter(Boolean).join(", "),
         locationName: [title, f.properties.district || f.properties.city].filter((x, i, a) => x && a.indexOf(x) === i).join(", "),
+        area: fromPhoton(f.properties),
       };
     });
 }
@@ -62,6 +64,7 @@ async function google(q) {
       lng: r.geometry.location.lng(),
       address: r.formatted_address,
       locationName: short,
+      area: fromGoogle(r.address_components || []),
     };
   });
 }

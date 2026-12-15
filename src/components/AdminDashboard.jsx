@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { EyeOff, Flag, History, ListChecks, Lock, MapPin, ShieldCheck, Users } from "lucide-react";
+import { BarChart3, EyeOff, Flag, History, ListChecks, Lock, MapPin, ShieldCheck, Users } from "lucide-react";
 import { Link } from "react-router-dom";
 import { collection, onSnapshot, query, where } from "firebase/firestore";
 import { DEFAULT_PERIOD, PERIODS, periodCutoff } from "../lib/periods";
@@ -14,6 +14,7 @@ import { CategoryBadge, ConfirmDeleteButton, IconText, Message, SeverityBadge, S
 import EditReportModal from "./EditReportModal";
 import AdminActivity from "./AdminActivity";
 import AdminQueue from "./AdminQueue";
+import AdminStats from "./AdminStats";
 import PageHeader from "./shell/PageHeader";
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
@@ -364,7 +365,7 @@ export default function AdminDashboard() {
         <div className="flex-1">
           <PageHeader title="Admin" subtitle="Review reports, keep the map honest" />
         </div>
-        {view !== "activity" && (
+        {view !== "activity" && view !== "stats" && (
           <select
             aria-label="Time period"
             value={period}
@@ -384,6 +385,7 @@ export default function AdminDashboard() {
         {[
           { value: "review", label: "Review", icon: ShieldCheck },
           { value: "reports", label: "All", icon: ListChecks },
+          { value: "stats", label: "Stats", icon: BarChart3 },
           { value: "activity", label: "Activity", icon: History },
         ].map((t) => (
           <button
@@ -404,6 +406,7 @@ export default function AdminDashboard() {
       {notice && <Message kind={notice.kind} onClose={() => setNotice(null)}>{notice.text}</Message>}
 
       {view === "activity" && <AdminActivity />}
+      {view === "stats" && <AdminStats />}
 
       {view === "review" && status === "loading" && <p className="text-slate-500">Loading reports…</p>}
       {view === "review" && status === "ready" && (

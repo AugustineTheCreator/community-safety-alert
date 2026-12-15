@@ -18,6 +18,8 @@ import { addUpdate, MAX_UPDATE, watchUpdates } from "../lib/updates";
 import { reportUrl, shareOrCopy, shareText, whatsappLink } from "../lib/share";
 import EditReportModal from "../components/EditReportModal";
 import { SeverityPill } from "../components/ReportRow";
+import ReporterBadge from "../components/ReporterBadge";
+import { useReporterBadge } from "../lib/useReporterBadge";
 import { ConfirmDeleteButton, Message } from "../components/ui";
 
 const STATUS_PILL = {
@@ -90,6 +92,7 @@ export default function ReportDetailPage() {
   const confirmed = useMyVote("confirm", id, user?.uid, canVote);
   const saidOver = useMyVote("over", id, user?.uid, canVote);
   const flagged = useMyVote("flag", id, user?.uid, canVote);
+  const badge = useReporterBadge(report?.userId, report?.reporterKind === "member");
 
   // A guest who signed in afterwards: their guest report now counts as a member's.
   useEffect(() => {
@@ -198,6 +201,11 @@ export default function ReportDetailPage() {
             {placeLabel(report)} · {timeAgo(report.createdAt)} · by {mine ? "you" : reporterLabel(report)}
           </p>
           {report.location && report.location !== report.locationName && <p className="text-xs text-slate-500 mt-0.5 break-words">{report.location}</p>}
+          {badge && (
+            <div className="mt-2">
+              <ReporterBadge badge={badge} />
+            </div>
+          )}
         </div>
 
         {notice && <Message kind={notice.kind} onClose={() => setNotice(null)}>{notice.text}</Message>}

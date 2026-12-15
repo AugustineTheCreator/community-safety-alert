@@ -92,6 +92,7 @@ export default function ReportFlow() {
           description: draft.description,
           location: draft.location.location,
           locationName: draft.location.locationName,
+          area: draft.location.area,
           coords: draft.location.coords,
         },
         { hideName: draft.hideName }

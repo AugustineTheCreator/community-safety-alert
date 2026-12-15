@@ -17,6 +17,7 @@ import {
 import { doc, getDoc } from "firebase/firestore";
 import { auth, db } from "../firebase";
 import { AuthContext } from "./authContext";
+import { recordVisit } from "../lib/visits";
 
 // When a guest account is linked to Google, Firebase keeps the Google name/photo on
 // the linked provider entry (providerData) rather than on the user itself.
@@ -90,6 +91,13 @@ export default function AuthProvider({ children }) {
       cancelled = true;
     };
   }, [user]);
+
+  // Note the visit (first time, and once a day after that) for the admin stats.
+  const uid = user?.uid;
+  const anon = user?.isAnonymous;
+  useEffect(() => {
+    if (uid) recordVisit({ uid, isAnonymous: anon });
+  }, [uid, anon]);
 
   const signInWithGoogle = useCallback(async () => {
     const provider = new GoogleAuthProvider();

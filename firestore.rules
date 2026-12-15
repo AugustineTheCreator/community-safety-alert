@@ -23,6 +23,11 @@
 //   written together with a +1/-1 change to the matching counter, so counts can't be faked.
 // - Updates timeline (incidents/{id}/updates): the reporter (a member) and admins add
 //   entries; there are no open comments.
+// - Reports may carry area: { state, lga, hood } (short strings) for the stats pages.
+// - visits/{uid}: { firstSeen, lastSeen, days, member, memberSince } — each person writes
+//   only their own, at most one extra day per 6 hours; only admins can read them.
+// - profiles/{uid}: { badge, reports, verified, updatedAt } — reporter badges. Public to
+//   read, only admins write them (from the Stats page's "Refresh stats").
 
 rules_version = '2';
 service cloud.firestore {
@@ -45,6 +50,19 @@ service cloud.firestore {
         && c.lat is number && c.lng is number
         && c.lat >= -90 && c.lat <= 90
         && c.lng >= -180 && c.lng <= 180;
+    }
+
+    function shortText(v) {
+      return v is string && v.size() > 0 && v.size() <= 80;
+    }
+
+    function validArea(d) {
+      return !('area' in d)
+        || (d.area is map
+            && d.area.keys().hasOnly(['state','lga','hood'])
+            && (!('state' in d.area) || shortText(d.area.state))
+            && (!('lga' in d.area) || shortText(d.area.lga))
+            && (!('hood' in d.area) || shortText(d.area.hood)));
     }
 
     function isOwner(data) {
@@ -102,6 +120,48 @@ service cloud.firestore {
       allow list, delete: if false;
     }
 
+    // Visit record for the admin stats (see the top of this file).
+    match /visits/{uid} {
+      function visitKeys() {
+        return request.resource.data.keys().hasOnly(['firstSeen','lastSeen','days','member','memberSince']);
+      }
+      allow get: if (signedIn() && request.auth.uid == uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if signedIn() && request.auth.uid == uid
+        && visitKeys()
+        && request.resource.data.firstSeen == request.time
+        && request.resource.data.lastSeen == request.time
+        && request.resource.data.days == 1
+        && request.resource.data.member == isMember()
+        && (!('memberSince' in request.resource.data)
+            || (isMember() && request.resource.data.memberSince == request.time));
+      allow update: if signedIn() && request.auth.uid == uid
+        && visitKeys()
+        && request.resource.data.firstSeen == resource.data.firstSeen
+        && request.resource.data.lastSeen == request.time
+        && request.resource.data.member == isMember()
+        && request.resource.data.days is int
+        && (request.resource.data.days == resource.data.days
+            || (request.resource.data.days == resource.data.days + 1
+                && request.time > resource.data.lastSeen + duration.value(6, 'h')))
+        && (request.resource.data.get('memberSince', null) == resource.data.get('memberSince', null)
+            || (isMember() && !('memberSince' in resource.data)
+                && request.resource.data.memberSince == request.time));
+      allow delete: if false;
+    }
+
+    // Reporter badges, written by admins from the Stats page.
+    match /profiles/{uid} {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['badge','reports','verified','updatedAt'])
+        && request.resource.data.badge in ['none','trusted','top']
+        && request.resource.data.reports is int && request.resource.data.reports >= 0
+        && request.resource.data.verified is int && request.resource.data.verified >= 0
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isAdmin();
+    }
+
     // Admin activity log: append-only.
     match /adminLog/{entryId} {
       allow read: if isAdmin();
@@ -137,7 +197,7 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(
              ['typeValue','type','severity','description','location','locationName','coords',
-              'userId','status','hidden','createdAt','reporterKind','reporterName','hideName','quick'])
+              'userId','status','hidden','createdAt','reporterKind','reporterName','hideName','quick','area'])
         && request.resource.data.keys().hasAll(
              ['typeValue','description','location','coords','userId','status','hidden','createdAt','reporterKind'])
         && request.resource.data.userId == request.auth.uid
@@ -146,6 +206,7 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time
         && validContent(request.resource.data)
         && validCoords(request.resource.data.coords)
+        && validArea(request.resource.data)
         && request.resource.data.get('hideName', false) is bool
         && request.resource.data.get('quick', false) is bool
         && (!('reporterName' in request.resource.data)
