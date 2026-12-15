@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { BarChart3, EyeOff, Flag, History, ListChecks, Lock, MapPin, ShieldCheck, Users } from "lucide-react";
+import { BarChart3, EyeOff, Flag, History, ListChecks, Lock, MapPin, ShieldCheck, UserRound, Users } from "lucide-react";
 import { Link } from "react-router-dom";
 import { collection, onSnapshot, query, where } from "firebase/firestore";
 import { DEFAULT_PERIOD, PERIODS, periodCutoff } from "../lib/periods";
@@ -15,6 +15,7 @@ import EditReportModal from "./EditReportModal";
 import AdminActivity from "./AdminActivity";
 import AdminQueue from "./AdminQueue";
 import AdminStats from "./AdminStats";
+import AdminPeople from "./AdminPeople";
 import PageHeader from "./shell/PageHeader";
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
@@ -92,7 +93,7 @@ function Stats({ reports }) {
 }
 
 function AdminReportCard({ report, onEdit, onNotice }) {
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const [busy, setBusy] = useState(false);
   const meta = getCategory(report.typeValue);
 
@@ -177,14 +178,23 @@ function AdminReportCard({ report, onEdit, onNotice }) {
             >
               {report.hidden ? "Unhide" : "Hide"}
             </button>
-            <button
-              disabled={busy}
-              onClick={() => onEdit(report)}
-              className="px-3 py-1.5 rounded-lg border border-gray-300 text-sm font-medium hover:bg-gray-50 disabled:opacity-50"
-            >
-              Edit
-            </button>
-            <ConfirmDeleteButton disabled={busy} onConfirm={() => act(() => adminDeleteReport(user, report), "Report deleted.")} />
+            {isAdmin && (
+              <>
+                <button
+                  disabled={busy}
+                  onClick={() => onEdit(report)}
+                  className="px-3 py-1.5 rounded-lg border border-gray-300 text-sm font-medium hover:bg-gray-50 disabled:opacity-50"
+                >
+                  Edit
+                </button>
+                <ConfirmDeleteButton disabled={busy} onConfirm={() => act(() => adminDeleteReport(user, report), "Report deleted.")} />
+              </>
+            )}
+            {!isAdmin && (
+              <Link to={`/report/${report.id}`} className="px-3 py-1.5 rounded-lg border border-gray-300 text-sm font-medium hover:bg-gray-50">
+                Open
+              </Link>
+            )}
           </div>
         </div>
       </div>
@@ -277,7 +287,7 @@ function AddressLookupSettings({ onNotice }) {
 }
 
 export default function AdminDashboard() {
-  const { user, ready, isAdmin } = useAuth();
+  const { user, ready, isAdmin, isStaff } = useAuth();
   const [reports, setReports] = useState([]);
   const [status, setStatus] = useState("loading");
   const [filterStatus, setFilterStatus] = useState("all");
@@ -293,7 +303,7 @@ export default function AdminDashboard() {
   const [view, setView] = useState("review"); // "review" | "reports" | "activity"
 
   useEffect(() => {
-    if (!isAdmin) return;
+    if (!isStaff) return;
     const cutoff = periodCutoff(period);
     const base = collection(db, "incidents");
     const q = cutoff ? query(base, where("createdAt", ">=", cutoff)) : query(base);
@@ -309,7 +319,7 @@ export default function AdminDashboard() {
         setStatus("error");
       }
     );
-  }, [isAdmin, period]);
+  }, [isStaff, period]);
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -339,14 +349,14 @@ export default function AdminDashboard() {
 
   if (!ready) return <p className="text-center text-gray-500 py-12">Loading…</p>;
 
-  if (!isAdmin) {
+  if (!isStaff) {
     return (
       <div className="max-w-xl mx-auto px-2 text-center py-12 space-y-3">
         <Lock size={48} strokeWidth={1.75} className="mx-auto text-gray-400" aria-hidden="true" />
-        <h2 className="text-xl font-bold text-gray-800">Admins only</h2>
+        <h2 className="text-xl font-bold text-gray-800">Admins and moderators only</h2>
         <p className="text-gray-600 text-sm">
           {user && !user.isAnonymous
-            ? "Your account doesn't have admin access."
+            ? "Your account doesn't have admin or moderator access."
             : "Sign in with an admin account to use this page."}
         </p>
         <Link to="/signin?next=%2Fadmin" className="inline-block px-4 py-2 rounded-lg bg-blue-600 text-white font-medium hover:bg-blue-700">
@@ -363,9 +373,12 @@ export default function AdminDashboard() {
     <div className="max-w-6xl mx-auto px-4 pt-[calc(20px+env(safe-area-inset-top))] space-y-5 pb-12">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
         <div className="flex-1">
-          <PageHeader title="Admin" subtitle="Review reports, keep the map honest" />
+          <PageHeader
+            title={isAdmin ? "Admin" : "Moderator"}
+            subtitle={isAdmin ? "Review reports, manage people, see how the platform is growing" : "Review reports, keep the map honest"}
+          />
         </div>
-        {view !== "activity" && view !== "stats" && (
+        {(view === "review" || view === "reports") && (
           <select
             aria-label="Time period"
             value={period}
@@ -385,9 +398,10 @@ export default function AdminDashboard() {
         {[
           { value: "review", label: "Review", icon: ShieldCheck },
           { value: "reports", label: "All", icon: ListChecks },
-          { value: "stats", label: "Stats", icon: BarChart3 },
-          { value: "activity", label: "Activity", icon: History },
-        ].map((t) => (
+          { value: "people", label: "People", icon: UserRound, adminOnly: true },
+          { value: "stats", label: "Stats", icon: BarChart3, adminOnly: true },
+          { value: "activity", label: "Activity", icon: History, adminOnly: true },
+        ].filter((t) => isAdmin || !t.adminOnly).map((t) => (
           <button
             key={t.value}
             role="tab"
@@ -405,13 +419,14 @@ export default function AdminDashboard() {
 
       {notice && <Message kind={notice.kind} onClose={() => setNotice(null)}>{notice.text}</Message>}
 
-      {view === "activity" && <AdminActivity />}
-      {view === "stats" && <AdminStats />}
+      {isAdmin && view === "activity" && <AdminActivity />}
+      {isAdmin && view === "stats" && <AdminStats />}
+      {isAdmin && view === "people" && <AdminPeople />}
 
       {view === "review" && status === "loading" && <p className="text-slate-500">Loading reports…</p>}
       {view === "review" && status === "ready" && (
         <div className="max-w-lg">
-          <AdminQueue reports={reports} onEdit={(r) => setEditing(r)} />
+          <AdminQueue reports={reports} onEdit={isAdmin ? (r) => setEditing(r) : null} />
         </div>
       )}
 
@@ -420,7 +435,7 @@ export default function AdminDashboard() {
 
       {view === "reports" && status === "ready" && (
         <>
-          {legacy.length > 0 && (
+          {isAdmin && legacy.length > 0 && (
             <div className="rounded-2xl border border-orange-200 bg-orange-50 p-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
               <p className="text-sm text-orange-900">
                 <b>{legacy.length}</b> older report{legacy.length === 1 ? "" : "s"} from before moderation existed {legacy.length === 1 ? "is" : "are"} not
@@ -449,7 +464,7 @@ export default function AdminDashboard() {
 
           <Stats reports={reports} />
 
-          <AddressLookupSettings onNotice={setNotice} />
+          {isAdmin && <AddressLookupSettings onNotice={setNotice} />}
 
           <section className="space-y-4">
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-3 sm:p-4">
