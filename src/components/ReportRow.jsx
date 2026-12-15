@@ -1,0 +1,72 @@
+import { Link } from "react-router-dom";
+import { getCategory, getSeverity } from "../constants/categories";
+import { confirmCount, isOver } from "../lib/community";
+import { distanceFromArea } from "../lib/area";
+import { formatDistance } from "../lib/geo";
+import { placeLabel, timeAgo } from "../lib/format";
+import { CategoryIcon } from "./ui";
+
+const SEV_PILL = {
+  critical: "bg-red-600 text-white",
+  high: "bg-orange-100 text-orange-800",
+  medium: "bg-amber-50 text-amber-800",
+  low: "bg-slate-100 text-slate-700",
+};
+
+export function SeverityPill({ severity, showLow = false }) {
+  const s = getSeverity(severity);
+  if (!showLow && s.rank < 3) return null;
+  return <span className={`shrink-0 text-[11px] font-semibold rounded-full px-2 py-0.5 ${SEV_PILL[s.value]}`}>{s.label}</span>;
+}
+
+// One report in a list: category tile, title, description, place · time · distance · confirmations.
+export default function ReportRow({ report, area }) {
+  const cat = getCategory(report.typeValue);
+  const dist = distanceFromArea(report, area);
+  const n = confirmCount(report);
+  const over = isOver(report);
+  const meta = [placeLabel(report), timeAgo(report.createdAt), dist !== null ? formatDistance(dist).replace(" away", "") : null];
+  return (
+    <li>
+      <Link
+        to={`/report/${report.id}`}
+        className={`flex gap-3 px-3.5 py-3 hover:bg-slate-50 transition ${over ? "opacity-60" : ""}`}
+      >
+        <span
+          className="h-10 w-10 shrink-0 rounded-xl flex items-center justify-center text-white"
+          style={{ background: cat.colorHex }}
+        >
+          <CategoryIcon typeValue={cat.value} size={20} />
+        </span>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <p className="text-sm font-semibold truncate">{cat.short}</p>
+            {over ? (
+              <span className="shrink-0 text-[11px] font-semibold rounded-full px-2 py-0.5 bg-slate-100 text-slate-600">Probably over</span>
+            ) : (
+              <SeverityPill severity={report.severity} />
+            )}
+            {report.reporterKind === "guest" && (
+              <span className="shrink-0 text-[11px] font-semibold rounded-full px-2 py-0.5 bg-amber-100 text-amber-800">Unverified guest</span>
+            )}
+          </div>
+          <p className="mt-0.5 text-[13px] text-slate-700 line-clamp-2 break-words">{report.description}</p>
+          <p className="mt-1 text-xs text-slate-500 truncate">
+            {meta.filter(Boolean).join(" · ")}
+            {n > 0 && <span className="text-green-700 font-semibold"> · {n} confirmed</span>}
+          </p>
+        </div>
+      </Link>
+    </li>
+  );
+}
+
+export function ReportList({ reports, area, className = "" }) {
+  return (
+    <ul className={`bg-white border border-slate-200 rounded-[20px] overflow-hidden divide-y divide-slate-100 ${className}`}>
+      {reports.map((r) => (
+        <ReportRow key={r.id} report={r} area={area} />
+      ))}
+    </ul>
+  );
+}

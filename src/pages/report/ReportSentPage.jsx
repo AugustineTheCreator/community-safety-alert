@@ -1,0 +1,92 @@
+import { useEffect, useState } from "react";
+import { Link, useLocation, useParams } from "react-router-dom";
+import { Check, MessageCircle } from "lucide-react";
+import { doc, getDoc } from "firebase/firestore";
+import { db } from "../../firebase";
+import { useAuth } from "../../auth/authContext";
+import { useAppState } from "../../state/appState";
+import { reportUrl, shareText, whatsappLink } from "../../lib/share";
+
+const NEXT = [
+  "People nearby can confirm it or say it's over.",
+  "Moderators review it and mark it verified or resolved.",
+  "You'll see updates in Alerts. Add one yourself if things change.",
+];
+
+export default function ReportSentPage() {
+  const { id } = useParams();
+  const { state } = useLocation();
+  const { isGuest } = useAuth();
+  const { openSignIn } = useAppState();
+  const [report, setReport] = useState(null);
+  const guest = state?.guest ?? isGuest;
+
+  useEffect(() => {
+    getDoc(doc(db, "incidents", id))
+      .then((snap) => snap.exists() && setReport({ id: snap.id, ...snap.data() }))
+      .catch(() => {});
+  }, [id]);
+
+  const place = state?.place || report?.locationName;
+  const wa = report ? whatsappLink(shareText(report), reportUrl(id)) : whatsappLink("Safety alert near you:", reportUrl(id));
+
+  return (
+    <div className="max-w-lg mx-auto px-4 pt-[calc(48px+env(safe-area-inset-top))] pb-[calc(190px+env(safe-area-inset-bottom))]">
+      <div className="text-center flex flex-col items-center gap-2.5">
+        <span className="h-[76px] w-[76px] rounded-full bg-green-100 text-green-700 flex items-center justify-center">
+          <Check size={38} strokeWidth={2.5} aria-hidden="true" />
+        </span>
+        <h1 className="mt-1.5 text-2xl font-bold">Report sent</h1>
+        <p className="text-[15px] text-slate-600 leading-relaxed">
+          People {place ? `near ${place}` : "nearby"} can see it now. Thank you for keeping your community safe.
+        </p>
+      </div>
+
+      <div className="mt-5 space-y-3">
+        {guest && (
+          <div className="bg-white border-2 border-blue-600 rounded-[20px] p-4 space-y-2.5">
+            <p className="text-[15px] font-bold">Back up your report</p>
+            <p className="text-[13px] text-slate-600 leading-relaxed">
+              It was sent as an <b>unverified guest</b>. Sign in so people trust it more, and so you can update it. Your report stays yours.
+            </p>
+            <button
+              type="button"
+              onClick={() => openSignIn("account", `/report/${id}`)}
+              className="w-full h-12 rounded-[14px] bg-blue-600 text-white font-semibold"
+            >
+              Sign in / Sign up
+            </button>
+          </div>
+        )}
+        <div className="bg-white border border-slate-200 rounded-[20px] p-4">
+          <p className="text-sm font-bold mb-2.5">What happens next</p>
+          <ol className="space-y-2.5">
+            {NEXT.map((t, i) => (
+              <li key={t} className="flex gap-2.5 text-[13px] text-slate-700 leading-snug">
+                <span className="h-[22px] w-[22px] shrink-0 rounded-full bg-blue-100 text-blue-700 text-xs font-bold flex items-center justify-center">{i + 1}</span>
+                {t}
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+
+      <div className="fixed inset-x-0 bottom-0 z-[800] px-4 pb-[calc(22px+env(safe-area-inset-bottom))] pt-3 bg-canvas">
+        <div className="max-w-lg mx-auto space-y-2.5">
+          <a href={wa} target="_blank" rel="noreferrer" className="h-[54px] rounded-2xl bg-green-600 text-white text-base font-bold flex items-center justify-center gap-2">
+            <MessageCircle size={20} aria-hidden="true" />
+            Warn people on WhatsApp
+          </a>
+          <div className="grid grid-cols-2 gap-2.5">
+            <Link to={`/report/${id}`} replace className="h-[50px] rounded-2xl border border-slate-300 bg-white font-semibold flex items-center justify-center">
+              View report
+            </Link>
+            <Link to="/" replace className="h-[50px] rounded-2xl border border-slate-300 bg-white font-semibold flex items-center justify-center">
+              Done
+            </Link>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
