@@ -14,6 +14,8 @@ import { ReportList } from "../components/ReportRow";
 import ReporterBadge from "../components/ReporterBadge";
 import { useReporterBadge } from "../lib/useReporterBadge";
 import { BADGES, TRUSTED_MIN_REPORTS, TRUSTED_MIN_VERIFIED, isAccurate } from "../lib/reputation";
+import { useSuspension } from "../lib/useSuspension";
+import { Message } from "../components/ui";
 
 // Your badge, or how close you are to "Trusted reporter".
 function ReporterLevel({ uid, reports }) {
@@ -121,7 +123,8 @@ function Row({ icon: Icon, label, value, onClick, to, children }) {
 }
 
 export default function AccountPage() {
-  const { user, ready, isGuest, isAdmin, logOut } = useAuth();
+  const { user, ready, isGuest, isAdmin, isModerator, isStaff, logOut } = useAuth();
+  const suspension = useSuspension(user?.uid);
   const { area, openAreaPicker } = useAppState();
   const { myReports } = useAlerts();
   const [showReports, setShowReports] = useState(false);
@@ -147,7 +150,7 @@ export default function AccountPage() {
             <p className="text-sm text-slate-500 truncate">{user.email}</p>
             <p className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-green-700">
               <BadgeCheck size={14} aria-hidden="true" />
-              Verified member{isAdmin ? " · Admin" : ""}
+              Verified member{isAdmin ? " · Admin" : isModerator ? " · Moderator" : ""}
             </p>
           </div>
         </div>
@@ -165,6 +168,13 @@ export default function AccountPage() {
         </div>
         <ReporterLevel uid={user.uid} reports={reports} />
       </section>
+
+      {suspension && (
+        <Message kind="error">
+          Your account is suspended: you can still view reports and call for help, but you can't report, confirm or flag right now.
+          {suspension.reason ? ` Reason: ${suspension.reason}` : ""}
+        </Message>
+      )}
 
       <section className="bg-white border border-slate-200 rounded-[20px] overflow-hidden divide-y divide-slate-100">
         <Row icon={FileText} label="My reports" value={String(reports.length)} onClick={() => setShowReports((s) => !s)} />
@@ -184,7 +194,7 @@ export default function AccountPage() {
           />
           <span aria-hidden="true" className="h-7 w-12 shrink-0 rounded-full bg-slate-300 peer-checked:bg-blue-600 relative transition after:absolute after:top-0.5 after:left-0.5 after:h-6 after:w-6 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-5" />
         </label>
-        {isAdmin && <Row icon={ShieldCheck} label="Admin dashboard" value="Admins only" to="/admin" />}
+        {isStaff && <Row icon={ShieldCheck} label={isAdmin ? "Admin dashboard" : "Moderator dashboard"} value={isAdmin ? "Admins only" : "Moderators"} to="/admin" />}
       </section>
 
       {showReports && (
