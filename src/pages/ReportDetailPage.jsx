@@ -1,0 +1,350 @@
+// One report: map, badges, "Is it still happening?", updates timeline, confirm and share.
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { ChevronLeft, Flag, Loader2, MessageCircle, Navigation, SearchX, Send, UserCheck } from "lucide-react";
+import { doc, onSnapshot, updateDoc } from "firebase/firestore";
+import { MapContainer, Marker, TileLayer } from "react-leaflet";
+import "leaflet/dist/leaflet.css";
+import { db } from "../firebase";
+import { useAuth } from "../auth/authContext";
+import { useAppState } from "../state/appState";
+import { getCategory, getStatus, hasValidCoords } from "../constants/categories";
+import { confirmCount, flagCount, isOver, overCount, setVote, watchMyVote } from "../lib/community";
+import { placeLabel, timeAgo } from "../lib/format";
+import { markerIconFor } from "../lib/mapIcons";
+import { deleteReport, markMyReportOver } from "../lib/reports";
+import { reporterLabel } from "../lib/submitReport";
+import { addUpdate, MAX_UPDATE, watchUpdates } from "../lib/updates";
+import { reportUrl, shareOrCopy, shareText, whatsappLink } from "../lib/share";
+import EditReportModal from "../components/EditReportModal";
+import { SeverityPill } from "../components/ReportRow";
+import { ConfirmDeleteButton, Message } from "../components/ui";
+
+const STATUS_PILL = {
+  verified: "bg-green-100 text-green-800",
+  resolved: "bg-blue-100 text-blue-800",
+  false: "bg-rose-100 text-rose-800",
+};
+
+function useMyVote(type, reportId, uid, enabled) {
+  const [state, setState] = useState({ key: null, on: false });
+  const key = `${type}-${reportId}-${uid}`;
+  useEffect(() => {
+    if (!enabled) return;
+    return watchMyVote(type, reportId, uid, (on) => setState({ key, on }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, enabled]);
+  return enabled && state.key === key ? state.on : false;
+}
+
+function Timeline({ report, updates }) {
+  const items = [...updates, { id: "created", text: report.quick ? "Reported (quick report)" : "Reported", kind: "created", createdAt: report.createdAt }];
+  const dot = { reporter: "bg-blue-600", moderator: "bg-purple-600", status: "bg-green-600", created: "bg-slate-400" };
+  const who = { reporter: "Reporter", moderator: "Moderator", status: "Moderator", created: "" };
+  return (
+    <ol className="space-y-2.5">
+      {items.map((u) => (
+        <li key={u.id} className="flex gap-2.5">
+          <span className={`h-2.5 w-2.5 rounded-full mt-1.5 shrink-0 ${dot[u.kind] || dot.created}`} aria-hidden="true" />
+          <div className="min-w-0">
+            <p className="text-[13px] break-words">{u.text}</p>
+            <p className="text-xs text-slate-500">{[who[u.kind], timeAgo(u.createdAt)].filter(Boolean).join(" · ")}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+export default function ReportDetailPage() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { user, isGuest, isAdmin } = useAuth();
+  const { openSignIn } = useAppState();
+  const [report, setReport] = useState(null);
+  const [state, setState] = useState("loading");
+  const [updates, setUpdates] = useState([]);
+  const [busy, setBusy] = useState(null);
+  const [notice, setNotice] = useState(null);
+  const [newUpdate, setNewUpdate] = useState("");
+  const [editing, setEditing] = useState(false);
+
+  useEffect(
+    () =>
+      onSnapshot(
+        doc(db, "incidents", id),
+        (snap) => {
+          if (snap.exists()) {
+            setReport({ id: snap.id, ...snap.data({ serverTimestamps: "estimate" }) });
+            setState("ready");
+          } else setState("missing");
+        },
+        () => setState("missing")
+      ),
+    [id]
+  );
+  useEffect(() => (state === "ready" ? watchUpdates(id, setUpdates) : undefined), [id, state]);
+
+  const mine = Boolean(user && report && report.userId === user.uid);
+  const canVote = Boolean(user && !isGuest && report && !mine);
+  const confirmed = useMyVote("confirm", id, user?.uid, canVote);
+  const saidOver = useMyVote("over", id, user?.uid, canVote);
+  const flagged = useMyVote("flag", id, user?.uid, canVote);
+
+  // A guest who signed in afterwards: their guest report now counts as a member's.
+  useEffect(() => {
+    if (mine && !isGuest && report?.reporterKind === "guest") {
+      updateDoc(doc(db, "incidents", id), { reporterKind: "member" }).catch(() => {});
+    }
+  }, [mine, isGuest, report?.reporterKind, id]);
+
+  if (state === "loading") return <p className="text-center text-slate-500 py-16">Loading report…</p>;
+  if (state === "missing")
+    return (
+      <div className="max-w-lg mx-auto px-4 text-center py-16 space-y-3">
+        <SearchX size={48} strokeWidth={1.75} className="mx-auto text-slate-400" aria-hidden="true" />
+        <h1 className="text-xl font-bold">This report isn't available</h1>
+        <p className="text-sm text-slate-600">It may have been removed or hidden by moderators.</p>
+        <Link to="/reports" className="inline-flex h-11 px-5 rounded-xl bg-blue-600 text-white font-semibold items-center">
+          See all reports
+        </Link>
+      </div>
+    );
+
+  const cat = getCategory(report.typeValue);
+  const status = getStatus(report.status).value;
+  const over = isOver(report);
+  const coords = hasValidCoords(report.coords) ? report.coords : null;
+  const url = reportUrl(id);
+  const text = shareText(report);
+
+  async function vote(type, on) {
+    if (!user || isGuest) {
+      openSignIn("confirm", `/report/${id}`);
+      return;
+    }
+    setBusy(type);
+    setNotice(null);
+    try {
+      await setVote(type, id, user.uid, on);
+    } catch (err) {
+      console.error(err);
+      setNotice({ kind: "error", text: "Couldn't save that. Check your connection and try again." });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function postUpdate(e) {
+    e.preventDefault();
+    if (!newUpdate.trim()) return;
+    setBusy("update");
+    try {
+      await addUpdate(id, user, newUpdate, mine ? "reporter" : "moderator");
+      setNewUpdate("");
+    } catch (err) {
+      console.error(err);
+      setNotice({ kind: "error", text: "Couldn't add the update. Try again." });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const back = () => (window.history.state?.idx > 0 ? navigate(-1) : navigate("/"));
+  const nConfirm = confirmCount(report);
+  const nOver = overCount(report);
+
+  return (
+    <div className="max-w-lg mx-auto pb-[calc(100px+env(safe-area-inset-bottom))]">
+      <div className="relative h-[200px] bg-slate-200 overflow-hidden">
+        {coords ? (
+          <MapContainer center={[coords.lat, coords.lng]} zoom={15} zoomControl={false} scrollWheelZoom={false} dragging={false} className="h-full w-full">
+            <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+            <Marker position={[coords.lat, coords.lng]} icon={markerIconFor(report.typeValue, report.severity, { faded: over })} />
+          </MapContainer>
+        ) : (
+          <div className="h-full flex items-center justify-center text-sm text-slate-500">No map point for this older report</div>
+        )}
+        <button type="button" onClick={back} aria-label="Back" className="absolute z-[500] left-4 top-[calc(16px+env(safe-area-inset-top))] h-10 w-10 rounded-full bg-white/90 flex items-center justify-center shadow">
+          <ChevronLeft size={20} aria-hidden="true" />
+        </button>
+        {coords && (
+          <a
+            href={`https://www.google.com/maps/dir/?api=1&destination=${coords.lat},${coords.lng}`}
+            target="_blank"
+            rel="noreferrer"
+            className="absolute z-[500] right-4 bottom-3 h-[34px] px-3 rounded-full bg-white/95 text-[13px] font-semibold text-blue-700 flex items-center gap-1.5 shadow"
+          >
+            <Navigation size={15} aria-hidden="true" />
+            Directions
+          </a>
+        )}
+      </div>
+
+      <div className="px-4 pt-3.5 space-y-3">
+        <div className="flex flex-wrap gap-1.5">
+          <span className="h-[26px] px-2.5 rounded-full text-white text-xs font-semibold inline-flex items-center" style={{ background: cat.colorHex }}>
+            {cat.short}
+          </span>
+          <SeverityPill severity={report.severity} showLow />
+          {STATUS_PILL[status] && <span className={`h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center ${STATUS_PILL[status]}`}>{getStatus(status).label}</span>}
+          {over && status !== "resolved" && status !== "false" && <span className="h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center bg-slate-200 text-slate-700">Probably over</span>}
+          {report.reporterKind === "guest" && <span className="h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center bg-amber-100 text-amber-800">Unverified guest</span>}
+          {report.hidden && <span className="h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center bg-yellow-100 text-yellow-800">Hidden by moderators</span>}
+        </div>
+        <div>
+          <h1 className="text-[19px] font-bold leading-snug break-words">{report.description}</h1>
+          <p className="mt-1.5 text-[13px] text-slate-600">
+            {placeLabel(report)} · {timeAgo(report.createdAt)} · by {mine ? "you" : reporterLabel(report)}
+          </p>
+          {report.location && report.location !== report.locationName && <p className="text-xs text-slate-500 mt-0.5 break-words">{report.location}</p>}
+        </div>
+
+        {notice && <Message kind={notice.kind} onClose={() => setNotice(null)}>{notice.text}</Message>}
+
+        {mine && (
+          <div className="bg-blue-50 border border-blue-100 rounded-[18px] p-3.5 space-y-2.5">
+            <p className="text-sm font-semibold text-blue-900">This is your report</p>
+            <div className="flex flex-wrap gap-2">
+              {!report.endedAt && status !== "resolved" && (
+                <button
+                  type="button"
+                  disabled={busy === "end"}
+                  onClick={async () => {
+                    setBusy("end");
+                    try {
+                      await markMyReportOver(id);
+                      await addUpdate(id, user, "The reporter says it's over", "reporter");
+                    } catch (err) {
+                      console.error(err);
+                      setNotice({ kind: "error", text: "Couldn't update. Try again." });
+                    } finally {
+                      setBusy(null);
+                    }
+                  }}
+                  className="h-9 px-3 rounded-xl bg-blue-600 text-white text-sm font-semibold"
+                >
+                  It's over now
+                </button>
+              )}
+              <button type="button" onClick={() => setEditing(true)} className="h-9 px-3 rounded-xl border border-slate-300 bg-white text-sm font-semibold">
+                Edit
+              </button>
+              <ConfirmDeleteButton
+                onConfirm={async () => {
+                  await deleteReport(id);
+                  navigate("/account", { replace: true });
+                }}
+              />
+            </div>
+          </div>
+        )}
+
+        {!mine && !over && (
+          <div className="bg-white border border-slate-200 rounded-[18px] px-3.5 py-3 space-y-2.5">
+            <p className="text-sm font-semibold">Is it still happening?</p>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                aria-pressed={confirmed}
+                disabled={busy !== null}
+                onClick={() => vote("confirm", !confirmed)}
+                className={`h-11 rounded-xl border text-sm font-semibold ${confirmed ? "bg-blue-600 border-blue-600 text-white" : "bg-blue-50 border-blue-200 text-blue-700"}`}
+              >
+                {confirmed ? "You said yes" : "Yes, still there"}
+              </button>
+              <button
+                type="button"
+                aria-pressed={saidOver}
+                disabled={busy !== null}
+                onClick={() => vote("over", !saidOver)}
+                className={`h-11 rounded-xl border text-sm font-semibold ${saidOver ? "bg-slate-700 border-slate-700 text-white" : "bg-white border-slate-200 text-slate-700"}`}
+              >
+                {saidOver ? "You said it's over" : "It's over"}
+              </button>
+            </div>
+            <p className="text-xs text-slate-500">
+              {nConfirm > 0 ? `${nConfirm} ${nConfirm === 1 ? "person" : "people"} confirmed` : "No one has confirmed yet"}
+              {nOver > 0 ? ` · ${nOver} said it's over` : ""} · reports fade from the map when people say it's over
+            </p>
+          </div>
+        )}
+        {(mine || over) && (nConfirm > 0 || nOver > 0) && (
+          <p className="text-[13px] text-slate-600">
+            {nConfirm} confirmed · {nOver} said it's over
+          </p>
+        )}
+
+        <div className="bg-white border border-slate-200 rounded-[18px] px-3.5 py-3">
+          <p className="text-sm font-semibold mb-2.5">Updates</p>
+          <Timeline report={report} updates={updates} />
+          {(mine && !isGuest) || isAdmin ? (
+            <form onSubmit={postUpdate} className="mt-3 flex gap-2">
+              <label htmlFor="new-update" className="sr-only">Add an update</label>
+              <input
+                id="new-update"
+                value={newUpdate}
+                maxLength={MAX_UPDATE}
+                onChange={(e) => setNewUpdate(e.target.value)}
+                placeholder={mine ? "Add an update, e.g. road cleared" : "Moderator update"}
+                className="flex-1 min-w-0 h-11 rounded-xl border border-slate-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+              <button type="submit" disabled={!newUpdate.trim() || busy === "update"} aria-label="Post update" className="h-11 w-11 shrink-0 rounded-xl bg-blue-600 text-white flex items-center justify-center disabled:opacity-50">
+                {busy === "update" ? <Loader2 size={18} className="animate-spin" aria-hidden="true" /> : <Send size={18} aria-hidden="true" />}
+              </button>
+            </form>
+          ) : null}
+        </div>
+
+        {!mine && (
+          <button
+            type="button"
+            disabled={busy !== null}
+            onClick={() => vote("flag", !flagged)}
+            className={`w-full flex items-center justify-center gap-1.5 py-2 text-[13px] font-semibold ${flagged ? "text-rose-700" : "text-slate-500"}`}
+          >
+            <Flag size={15} aria-hidden="true" />
+            {flagged ? "You flagged this as false · undo" : "This seems false"}
+            {flagCount(report) > 0 && !flagged && ` (${flagCount(report)})`}
+          </button>
+        )}
+      </div>
+
+      <div className="fixed inset-x-0 bottom-0 z-[800] glass border-x-0 border-b-0 px-4 pt-3 pb-[calc(18px+env(safe-area-inset-bottom))]">
+        <div className="max-w-lg mx-auto grid grid-cols-2 gap-2.5">
+          {mine ? (
+            <button
+              type="button"
+              onClick={async () => {
+                const r = await shareOrCopy(text, url);
+                if (r === "copied") setNotice({ kind: "success", text: "Link copied." });
+              }}
+              className="h-[50px] rounded-2xl bg-blue-600 text-white font-bold"
+            >
+              Share link
+            </button>
+          ) : (
+            <button
+              type="button"
+              aria-pressed={confirmed}
+              disabled={busy !== null}
+              onClick={() => vote("confirm", !confirmed)}
+              className={`h-[50px] rounded-2xl font-bold flex items-center justify-center gap-2 ${confirmed ? "bg-green-600 text-white" : "bg-blue-600 text-white"}`}
+            >
+              <UserCheck size={18} aria-hidden="true" />
+              {confirmed ? "Confirmed" : "I can confirm"}
+            </button>
+          )}
+          <a href={whatsappLink(text, url)} target="_blank" rel="noreferrer" className="h-[50px] rounded-2xl bg-green-600 text-white font-bold flex items-center justify-center gap-2">
+            <MessageCircle size={18} aria-hidden="true" />
+            Share
+          </a>
+        </div>
+      </div>
+
+      {editing && (
+        <EditReportModal report={report} onClose={() => setEditing(false)} onSaved={() => setNotice({ kind: "success", text: "Report updated." })} />
+      )}
+    </div>
+  );
+}
