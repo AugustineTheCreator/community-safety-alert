@@ -13,6 +13,7 @@
 
 import { getGeocodingProvider } from "./geocodeSettings";
 import { nominatimReverse } from "./nominatim";
+import { fromGoogle } from "./areaTag";
 
 export class GeocodingDisabledError extends Error {
   constructor() {
@@ -78,6 +79,7 @@ function toResult(result) {
   return {
     address: result.formatted_address,
     locationName: shortNameFrom(result),
+    area: fromGoogle(result.address_components || []),
   };
 }
 
