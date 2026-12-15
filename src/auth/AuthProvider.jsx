@@ -18,6 +18,7 @@ import { doc, getDoc } from "firebase/firestore";
 import { auth, db } from "../firebase";
 import { AuthContext } from "./authContext";
 import { recordVisit } from "../lib/visits";
+import { syncMember } from "../lib/members";
 
 // When a guest account is linked to Google, Firebase keeps the Google name/photo on
 // the linked provider entry (providerData) rather than on the user itself.
@@ -49,6 +50,7 @@ export default function AuthProvider({ children }) {
   const [ready, setReady] = useState(false);
   const [authError, setAuthError] = useState(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isModerator, setIsModerator] = useState(false);
 
   const refresh = useCallback(async () => {
     if (auth.currentUser) {
@@ -78,18 +80,28 @@ export default function AuthProvider({ children }) {
 
   // Admin = a document exists at admins/{uid}. Only created by hand in the Firebase
   // console, and the security rules make sure nobody can create one from the app.
+  // Moderator = a document at moderators/{uid}, added by an admin from the People tab.
   useEffect(() => {
     let cancelled = false;
     if (!user || user.isAnonymous) {
       setIsAdmin(false);
+      setIsModerator(false);
       return;
     }
     getDoc(doc(db, "admins", user.uid))
       .then((snap) => !cancelled && setIsAdmin(snap.exists()))
       .catch(() => !cancelled && setIsAdmin(false));
+    getDoc(doc(db, "moderators", user.uid))
+      .then((snap) => !cancelled && setIsModerator(snap.exists()))
+      .catch(() => !cancelled && setIsModerator(false));
     return () => {
       cancelled = true;
     };
+  }, [user]);
+
+  // Keep the member's name and email up to date for the admin People list.
+  useEffect(() => {
+    if (user && !user.isAnonymous) syncMember(user);
   }, [user]);
 
   // Note the visit (first time, and once a day after that) for the admin stats.
@@ -174,6 +186,9 @@ export default function AuthProvider({ children }) {
       ready,
       authError,
       isAdmin,
+      isModerator,
+      // Admins and moderators: can review reports.
+      isStaff: isAdmin || isModerator,
       isGuest: Boolean(user?.isAnonymous),
       signInWithGoogle,
       signUpWithEmail,
@@ -182,7 +197,7 @@ export default function AuthProvider({ children }) {
       updateDisplayName,
       logOut,
     }),
-    [user, ready, authError, isAdmin, signInWithGoogle, signUpWithEmail, signInWithEmail, resetPassword, updateDisplayName, logOut]
+    [user, ready, authError, isAdmin, isModerator, signInWithGoogle, signUpWithEmail, signInWithEmail, resetPassword, updateDisplayName, logOut]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

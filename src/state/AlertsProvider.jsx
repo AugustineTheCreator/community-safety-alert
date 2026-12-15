@@ -4,7 +4,7 @@
 //  - news about your own reports: verified / resolved, confirmations, people saying it's over
 // The unread count on the Alerts tab = items newer than your last visit to Alerts.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { collection, onSnapshot, query, where } from "firebase/firestore";
+import { collection, doc, onSnapshot, query, updateDoc, where } from "firebase/firestore";
 import { db } from "../firebase";
 import { useAuth } from "../auth/authContext";
 import { useAppState } from "./appState";
@@ -41,6 +41,20 @@ function useMyReports(user) {
       }
     );
   }, [user]);
+  // A guest who signed up keeps the same account, so their guest reports are still theirs:
+  // mark them as a member's now (allowed by firestore.rules only for the owner, guest → member).
+  const guestIds = mine.uid === user?.uid && user && !user.isAnonymous
+    ? mine.list.filter((r) => r.reporterKind === "guest").map((r) => r.id).join(",")
+    : "";
+  useEffect(() => {
+    if (!guestIds) return;
+    guestIds.split(",").forEach((id) =>
+      updateDoc(doc(db, "incidents", id), { reporterKind: "member" }).catch((err) =>
+        console.warn("[reports] couldn't move a guest report to your account:", err?.code || err)
+      )
+    );
+  }, [guestIds]);
+
   // Ignore a previous account's reports while the new listener starts.
   return mine.uid === user?.uid ? mine : { list: [], status: "loading" };
 }

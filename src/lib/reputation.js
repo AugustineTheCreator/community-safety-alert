@@ -61,22 +61,30 @@ export function reporterStats(reports, now = Date.now()) {
   return rows.sort((a, b) => b.verified - a.verified || b.reports - a.reports || a.falseCount - b.falseCount);
 }
 
+// The badge a person should have: an admin's override wins over the automatic one.
+export const effectiveBadge = (auto, profile) => profile?.override || auto || "none";
+
 // Saves changed badges. `existing` is { uid: profileData } from profiles/.
-// Returns how many profiles were written.
+// Admin overrides are kept as they are. Returns how many profiles were written.
 export async function saveBadges(rows, existing) {
   const writes = [];
   const seen = new Set();
+  const keepOverride = (old) =>
+    old?.override
+      ? { override: old.override, overrideReason: old.overrideReason || "", overrideBy: old.overrideBy || "", overrideAt: old.overrideAt || null }
+      : {};
   for (const s of rows) {
     seen.add(s.uid);
     const old = existing[s.uid];
+    const badge = effectiveBadge(s.badge, old);
     // No profile yet and no badge: nothing to save.
-    if (!old ? s.badge !== "none" : old.badge !== s.badge || old.reports !== s.reports || old.verified !== s.verified) {
-      writes.push([s.uid, { badge: s.badge, reports: s.reports, verified: s.verified }]);
+    if (!old ? badge !== "none" : old.badge !== badge || old.reports !== s.reports || old.verified !== s.verified) {
+      writes.push([s.uid, { badge, reports: s.reports, verified: s.verified, ...keepOverride(old) }]);
     }
   }
-  // People who no longer have reports (all deleted) lose their badge.
+  // People who no longer have reports (all deleted) lose an automatic badge.
   for (const [uid, old] of Object.entries(existing)) {
-    if (!seen.has(uid) && old.badge !== "none") writes.push([uid, { badge: "none", reports: 0, verified: 0 }]);
+    if (!seen.has(uid) && !old.override && old.badge !== "none") writes.push([uid, { badge: "none", reports: 0, verified: 0 }]);
   }
   for (let i = 0; i < writes.length; i += 400) {
     const batch = writeBatch(db);
@@ -88,6 +96,7 @@ export async function saveBadges(rows, existing) {
 
 // A person's saved badge (cached for this visit). null = none or not loaded.
 const cache = new Map();
+export const forgetProfile = (uid) => cache.delete(uid);
 export function loadProfile(uid) {
   if (!uid) return Promise.resolve(null);
   if (!cache.has(uid)) {

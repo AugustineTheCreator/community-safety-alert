@@ -106,10 +106,11 @@ export function areaStats(reports, level = "hood", now = Date.now(), trendDays =
     const key = name.toLowerCase();
     let g = groups.get(key);
     if (!g) {
-      g = { key, name, state: r.area?.state || "", total: 0, accurate: 0, urgent: 0, recent: 0, before: 0, cats: {}, lat: 0, lng: 0, n: 0 };
+      g = { key, name, ids: new Set(), state: r.area?.state || "", total: 0, accurate: 0, urgent: 0, recent: 0, before: 0, cats: {}, lat: 0, lng: 0, n: 0 };
       groups.set(key, g);
     }
     const t = ms(r.createdAt);
+    g.ids.add(r.id);
     g.total += 1;
     if (isAccurate(r)) g.accurate += 1;
     if (getSeverity(r.severity).rank >= 3) g.urgent += 1;
@@ -135,4 +136,60 @@ export function areaStats(reports, level = "hood", now = Date.now(), trendDays =
     };
   });
   return { rows: rows.sort((a, b) => b.total - a.total), untagged };
+}
+
+// ---- Period summaries ----
+export const RANGES = [
+  { value: 7, label: "Last 7 days" },
+  { value: 30, label: "Last 30 days" },
+  { value: 90, label: "Last 3 months" },
+  { value: 365, label: "Last 12 months" },
+  { value: 0, label: "All time" },
+];
+
+export const inRange = (t, days, now) => !days || (t && now - t < days * DAY);
+
+// Monday-starting weeks, newest first: new users, new members, reports, verified, false.
+export function weekly(reports, people, weeks = 12, now = Date.now()) {
+  const d = new Date(startOfDay(now));
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); // back to Monday
+  const rows = Array.from({ length: weeks }, (_, i) => {
+    const from = d.getTime() - i * 7 * DAY;
+    return { from, to: from + 7 * DAY, newUsers: 0, newMembers: 0, active: 0, reports: 0, accurate: 0, falseCount: 0, guest: 0 };
+  });
+  const find = (t) => rows.find((w) => t >= w.from && t < w.to);
+  for (const p of people) {
+    const w = find(p.joined);
+    if (w) w.newUsers += 1;
+    const m = p.member && find(p.memberSince);
+    if (m) m.newMembers += 1;
+    const a = find(p.lastSeen);
+    if (a) a.active += 1;
+  }
+  for (const r of reports) {
+    const w = find(ms(r.createdAt));
+    if (!w) continue;
+    w.reports += 1;
+    if (isAccurate(r)) w.accurate += 1;
+    if (r.status === "false") w.falseCount += 1;
+    if (r.reporterKind === "guest") w.guest += 1;
+  }
+  return rows;
+}
+
+// One row per incident type: how many, how trustworthy, how urgent, how fast reviewed.
+export function typeBreakdown(reports, delays) {
+  return CATEGORIES.map((c) => {
+    const list = reports.filter((r) => getCategory(r.typeValue).value === c.value);
+    const times = list.map((r) => delays[r.id]).filter((x) => x !== undefined).sort((a, b) => a - b);
+    return {
+      ...c,
+      count: list.length,
+      accurate: list.filter(isAccurate).length,
+      falseCount: list.filter((r) => r.status === "false").length,
+      urgent: list.filter((r) => getSeverity(r.severity).rank >= 3).length,
+      confirmed: list.filter((r) => confirmCount(r) > 0).length,
+      medianReview: times.length ? times[Math.floor(times.length / 2)] : null,
+    };
+  }).sort((a, b) => b.count - a.count);
 }

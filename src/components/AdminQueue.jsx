@@ -87,9 +87,15 @@ function QueueCard({ report, hiddenBefore, onEdit, onNotice }) {
             {report.hidden ? "Unhide" : "Hide"}
           </button>
         )}
-        <button type="button" disabled={busy} onClick={() => onEdit(report)} className="h-10 rounded-xl border border-slate-200 bg-white text-[13px] font-semibold">
-          More
-        </button>
+        {onEdit ? (
+          <button type="button" disabled={busy} onClick={() => onEdit(report)} className="h-10 rounded-xl border border-slate-200 bg-white text-[13px] font-semibold">
+            More
+          </button>
+        ) : (
+          <Link to={`/report/${report.id}`} className="h-10 rounded-xl border border-slate-200 bg-white text-[13px] font-semibold flex items-center justify-center">
+            Open
+          </Link>
+        )}
       </div>
     </article>
   );

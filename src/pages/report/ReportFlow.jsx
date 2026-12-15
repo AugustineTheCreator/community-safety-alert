@@ -14,6 +14,7 @@ import LocationPicker from "../../components/report/LocationPicker";
 import StepHeader from "../../components/report/StepHeader";
 import { SignInOptions } from "../../components/shell/SignInSheet";
 import { Message } from "../../components/ui";
+import { useSuspension } from "../../lib/useSuspension";
 
 const STEPS = ["what", "where", "details"];
 
@@ -52,6 +53,7 @@ export default function ReportFlow() {
   const [draft, setLocal] = useState(getDraft);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+  const suspension = useSuspension(user?.uid);
 
   const update = (next) => setLocal(setDraft(next));
   let step = STEPS.includes(params.get("step")) ? params.get("step") : "what";
@@ -76,6 +78,20 @@ export default function ReportFlow() {
         <div className="bg-white border border-slate-200 rounded-[24px] p-5">
           <SignInOptions reason="report" next="/new" as="h2" />
         </div>
+      </div>
+    );
+  }
+
+  if (suspension) {
+    return (
+      <div className="max-w-lg mx-auto px-4 pt-[calc(20px+env(safe-area-inset-top))] pb-10 space-y-4">
+        <StepHeader title="Report an incident" onBack={() => navigate("/")} />
+        <Message kind="error">
+          Your account is suspended, so you can't send reports right now.{suspension.reason ? ` Reason: ${suspension.reason}` : ""} If someone is in danger, call 112.
+        </Message>
+        <a href="tel:112" className="w-full h-14 rounded-[18px] bg-red-600 text-white text-base font-bold flex items-center justify-center">
+          Call 112
+        </a>
       </div>
     );
   }

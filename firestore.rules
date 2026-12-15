@@ -27,7 +27,15 @@
 // - visits/{uid}: { firstSeen, lastSeen, days, member, memberSince } — each person writes
 //   only their own, at most one extra day per 6 hours; only admins can read them.
 // - profiles/{uid}: { badge, reports, verified, updatedAt } — reporter badges. Public to
-//   read, only admins write them (from the Stats page's "Refresh stats").
+//   read, only admins write them (from the Stats page's "Refresh stats"). Admins can also
+//   override a badge by hand (override, overrideReason, overrideBy, overrideAt).
+// - moderators/{uid}: appointed by admins in the app. Moderators review reports (status,
+//   hide/unhide, moderator updates) and their actions go in adminLog too. Admins themselves
+//   are still only created by hand in the Firebase console (admins/{uid}).
+// - members/{uid}: { name, email, photoURL, joinedAt, updatedAt } written by each member
+//   about themselves (email must match their sign-in); only admins can read the list.
+// - suspended/{uid}: { reason, by, byName, at } set by admins. A suspended account can still
+//   read and call for help, but can't report, vote or post updates.
 
 rules_version = '2';
 service cloud.firestore {
@@ -43,6 +51,19 @@ service cloud.firestore {
     // Signed in with Google or email (not the silent guest account).
     function isMember() {
       return signedIn() && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
+    function isModerator() {
+      return isMember() && exists(/databases/$(database)/documents/moderators/$(request.auth.uid));
+    }
+
+    // Admins and moderators.
+    function isStaff() {
+      return isAdmin() || isModerator();
+    }
+
+    function notSuspended() {
+      return !exists(/databases/$(database)/documents/suspended/$(request.auth.uid));
     }
 
     function validCoords(c) {
@@ -154,21 +175,82 @@ service cloud.firestore {
     match /profiles/{uid} {
       allow read: if true;
       allow create, update: if isAdmin()
-        && request.resource.data.keys().hasOnly(['badge','reports','verified','updatedAt'])
+        && request.resource.data.keys().hasOnly(['badge','reports','verified','updatedAt',
+                                                 'override','overrideReason','overrideBy','overrideAt'])
         && request.resource.data.badge in ['none','trusted','top']
+        && request.resource.data.get('override', null) in [null, 'none', 'trusted', 'top']
+        && request.resource.data.get('overrideReason', '') is string
+        && request.resource.data.get('overrideReason', '').size() <= 300
         && request.resource.data.reports is int && request.resource.data.reports >= 0
         && request.resource.data.verified is int && request.resource.data.verified >= 0
         && request.resource.data.updatedAt == request.time;
       allow delete: if isAdmin();
     }
 
-    // Admin activity log: append-only.
+    // Moderators, appointed by admins.
+    match /moderators/{uid} {
+      allow get: if (signedIn() && request.auth.uid == uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['addedBy','addedAt','name'])
+        && request.resource.data.addedBy == request.auth.uid
+        && request.resource.data.addedAt == request.time
+        && request.resource.data.get('name', '') is string
+        && request.resource.data.get('name', '').size() <= 100;
+      allow delete: if isAdmin();
+      allow update: if false;
+    }
+
+    // Who each member is, for the admin People list.
+    match /members/{uid} {
+      function memberShape() {
+        return request.resource.data.keys().hasOnly(['name','email','photoURL','joinedAt','updatedAt'])
+          && request.resource.data.get('name', '') is string
+          && request.resource.data.get('name', '').size() <= 100
+          && request.resource.data.get('email', null) == request.auth.token.get('email', null)
+          && (request.resource.data.get('photoURL', null) == null
+              || (request.resource.data.photoURL is string && request.resource.data.photoURL.size() <= 500))
+          && request.resource.data.updatedAt == request.time;
+      }
+      allow get: if (signedIn() && request.auth.uid == uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isMember() && request.auth.uid == uid
+        && memberShape()
+        && request.resource.data.joinedAt == request.time;
+      allow update: if isMember() && request.auth.uid == uid
+        && memberShape()
+        && request.resource.data.joinedAt == resource.data.joinedAt;
+      allow delete: if false;
+    }
+
+    // Suspended accounts, set by admins.
+    match /suspended/{uid} {
+      allow get: if (signedIn() && request.auth.uid == uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['reason','by','byName','at'])
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.at == request.time
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() > 0
+        && request.resource.data.reason.size() <= 300
+        && request.resource.data.get('byName', '') is string
+        && request.resource.data.get('byName', '').size() <= 100;
+      allow delete: if isAdmin();
+      allow update: if false;
+    }
+
+    // Admin activity log: append-only. Admins and moderators add entries; only admins read it.
     match /adminLog/{entryId} {
       allow read: if isAdmin();
-      allow create: if isAdmin()
-        && request.resource.data.keys().hasOnly(['action','reportId','summary','details','adminUid','adminName','at'])
+      allow create: if isStaff()
+        && request.resource.data.keys().hasOnly(['action','reportId','summary','details','adminUid','adminName','at','targetUid'])
         && request.resource.data.keys().hasAll(['action','adminUid','at'])
-        && request.resource.data.action in ['status','hide','unhide','edit','delete','geocoding']
+        && request.resource.data.action in ['status','hide','unhide','edit','delete','geocoding',
+                                            'badge','moderator','suspend','unsuspend','move']
+        // Moderators can only log the report reviews they're allowed to do.
+        && (isAdmin() || request.resource.data.action in ['status','hide','unhide'])
+        && (request.resource.data.get('targetUid', null) == null || request.resource.data.targetUid is string)
         && request.resource.data.adminUid == request.auth.uid
         && request.resource.data.at == request.time
         && (request.resource.data.get('reportId', null) == null || request.resource.data.reportId is string)
@@ -191,10 +273,11 @@ service cloud.firestore {
 
     match /incidents/{id} {
       allow read: if resource.data.hidden == false
-                  || isAdmin()
+                  || isStaff()
                   || (signedIn() && resource.data.userId == request.auth.uid);
 
       allow create: if signedIn()
+        && notSuspended()
         && request.resource.data.keys().hasOnly(
              ['typeValue','type','severity','description','location','locationName','coords',
               'userId','status','hidden','createdAt','reporterKind','reporterName','hideName','quick','area'])
@@ -230,6 +313,7 @@ service cloud.firestore {
         let had = exists(/databases/$(database)/documents/incidents/$(id)/$(kind)/$(request.auth.uid));
         let has = existsAfter(/databases/$(database)/documents/incidents/$(id)/$(kind)/$(request.auth.uid));
         return isMember()
+          && notSuspended()
           && changed().hasOnly([field])
           && ((after == before + 1 && !had && has)
               || (after == before - 1 && had && !has));
@@ -254,10 +338,18 @@ service cloud.firestore {
             && (resource.data.get('coords', null) == null || validCoords(request.resource.data.coords))
             && (!changed().hasAny(['endedAt']) || request.resource.data.endedAt == request.time))
           ||
-          // Admin: content and moderation fields.
+          // Admin: content and moderation fields, and moving a guest's report to a member account.
           (isAdmin()
             && changed().hasOnly(['typeValue','type','severity','description','location','locationName','coords',
-                                  'editedAt','updatedAt','status','hidden'])
+                                  'editedAt','updatedAt','status','hidden','userId','reporterKind'])
+            && request.resource.data.get('status', 'unverified') in ['unverified','verified','resolved','false']
+            && request.resource.data.get('hidden', false) is bool
+            && request.resource.data.get('userId', '') is string
+            && request.resource.data.get('reporterKind', 'member') in ['member','guest'])
+          ||
+          // Moderator: review only (status and visibility).
+          (isModerator()
+            && changed().hasOnly(['updatedAt','status','hidden'])
             && request.resource.data.get('status', 'unverified') in ['unverified','verified','resolved','false']
             && request.resource.data.get('hidden', false) is bool)
         ));
@@ -270,7 +362,7 @@ service cloud.firestore {
           return get(/databases/$(database)/documents/incidents/$(id)).data;
         }
         allow read: if parent().get('hidden', false) == false
-                    || isAdmin()
+                    || isStaff()
                     || (signedIn() && parent().get('userId', '') == request.auth.uid);
         allow create: if signedIn()
           && request.resource.data.keys().hasOnly(['text','kind','uid','createdAt'])
@@ -279,9 +371,9 @@ service cloud.firestore {
           && request.resource.data.text is string
           && request.resource.data.text.size() > 0
           && request.resource.data.text.size() <= 280
-          && ((request.resource.data.kind == 'reporter' && isMember()
+          && ((request.resource.data.kind == 'reporter' && isMember() && notSuspended()
                && parent().get('userId', '') == request.auth.uid)
-              || (request.resource.data.kind in ['moderator', 'status'] && isAdmin()));
+              || (request.resource.data.kind in ['moderator', 'status'] && isStaff()));
         allow delete: if isAdmin();
         allow update: if false;
       }
@@ -308,6 +400,7 @@ service cloud.firestore {
         allow get: if signedIn() && request.auth.uid == uid && kind in ['confirmations', 'flags', 'overs'];
 
         allow create: if isMember() && request.auth.uid == uid
+          && notSuspended()
           && kind in ['confirmations', 'flags', 'overs']
           && request.resource.data.keys().hasOnly(['createdAt'])
           && request.resource.data.createdAt == request.time
