@@ -31,7 +31,7 @@ export default function TipBanner() {
   if (!tip) return null;
   const Icon = tip.icon;
   return (
-    <div className="fixed top-0 inset-x-0 z-[950] px-3 pt-[calc(10px+env(safe-area-inset-top))] pointer-events-none">
+    <div className="fixed-layer fixed top-0 inset-x-0 z-[950] px-3 pt-[calc(10px+env(safe-area-inset-top))] pointer-events-none">
       <section
         role="status"
         aria-label={tip.kicker}

@@ -1,7 +1,9 @@
 // Safety tab: safety tips, how reporting works, and why to have an account.
 import { Link, useSearchParams } from "react-router-dom";
-import { BadgeCheck, Phone } from "lucide-react";
-import { ACCOUNT_REASONS, EMERGENCY_NUMBERS, REPORTING_GUIDE, SAFETY_TIPS } from "../constants/safety";
+import { BadgeCheck } from "lucide-react";
+import { ACCOUNT_REASONS, REPORTING_GUIDE, SAFETY_TIPS } from "../constants/safety";
+import EmergencyNumbers from "../components/EmergencyNumbers";
+import TabHeader from "../components/shell/TabHeader";
 import { useAuth } from "../auth/authContext";
 import { useAppState } from "../state/appState";
 import { tipOfTheDay } from "../lib/tips";
@@ -21,10 +23,7 @@ export default function SafetyPage() {
 
   return (
     <div className="max-w-lg mx-auto px-4 pt-[calc(20px+env(safe-area-inset-top))] pb-nav space-y-3.5">
-      <div>
-        <h1 className="text-2xl font-bold">Safety</h1>
-        <p className="text-[13px] text-slate-600">Tips, how reporting works, and your account</p>
-      </div>
+      <TabHeader title="Safety" subtitle="Tips, how reporting works, and your account" />
       <div role="tablist" aria-label="Sections" className="grid grid-cols-3 bg-slate-200 rounded-full p-[3px]">
         {TABS.map((t) => (
           <button
@@ -40,20 +39,7 @@ export default function SafetyPage() {
         ))}
       </div>
 
-      <section aria-label="Emergency numbers" className="bg-red-50 border border-red-200 rounded-2xl p-3.5 space-y-2">
-        {EMERGENCY_NUMBERS.map((n) => (
-          <a key={n.number} href={`tel:${n.number}`} className="flex items-center gap-3">
-            <span className="h-10 min-w-[56px] px-2 rounded-xl bg-red-600 text-white font-bold flex items-center justify-center gap-1.5">
-              <Phone size={15} aria-hidden="true" />
-              {n.number}
-            </span>
-            <span className="min-w-0">
-              <span className="block text-sm font-semibold text-red-900">{n.label}</span>
-              <span className="block text-xs text-red-900/70">{n.note}</span>
-            </span>
-          </a>
-        ))}
-      </section>
+      <EmergencyNumbers />
 
       {tab === "tips" && (
         <>

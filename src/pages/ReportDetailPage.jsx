@@ -186,7 +186,7 @@ export default function ReportDetailPage() {
           <span className="h-[26px] px-2.5 rounded-full text-white text-xs font-semibold inline-flex items-center" style={{ background: cat.colorHex }}>
             {cat.short}
           </span>
-          <SeverityPill severity={report.severity} showLow />
+          <SeverityPill severity={report.severity} showLow size="md" />
           {STATUS_PILL[status] && <span className={`h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center ${STATUS_PILL[status]}`}>{getStatus(status).label}</span>}
           {over && status !== "resolved" && status !== "false" && <span className="h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center bg-slate-200 text-slate-700">Probably over</span>}
           {report.reporterKind === "guest" && <span className="h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center bg-amber-100 text-amber-800">Unverified guest</span>}
@@ -310,7 +310,7 @@ export default function ReportDetailPage() {
         )}
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-[800] glass border-x-0 border-b-0 px-4 pt-3 pb-[calc(18px+env(safe-area-inset-bottom))]">
+      <div className="fixed-layer fixed inset-x-0 bottom-0 z-[800] glass border-x-0 border-b-0 px-4 pt-3 pb-[calc(18px+env(safe-area-inset-bottom))]">
         <div className="max-w-lg mx-auto grid grid-cols-2 gap-2.5">
           {mine ? (
             <button

@@ -26,7 +26,7 @@ export default function BottomNav() {
   return (
     <nav
       aria-label="Main"
-      className="fixed left-0 right-0 bottom-safe z-[900] px-4 pointer-events-none"
+      className="fixed-layer fixed left-0 right-0 bottom-safe z-[900] px-4 pointer-events-none"
     >
       <div
         data-compact={compact ? "true" : "false"}
