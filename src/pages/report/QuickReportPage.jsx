@@ -15,6 +15,7 @@ import SeverityChips from "../../components/report/SeverityChips";
 import LocationPicker from "../../components/report/LocationPicker";
 import StepHeader from "../../components/report/StepHeader";
 import { Message } from "../../components/ui";
+import { useSuspension } from "../../lib/useSuspension";
 
 export default function QuickReportPage() {
   const { user, isGuest } = useAuth();
@@ -27,6 +28,7 @@ export default function QuickReportPage() {
   const [detail, setDetail] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+  const suspension = useSuspension(user?.uid);
 
   // Find the person straight away; address lookup follows the admin switch.
   useEffect(() => {
@@ -80,6 +82,20 @@ export default function QuickReportPage() {
   }
 
   const ready = typeValue && locationReady(loc) && !sending;
+
+  if (suspension) {
+    return (
+      <div className="max-w-lg mx-auto px-4 pt-[calc(20px+env(safe-area-inset-top))] pb-10 space-y-4">
+        <StepHeader title="Quick report" onBack={() => navigate("/")} />
+        <Message kind="error">
+          Your account is suspended, so you can't send reports right now.{suspension.reason ? ` Reason: ${suspension.reason}` : ""} If someone is in danger, call 112.
+        </Message>
+        <a href="tel:112" className="w-full h-14 rounded-[18px] bg-red-600 text-white text-base font-bold flex items-center justify-center">
+          Call 112
+        </a>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-lg mx-auto px-4 pt-[calc(20px+env(safe-area-inset-top))] pb-[calc(150px+env(safe-area-inset-bottom))] space-y-4">
