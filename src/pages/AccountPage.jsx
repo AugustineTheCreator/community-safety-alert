@@ -11,6 +11,35 @@ import PageHeader from "../components/shell/PageHeader";
 import { Avatar } from "../components/shell/TopPills";
 import { InstallSheet } from "../components/InstallPrompt";
 import { ReportList } from "../components/ReportRow";
+import ReporterBadge from "../components/ReporterBadge";
+import { useReporterBadge } from "../lib/useReporterBadge";
+import { BADGES, TRUSTED_MIN_REPORTS, TRUSTED_MIN_VERIFIED, isAccurate } from "../lib/reputation";
+
+// Your badge, or how close you are to "Trusted reporter".
+function ReporterLevel({ uid, reports }) {
+  const badge = useReporterBadge(uid);
+  const verified = reports.filter(isAccurate).length;
+  const falseOnes = reports.filter((r) => r.status === "false").length;
+  return (
+    <div className="rounded-xl bg-slate-50 px-3 py-2.5 space-y-1.5">
+      {badge ? (
+        <>
+          <ReporterBadge badge={badge} size="md" />
+          <p className="text-xs text-slate-600">Shown on your reports, even when you hide your name.</p>
+        </>
+      ) : (
+        <>
+          <p className="text-[13px] font-semibold">Become a {BADGES.trusted.label.toLowerCase()}</p>
+          <p className="text-xs text-slate-600">
+            {Math.min(reports.length, TRUSTED_MIN_REPORTS)} of {TRUSTED_MIN_REPORTS} reports · {Math.min(verified, TRUSTED_MIN_VERIFIED)} of {TRUSTED_MIN_VERIFIED} verified by moderators
+            {falseOnes > 0 ? " · reports marked false stop the badge" : " · none marked false"}
+          </p>
+          <p className="text-[11px] text-slate-500">Badges are updated by moderators from time to time.</p>
+        </>
+      )}
+    </div>
+  );
+}
 
 // Shows the display name with an inline "Edit name" form.
 function NameEditor({ user }) {
@@ -134,6 +163,7 @@ export default function AccountPage() {
             </div>
           ))}
         </div>
+        <ReporterLevel uid={user.uid} reports={reports} />
       </section>
 
       <section className="bg-white border border-slate-200 rounded-[20px] overflow-hidden divide-y divide-slate-100">
