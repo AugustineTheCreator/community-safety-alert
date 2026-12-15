@@ -4,8 +4,8 @@
 //
 // Who can do what:
 // - Everyone (even before sign-in) can read reports that aren't hidden.
-// - Every visitor gets a silent guest account, so creating a report requires
-//   request.auth — and the report is stamped with the creator's user ID.
+// - Every visitor gets a silent guest account (anonymous sign-in); reports are stamped
+//   with the creator's user ID.
 // - Owners can edit the content of, or delete, their own reports.
 // - Admins (a document at admins/{uid}, created by hand in the console) can read,
 //   edit, moderate (status / hidden) and delete any report.
@@ -13,22 +13,38 @@
 // - adminLog: admins add an entry with every admin action; only admins can read it and
 //   nobody (admins included) can edit or delete entries.
 // - settings/geocoding (the address-lookup switch) is public to read, admin-only to change.
-// - Each user can post at most 1 report per minute (users/{uid}.lastReportAt).
-// - Community confirmation: any signed-in user (guests included) can confirm, or flag
-//   as false, a visible report that isn't theirs, once each. The marker lives at
-//   incidents/{id}/confirmations/{uid} (or flags/{uid}) and must be written together
-//   with a +1/-1 change to the report's confirmCount (or flagCount), so counts can't be faked.
+// - Members (signed in with Google or email) can post 1 report per minute.
+//   Guests (the silent anonymous account) can only send an emergency quick report,
+//   1 per day, marked reporterKind "guest" (shown as "Unverified guest").
+// - Every new report must have a map point (coords).
+// - Community votes, members only, once each, never on your own report:
+//   confirmations ("Yes, still there" / "I can confirm"), flags ("This seems false"),
+//   overs ("It's over"). The marker lives at incidents/{id}/{kind}/{uid} and must be
+//   written together with a +1/-1 change to the matching counter, so counts can't be faked.
+// - Updates timeline (incidents/{id}/updates): the reporter (a member) and admins add
+//   entries; there are no open comments.
 
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-
     function signedIn() {
       return request.auth != null;
     }
 
     function isAdmin() {
       return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // Signed in with Google or email (not the silent guest account).
+    function isMember() {
+      return signedIn() && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
+    function validCoords(c) {
+      return c is map
+        && c.lat is number && c.lng is number
+        && c.lat >= -90 && c.lat <= 90
+        && c.lng >= -180 && c.lng <= 180;
     }
 
     function isOwner(data) {
@@ -81,7 +97,8 @@ service cloud.firestore {
       allow update: if signedIn() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['lastReportAt'])
         && request.resource.data.lastReportAt == request.time
-        && resource.data.lastReportAt < request.time - duration.value(60, 's');
+        && ((isMember() && resource.data.lastReportAt < request.time - duration.value(60, 's'))
+            || (!isMember() && resource.data.lastReportAt < request.time - duration.value(86400, 's')));
       allow list, delete: if false;
     }
 
@@ -120,16 +137,28 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(
              ['typeValue','type','severity','description','location','locationName','coords',
-              'userId','status','hidden','createdAt'])
+              'userId','status','hidden','createdAt','reporterKind','reporterName','hideName','quick'])
         && request.resource.data.keys().hasAll(
-             ['typeValue','description','location','userId','status','hidden','createdAt'])
+             ['typeValue','description','location','coords','userId','status','hidden','createdAt','reporterKind'])
         && request.resource.data.userId == request.auth.uid
         && request.resource.data.status == 'unverified'
         && request.resource.data.hidden == false
         && request.resource.data.createdAt == request.time
         && validContent(request.resource.data)
-        // Must be written together with users/{uid}.lastReportAt (see /users above),
-        // which can only move forward once per 60 seconds → max 1 report per minute.
+        && validCoords(request.resource.data.coords)
+        && request.resource.data.get('hideName', false) is bool
+        && request.resource.data.get('quick', false) is bool
+        && (!('reporterName' in request.resource.data)
+            || (request.resource.data.reporterName is string && request.resource.data.reporterName.size() <= 60))
+        // Members report as "member"; guests only as an anonymous quick report.
+        && ((isMember() && request.resource.data.reporterKind == 'member')
+            || (!isMember()
+                && request.resource.data.reporterKind == 'guest'
+                && request.resource.data.get('quick', false) == true
+                && request.resource.data.get('hideName', false) == true
+                && !('reporterName' in request.resource.data)))
+        // Must be written together with users/{uid}.lastReportAt (see /users above):
+        // members 1 per minute, guests 1 per day.
         && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.lastReportAt == request.time;
 
       // A community vote: only confirmCount or flagCount moves, by exactly one, and only
@@ -139,7 +168,7 @@ service cloud.firestore {
         let after = request.resource.data.get(field, 0);
         let had = exists(/databases/$(database)/documents/incidents/$(id)/$(kind)/$(request.auth.uid));
         let has = existsAfter(/databases/$(database)/documents/incidents/$(id)/$(kind)/$(request.auth.uid));
-        return signedIn()
+        return isMember()
           && changed().hasOnly([field])
           && ((after == before + 1 && !had && has)
               || (after == before - 1 && had && !has));
@@ -147,13 +176,22 @@ service cloud.firestore {
 
       allow update: if voteChange('confirmations', 'confirmCount')
         || voteChange('flags', 'flagCount')
+        || voteChange('overs', 'overCount')
+        // A guest who later signs in: their own guest report becomes a member's.
+        || (isOwner(resource.data) && isMember()
+            && changed().hasOnly(['reporterKind'])
+            && resource.data.get('reporterKind', '') == 'guest'
+            && request.resource.data.reporterKind == 'member')
         || (validContent(request.resource.data)
         && honestTimestamps()
         && (
-          // Owner: content only — can't change status, visibility, owner or creation time.
+          // Owner: content only (can't change status, visibility, owner or creation time),
+          // can't remove the map point, and can say their incident is over (endedAt).
           (isOwner(resource.data)
             && changed().hasOnly(['typeValue','type','severity','description','location','locationName','coords',
-                                  'editedAt','updatedAt']))
+                                  'editedAt','updatedAt','endedAt'])
+            && (resource.data.get('coords', null) == null || validCoords(request.resource.data.coords))
+            && (!changed().hasAny(['endedAt']) || request.resource.data.endedAt == request.time))
           ||
           // Admin: content and moderation fields.
           (isAdmin()
@@ -165,7 +203,29 @@ service cloud.firestore {
 
       allow delete: if isAdmin() || isOwner(resource.data);
 
-      // Community votes. {kind} is 'confirmations' or 'flags'; the document ID is the voter's uid.
+      // Updates timeline: { text, kind, uid, createdAt }.
+      match /updates/{updateId} {
+        function parent() {
+          return get(/databases/$(database)/documents/incidents/$(id)).data;
+        }
+        allow read: if parent().get('hidden', false) == false
+                    || isAdmin()
+                    || (signedIn() && parent().get('userId', '') == request.auth.uid);
+        allow create: if signedIn()
+          && request.resource.data.keys().hasOnly(['text','kind','uid','createdAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 280
+          && ((request.resource.data.kind == 'reporter' && isMember()
+               && parent().get('userId', '') == request.auth.uid)
+              || (request.resource.data.kind in ['moderator', 'status'] && isAdmin()));
+        allow delete: if isAdmin();
+        allow update: if false;
+      }
+
+      // Community votes. {kind} is 'confirmations', 'flags' or 'overs'; the document ID is the voter's uid.
       match /{kind}/{uid} {
         function report() {
           return get(/databases/$(database)/documents/incidents/$(id)).data;
@@ -178,14 +238,16 @@ service cloud.firestore {
           return (kind == 'confirmations'
                   && countAfter('confirmCount') == report().get('confirmCount', 0) + step)
               || (kind == 'flags'
-                  && countAfter('flagCount') == report().get('flagCount', 0) + step);
+                  && countAfter('flagCount') == report().get('flagCount', 0) + step)
+              || (kind == 'overs'
+                  && countAfter('overCount') == report().get('overCount', 0) + step);
         }
 
         // You can see only your own vote (to show "You confirmed this").
-        allow get: if signedIn() && request.auth.uid == uid && kind in ['confirmations', 'flags'];
+        allow get: if signedIn() && request.auth.uid == uid && kind in ['confirmations', 'flags', 'overs'];
 
-        allow create: if signedIn() && request.auth.uid == uid
-          && kind in ['confirmations', 'flags']
+        allow create: if isMember() && request.auth.uid == uid
+          && kind in ['confirmations', 'flags', 'overs']
           && request.resource.data.keys().hasOnly(['createdAt'])
           && request.resource.data.createdAt == request.time
           && report().get('hidden', false) == false
@@ -193,7 +255,7 @@ service cloud.firestore {
           && counterMoves(1);
 
         allow delete: if signedIn() && request.auth.uid == uid
-          && kind in ['confirmations', 'flags']
+          && kind in ['confirmations', 'flags', 'overs']
           && counterMoves(-1);
 
         allow list, update: if false;

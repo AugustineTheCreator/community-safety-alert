@@ -6,7 +6,7 @@
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?logo=tailwind-css&logoColor=white)
 ![Firebase](https://img.shields.io/badge/Firebase-FFCA28?logo=firebase&logoColor=black)
 
-A community incident-reporting web app for Nigeria. People see what's happening around them in real time, report incidents in under a minute (no sign-up needed), and confirm what others report. It can be installed on a phone's Home Screen like an app.
+A community incident-reporting web app for Nigeria. People see what's happening around them in real time, report incidents in under a minute, and confirm what others report. Anyone can browse and send an emergency quick report; reporting and confirming need a free account. It can be installed on a phone's Home Screen like an app.
 
 **Live app:** https://augustinethecreator.github.io/community-safety-alert/
 
@@ -14,25 +14,34 @@ A community incident-reporting web app for Nigeria. People see what's happening 
 
 ## Features
 
-**For everyone**
-- **Home screen** – first-time visitors get a short welcome and choose their area (current location, a state, or a Lagos neighbourhood). Returning visitors see an "urgent near you in the last 24 hours" banner, the latest reports in their area, and quick Report / Call 112 buttons. The area is saved only on the device.
-- **Report an incident** (`/new`) – 10 categories with "what belongs here" help, 4 severity levels (Low → Critical), description, and a required location (typed or from GPS, with optional address lookup). Emergency numbers (112, Lagos 767) are always one tap away.
-- **Dashboard** (`/dashboard`) – live list and map of reports, filters (category, time period, search), sorting (newest, most urgent, nearest), "Show reports near me" with a distance radius, and grouped map pins.
-- **Report pages** (`/report/:id`) – shareable page per report with map, Share on WhatsApp, Copy link and Open in Google Maps.
-- **Community confirmation** – "I can confirm this" (with a public count) and "This seems false" (seen only by admins). One vote per person, never on your own report.
-- **Accounts** – everyone gets a silent guest account. Signing in with Google or email keeps your reports across devices. "My Account" lets people edit or delete their own reports.
-- **Installable app** – Home Screen install (Android "Install app" button, iPhone "Add to Home Screen" guide), app shortcut to "Report an incident", offline support (the app opens offline and shows the reports saved on the device), and a "new version available" prompt.
+The app is built for phones first: a frosted tab bar (Home · Nearby · Alerts · Safety) with a red **+** report button.
+
+**For everyone (no account needed)**
+- **First visit** – three short setup screens: what the app is, choose your area, create an account (or continue as a guest).
+- **Home** – emergency card (Call 112, Quick report, Lagos 767), a weather heads-up for your area ([Open-Meteo](https://open-meteo.com/)), an urgent-reports banner, the latest reports near you, and an "all quiet" state that points to every report on the platform. Short safety tips drop in from the top now and then.
+- **Nearby** (`/nearby`) – map of reports around you with place search and distance, time and type filters.
+- **All reports** (`/reports`) – everything on the platform with search, area, type, time and sort filters, as a list or a map.
+- **Report details** (`/report/:id`) – map and directions, "Is it still happening? Yes / It's over", an updates timeline (reporter and moderators only, no open comments), share on WhatsApp. Reports people say are over fade on the map.
+- **Safety** (`/safety`) – emergency numbers, safety tips, how reporting works, and why to have an account.
+- **Quick report** (`/quick`) – for emergencies: tap the category, your GPS point is attached, send. Guests can send one a day, shown as "Unverified guest".
+- **Installable app** – install guide for Android and iPhone, works offline with the last reports seen, "new version available" prompt.
+
+**For members (Google or email account)**
+- **Report an incident** (`/new`) in 3 steps: what happened (10 categories, each with a default severity) → where (GPS, search as you type, or a pin on the map; a map point is required) → describe and send, with **Hide my name**.
+- Confirm reports, say they're over, or flag them as false. Add updates to your own reports, mark them over, edit or delete them.
+- **Alerts** (`/alerts`) – watch up to 4 areas; an in-app feed of High and Critical reports there, weather warnings, and news about your own reports. (Phone notifications come later.)
+- **Account** (`/account`) – your stats, your reports, your area, install, tip banners on/off.
 
 **For admins** (`/admin`)
-- Stats (reports in period, urgent & open, awaiting review, flagged as false, hidden), category and status breakdowns.
-- Change status (Unverified / Verified / Resolved / False report), hide/unhide, edit, delete.
-- Filters by status, category, severity, visibility and community feedback.
+- **Review queue** for the phone: To review, Flagged, Guests, All, with one-tap Verify / Hide / Mark false.
+- Full report list with stats and filters; change status, hide, edit, delete.
 - **Activity log** – every admin action is recorded automatically; entries can't be edited or deleted.
-- **Address lookup switch** – OpenStreetMap (free, default), Google (needs billing), or Off.
+- **Address lookup switch** – OpenStreetMap (free, default), Google (needs billing), or Off. It controls both the place search and the address lookup.
 
 **Protection**
 - Firestore security rules: owners can only change their own reports' content; only admins moderate; votes and counters can't be faked.
-- Spam limit: one report per user per minute (enforced by the rules).
+- Members can post one report per minute; guests one quick report per day (enforced by the rules).
+- Every new report must have a map point.
 - App Check with reCAPTCHA Enterprise (Google Cloud Fraud Defense) to block scripts and bots.
 
 ---
@@ -54,20 +63,17 @@ A community incident-reporting web app for Nigeria. People see what's happening 
 
 ```
 src/
-  App.jsx                 routes + top navigation
+  App.jsx                 routes, tab bar
   firebase.js             Firebase, App Check and the offline cache
   auth/                   guest / Google / email sign-in
-  components/
-    HomePage.jsx          welcome screen + "near you" home
-    IncidentForm.jsx      report form (/new)
-    ReportsDashboard.jsx  list + map (/dashboard)
-    ReportPage.jsx        single report + sharing (/report/:id)
-    CommunityVotes.jsx    confirm / "seems false"
-    AccountPage.jsx       sign-in and "my reports"
-    AdminDashboard.jsx    admin tools; AdminActivity.jsx = activity log
-    AppStatus.jsx         offline bar + update prompt; InstallPrompt.jsx
-  constants/              categories, severities, statuses; Nigerian states & Lagos areas
-  lib/                    data helpers (reports, votes, admin log, area, geocoding, …)
+  state/                  chosen area, sign-in panel, alerts feed
+  pages/                  Home, Nearby, All reports, Alerts, Safety, Account, Sign in, report details
+  pages/report/           3-step report, quick report, "report sent"
+  components/shell/       tab bar, top pills, sheets, tip banner
+  components/report/      category tiles, severity chips, location picker
+  components/             report rows, map, install, admin (AdminDashboard, AdminQueue, AdminActivity)
+  constants/              categories, severities, statuses, safety content, Nigerian states & Lagos areas
+  lib/                    data helpers (reports, votes, updates, place search, weather, alerts, …)
 firestore.rules           reference copy of the live security rules
 public/icons/             app icons
 ```
@@ -121,7 +127,7 @@ The build reads these **GitHub secrets** (Settings → Secrets and variables →
 
 Admins can't be created from the app. In **Firestore Database → Data**:
 
-1. Ask the person to sign in, open **My Account** and copy their **User ID**.
+1. Ask the person to sign in, open **Your account** (the name pill on Home) and copy the **User ID** at the bottom.
 2. Create a collection `admins` (if it doesn't exist) and add a document whose **Document ID is that User ID**. The document can be empty (or hold a note such as `name`).
 3. They see the **Admin** link after reloading the app.
 
@@ -133,10 +139,12 @@ To remove an admin, delete their document from `admins`.
 
 | Path | What it holds |
 |---|---|
-| `incidents/{id}` | a report: `typeValue`, `severity`, `description`, `location`, `locationName`, `coords`, `userId`, `status`, `hidden`, `createdAt`, `confirmCount`, `flagCount`, `editedAt`, `updatedAt` |
+| `incidents/{id}` | a report: `typeValue`, `severity`, `description`, `location`, `locationName`, `coords` (required), `userId`, `reporterKind` (`member`/`guest`), `reporterName`, `hideName`, `quick`, `status`, `hidden`, `createdAt`, `confirmCount`, `flagCount`, `overCount`, `endedAt`, `editedAt`, `updatedAt` |
 | `incidents/{id}/confirmations/{uid}` | one user's "I can confirm this" |
 | `incidents/{id}/flags/{uid}` | one user's "This seems false" |
-| `users/{uid}` | `lastReportAt`, for the one-report-per-minute limit |
+| `incidents/{id}/overs/{uid}` | one user's "It's over" |
+| `incidents/{id}/updates/{id}` | updates timeline: `text`, `kind` (`reporter`/`moderator`/`status`), `uid`, `createdAt` |
+| `users/{uid}` | `lastReportAt`, for the report limits |
 | `admins/{uid}` | marks a user as an admin (console only) |
 | `adminLog/{id}` | admin activity log (append-only) |
 | `settings/geocoding` | address lookup provider: `osm`, `google` or `off` |
@@ -147,7 +155,7 @@ To remove an admin, delete their document from `admins`.
 
 - Push alerts for a chosen area, with high / low priority (needs a small server: Firebase Cloud Functions on the Blaze plan, or a free outside worker)
 - Photo uploads (Cloud Storage requires the Blaze plan)
-- Full UI/UX redesign
+- Emergency stories from news sites, shown as "From the news" after admin approval
 
 ---
 

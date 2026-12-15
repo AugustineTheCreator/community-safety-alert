@@ -171,6 +171,9 @@ export default function AccountPage() {
         <LogOut size={18} aria-hidden="true" />
         Sign out
       </button>
+      <p className="text-center text-[11px] text-slate-400 break-all">
+        User ID (an admin may ask for it): <span className="select-all font-mono">{user.uid}</span>
+      </p>
       {install && <InstallSheet onClose={() => setInstall(false)} />}
     </div>
   );
