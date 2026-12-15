@@ -1,0 +1,173 @@
+// Alerts (stage 1, free): areas you watch + an in-app feed. Phone notifications come later.
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { BellRing, CloudRainWind, Plus, ShieldCheck, X } from "lucide-react";
+import { useAlerts } from "../lib/alertsContext";
+import { getCategory } from "../constants/categories";
+import { MAX_WATCHED } from "../lib/watch";
+import { timeAgo } from "../lib/format";
+import { CategoryIcon } from "../components/ui";
+import AreaPicker from "../components/AreaPicker";
+import Sheet from "../components/shell/Sheet";
+
+const NAMES = ["Home", "Work", "School", "Family", "Other"];
+
+function AddAreaSheet({ onAdd, onClose, taken }) {
+  const [name, setName] = useState(NAMES.find((n) => !taken.includes(n)) || "Other");
+  return (
+    <Sheet labelledBy="add-area-title" onClose={onClose}>
+      <h2 id="add-area-title" className="text-xl font-bold pr-8">Watch an area</h2>
+      <p className="mt-1 mb-3 text-sm text-slate-600">Get alerts for High and Critical reports there.</p>
+      <p className="text-sm font-semibold mb-1.5">Name it</p>
+      <div className="flex flex-wrap gap-2 mb-4">
+        {NAMES.map((n) => (
+          <button
+            key={n}
+            type="button"
+            onClick={() => setName(n)}
+            aria-pressed={name === n}
+            className={`h-9 px-3.5 rounded-full border text-[13px] font-semibold ${name === n ? "bg-blue-600 border-blue-600 text-white" : "bg-white border-slate-200"}`}
+          >
+            {n}
+          </button>
+        ))}
+      </div>
+      <AreaPicker submitLabel="Watch this area" onChoose={(a) => onAdd({ ...a, id: `${Date.now()}`, name })} />
+    </Sheet>
+  );
+}
+
+function ItemIcon({ item }) {
+  if (item.kind === "weather")
+    return (
+      <span className="h-10 w-10 shrink-0 rounded-xl bg-violet-100 text-violet-700 flex items-center justify-center">
+        <CloudRainWind size={20} aria-hidden="true" />
+      </span>
+    );
+  if (item.kind === "mine")
+    return (
+      <span className="h-10 w-10 shrink-0 rounded-xl bg-green-100 text-green-700 flex items-center justify-center">
+        <ShieldCheck size={20} aria-hidden="true" />
+      </span>
+    );
+  return (
+    <span className="h-10 w-10 shrink-0 rounded-xl text-white flex items-center justify-center" style={{ background: getCategory(item.typeValue).colorHex }}>
+      <CategoryIcon typeValue={item.typeValue} size={20} />
+    </span>
+  );
+}
+
+function Item({ item, unread }) {
+  return (
+    <li>
+      <Link to={item.to} className="flex items-start gap-3 px-3.5 py-3 hover:bg-slate-50">
+        <ItemIcon item={item} />
+        <div className="flex-1 min-w-0">
+          <p className={`text-sm ${unread ? "font-bold" : "font-semibold"}`}>{item.title}</p>
+          <p className="text-xs text-slate-500 truncate">
+            {item.detail} · {item.kind === "weather" ? "Today" : timeAgo({ toMillis: () => item.at, toDate: () => new Date(item.at) })}
+          </p>
+        </div>
+        {unread && <span aria-label="Unread" className="mt-1.5 h-2.5 w-2.5 rounded-full bg-blue-600 shrink-0" />}
+      </Link>
+    </li>
+  );
+}
+
+export default function AlertsPage() {
+  const { items, isNew, markSeen, watched, setWatched } = useAlerts();
+  const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState(false);
+  // Remember what was new when the page opened, then clear the badge.
+  const [newIds] = useState(() => new Set(items.filter(isNew).map((i) => i.id)));
+  useEffect(() => {
+    markSeen();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items.length]);
+
+  const fresh = items.filter((i) => newIds.has(i.id));
+  const earlier = items.filter((i) => !newIds.has(i.id));
+
+  return (
+    <div className="max-w-lg mx-auto px-4 pt-[calc(20px+env(safe-area-inset-top))] pb-nav space-y-3.5">
+      <h1 className="text-2xl font-bold">Alerts</h1>
+
+      <section className="bg-white border border-slate-200 rounded-[20px] p-3.5 space-y-2.5">
+        <div className="flex items-center justify-between">
+          <p className="text-sm font-bold">Watching</p>
+          {watched.length > 0 && (
+            <button type="button" onClick={() => setEditing((e) => !e)} className="text-[13px] font-semibold text-blue-700">
+              {editing ? "Done" : "Edit"}
+            </button>
+          )}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {watched.map((w) => (
+            <span key={w.id} className="h-9 pl-3.5 pr-2 rounded-full bg-blue-50 border border-blue-100 text-[13px] font-semibold text-blue-900 inline-flex items-center gap-1.5">
+              {w.name} · {w.label.replace(", Lagos", "")} · {w.radiusKm} km
+              {editing && (
+                <button type="button" aria-label={`Stop watching ${w.name}`} onClick={() => setWatched(watched.filter((x) => x.id !== w.id))} className="h-6 w-6 rounded-full flex items-center justify-center hover:bg-blue-100">
+                  <X size={14} aria-hidden="true" />
+                </button>
+              )}
+              {!editing && <span className="w-1.5" />}
+            </span>
+          ))}
+          {watched.length < MAX_WATCHED && (
+            <button type="button" onClick={() => setAdding(true)} className="h-9 px-3.5 rounded-full border border-dashed border-slate-300 text-[13px] font-semibold text-slate-600 inline-flex items-center gap-1">
+              <Plus size={14} aria-hidden="true" />
+              Add area
+            </button>
+          )}
+        </div>
+        <p className="text-xs text-slate-500">High and Critical reports · weather warnings · updates on your reports</p>
+      </section>
+
+      <div className="rounded-2xl bg-slate-100 px-3.5 py-3 flex gap-2.5 text-[13px] text-slate-700">
+        <BellRing size={18} className="shrink-0 text-slate-500" aria-hidden="true" />
+        <p>
+          <b>Phone notifications</b> are coming soon. Your settings here will carry over.
+        </p>
+      </div>
+
+      {items.length === 0 && (
+        <div className="bg-white border border-slate-200 rounded-[20px] p-6 text-center">
+          <ShieldCheck size={32} className="mx-auto mb-2 text-green-500" aria-hidden="true" />
+          <p className="font-semibold">Nothing new</p>
+          <p className="text-sm text-slate-600">{watched.length ? "No urgent reports in the areas you watch." : "Add an area to get alerts for it."}</p>
+        </div>
+      )}
+      {fresh.length > 0 && (
+        <>
+          <p className="text-sm font-bold">New since your last visit</p>
+          <ul className="bg-white border border-slate-200 rounded-[20px] overflow-hidden divide-y divide-slate-100">
+            {fresh.map((i) => (
+              <Item key={i.id} item={i} unread />
+            ))}
+          </ul>
+        </>
+      )}
+      {earlier.length > 0 && (
+        <>
+          <p className="text-sm font-bold text-slate-600">Earlier</p>
+          <ul className="bg-white border border-slate-200 rounded-[20px] overflow-hidden divide-y divide-slate-100">
+            {earlier.map((i) => (
+              <Item key={i.id} item={i} />
+            ))}
+          </ul>
+        </>
+      )}
+
+      {adding && (
+        <AddAreaSheet
+          taken={watched.map((w) => w.name)}
+          onClose={() => setAdding(false)}
+          onAdd={(a) => {
+            setWatched([...watched, a]);
+            setAdding(false);
+          }}
+        />
+      )}
+    </div>
+  );
+}

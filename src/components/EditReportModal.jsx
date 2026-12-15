@@ -146,7 +146,7 @@ export default function EditReportModal({ report, asAdmin = false, onClose, onSa
             className={inputClass}
             disabled={saving}
           />
-          {report.coords && (
+          {report.coords && asAdmin && (
             <label className="mt-2 flex items-center gap-2 text-sm text-gray-700">
               <input type="checkbox" checked={keepGps} onChange={(e) => setKeepGps(e.target.checked)} disabled={saving} />
               Keep the GPS point (shows this report on the map)
