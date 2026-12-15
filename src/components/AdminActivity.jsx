@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { BadgeCheck, Eye, EyeOff, History, Pencil, Settings, Trash2 } from "lucide-react";
+import { ArrowRightLeft, Award, BadgeCheck, Eye, EyeOff, History, Pencil, Settings, ShieldCheck, Trash2, UserRoundCheck, UserRoundX } from "lucide-react";
+import { downloadCsv, tsDate } from "../lib/csv";
 import { watchAdminLog } from "../lib/adminLog";
 import { formatTime } from "../lib/format";
 import { Message } from "./ui";
@@ -12,6 +13,11 @@ const ACTIONS = {
   edit: { verb: "edited a report", icon: Pencil, tone: "bg-gray-100 text-gray-700" },
   delete: { verb: "deleted a report", icon: Trash2, tone: "bg-red-50 text-red-700" },
   geocoding: { verb: "changed a setting", icon: Settings, tone: "bg-purple-50 text-purple-700" },
+  badge: { verb: "changed a badge", icon: Award, tone: "bg-violet-50 text-violet-700" },
+  moderator: { verb: "changed a moderator", icon: ShieldCheck, tone: "bg-indigo-50 text-indigo-700" },
+  suspend: { verb: "suspended someone", icon: UserRoundX, tone: "bg-rose-50 text-rose-700" },
+  unsuspend: { verb: "lifted a suspension", icon: UserRoundCheck, tone: "bg-green-50 text-green-700" },
+  move: { verb: "moved guest reports to a member", icon: ArrowRightLeft, tone: "bg-sky-50 text-sky-700" },
 };
 
 const FILTERS = [
@@ -21,6 +27,7 @@ const FILTERS = [
   { value: "edit", label: "Edits" },
   { value: "delete", label: "Deletions" },
   { value: "geocoding", label: "Settings" },
+  { value: "people", label: "Badges, moderators, suspensions" },
 ];
 
 const atMs = (e) => (e.at?.toMillis ? e.at.toMillis() : Date.now());
@@ -50,6 +57,7 @@ export default function AdminActivity() {
     if (!entries) return [];
     if (filter === "all") return entries;
     if (filter === "visibility") return entries.filter((e) => e.action === "hide" || e.action === "unhide");
+    if (filter === "people") return entries.filter((e) => ["badge", "moderator", "suspend", "unsuspend", "move"].includes(e.action));
     return entries.filter((e) => e.action === filter);
   }, [entries, filter]);
 
@@ -57,8 +65,28 @@ export default function AdminActivity() {
     <section className="space-y-4">
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <p className="text-sm text-gray-600">
-          Every admin action is recorded here automatically. Entries can't be edited or deleted.
+          Every admin and moderator action is recorded here automatically. Entries can't be edited or deleted.
         </p>
+        <div className="flex gap-2">
+        <button
+          type="button"
+          disabled={!shown.length}
+          onClick={() =>
+            downloadCsv("activity", shown, [
+              { label: "When", value: (e) => tsDate(e.at) },
+              { label: "By", value: (e) => e.adminName },
+              { label: "By (user ID)", value: (e) => e.adminUid },
+              { label: "Action", value: (e) => e.action },
+              { label: "About", value: (e) => e.summary },
+              { label: "Details", value: (e) => e.details },
+              { label: "Report ID", value: (e) => e.reportId || "" },
+              { label: "Person (user ID)", value: (e) => e.targetUid || "" },
+            ])
+          }
+          className="px-3 py-2.5 border border-gray-300 rounded-lg text-sm font-medium bg-white hover:bg-gray-50 disabled:opacity-50"
+        >
+          Export CSV
+        </button>
         <select
           aria-label="Filter activity"
           value={filter}
@@ -71,6 +99,7 @@ export default function AdminActivity() {
             </option>
           ))}
         </select>
+        </div>
       </div>
 
       {error && <Message kind="error">Couldn't load the activity log. The latest security rules may not be published yet.</Message>}
