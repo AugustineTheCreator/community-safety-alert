@@ -8,6 +8,7 @@ import { db } from "../firebase";
 export const VOTES = {
   confirm: { kind: "confirmations", field: "confirmCount" },
   flag: { kind: "flags", field: "flagCount" },
+  over: { kind: "overs", field: "overCount" }, // "It's over" — the incident has ended
 };
 
 export async function setVote(type, reportId, uid, on) {
@@ -33,3 +34,19 @@ export function watchMyVote(type, reportId, uid, cb) {
 
 export const confirmCount = (r) => Math.max(0, Number(r?.confirmCount) || 0);
 export const flagCount = (r) => Math.max(0, Number(r?.flagCount) || 0);
+export const overCount = (r) => Math.max(0, Number(r?.overCount) || 0);
+
+const ageHours = (r) => (r?.createdAt?.toMillis ? (Date.now() - r.createdAt.toMillis()) / 3600000 : 0);
+
+// "Probably over": resolved by moderators, ended by the reporter, or people say it's over.
+// Such reports fade on the map and drop below active ones in lists.
+export function isOver(r) {
+  if (!r) return false;
+  if (r.status === "resolved" || r.status === "false") return true;
+  if (r.endedAt) return true;
+  const n = overCount(r);
+  return n >= 2 || (n >= 1 && ageHours(r) >= 2);
+}
+
+// Old and quiet: older than 24 hours with nobody confirming it in the meantime.
+export const isStale = (r) => ageHours(r) >= 24;

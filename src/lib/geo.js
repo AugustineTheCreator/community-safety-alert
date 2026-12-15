@@ -26,7 +26,7 @@ export const RADII = [
 ];
 
 // navigator.geolocation as a promise, with friendly error messages.
-export function getMyPosition() {
+export function getMyPosition({ precise = false } = {}) {
   return new Promise((resolve, reject) => {
     if (!navigator.geolocation) {
       reject(new Error("Your browser doesn't support location."));
@@ -38,11 +38,13 @@ export function getMyPosition() {
         reject(
           new Error(
             err.code === err.PERMISSION_DENIED
-              ? "Location permission was denied. Allow location access in your browser to see reports near you."
+              ? "Location permission was denied. Allow location access in your browser settings."
               : "We couldn't get your location. Please try again."
           )
         ),
-      { enableHighAccuracy: false, timeout: 15000, maximumAge: 5 * 60 * 1000 }
+      precise
+        ? { enableHighAccuracy: true, timeout: 15000, maximumAge: 60 * 1000 }
+        : { enableHighAccuracy: false, timeout: 15000, maximumAge: 5 * 60 * 1000 }
     );
   });
 }

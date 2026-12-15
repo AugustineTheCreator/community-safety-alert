@@ -29,7 +29,7 @@ export default function AppStatus() {
   return (
     <>
       {!online && (
-        <div role="status" className="bg-gray-800 text-white text-sm px-4 py-2 flex items-center justify-center gap-2">
+        <div role="status" className="bg-slate-800 text-white text-sm px-4 py-2 pt-[calc(8px+env(safe-area-inset-top))] flex items-center justify-center gap-2">
           <WifiOff size={16} aria-hidden="true" />
           You're offline. Showing the reports saved on this device.
         </div>
@@ -37,7 +37,7 @@ export default function AppStatus() {
       {needRefresh && (
         <div
           role="status"
-          className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[1000] w-[calc(100%-2rem)] max-w-md rounded-2xl bg-gray-900 text-white shadow-xl px-4 py-3 flex items-center justify-between gap-3"
+          className="fixed top-3 left-1/2 -translate-x-1/2 z-[1100] w-[calc(100%-2rem)] max-w-md rounded-2xl bg-gray-900 text-white shadow-xl px-4 py-3 flex items-center justify-between gap-3"
         >
           <span className="text-sm">A new version of the app is available.</span>
           <span className="flex items-center gap-2 shrink-0">

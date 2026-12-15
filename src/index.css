@@ -14,3 +14,35 @@
 @media (prefers-reduced-motion: reduce) {
   .marker-critical > div { animation: none; }
 }
+
+/* ---- Redesign foundation ---- */
+html, body { background: #F4F6FA; color: #0F172A; }
+body { -webkit-tap-highlight-color: transparent; }
+
+/* Frosted glass: only on the tab bar, top banners and sticky action bars. */
+.glass {
+  background: rgba(255, 255, 255, 0.8);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass { background: rgba(255, 255, 255, 0.97); }
+}
+
+/* Room for the floating tab bar and the phone's home indicator. */
+.pb-nav { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
+.bottom-safe { bottom: calc(18px + env(safe-area-inset-bottom)); }
+
+@keyframes csa-drop { from { transform: translateY(-120%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes csa-rise { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes csa-fade { from { opacity: 0; } to { opacity: 1; } }
+.anim-drop { animation: csa-drop 0.35s cubic-bezier(.2,.8,.2,1); }
+.anim-rise { animation: csa-rise 0.3s cubic-bezier(.2,.8,.2,1); }
+.anim-fade { animation: csa-fade 0.2s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .anim-drop, .anim-rise, .anim-fade { animation: none; }
+}
+
+/* We draw our own clear (✕) button in search boxes. */
+input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }

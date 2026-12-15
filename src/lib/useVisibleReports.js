@@ -10,7 +10,7 @@ export function useVisibleReports(days) {
   const [status, setStatus] = useState("loading"); // loading | ready | error
 
   useEffect(() => {
-    const cutoffMs = Date.now() - days * 24 * 60 * 60 * 1000;
+    const cutoffMs = days ? Date.now() - days * 24 * 60 * 60 * 1000 : 0; // days null = all time
     const base = collection(db, "incidents");
     const toList = (snap) =>
       sortNewestFirst(
@@ -36,10 +36,12 @@ export function useVisibleReports(days) {
         }
       );
     };
-    listen(
-      query(base, where("hidden", "==", false), where("createdAt", ">=", Timestamp.fromMillis(cutoffMs))),
-      false
-    );
+    if (!days) listen(query(base, where("hidden", "==", false)), true);
+    else
+      listen(
+        query(base, where("hidden", "==", false), where("createdAt", ">=", Timestamp.fromMillis(cutoffMs))),
+        false
+      );
     return () => unsub();
   }, [days]);
 
