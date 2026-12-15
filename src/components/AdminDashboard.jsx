@@ -13,6 +13,8 @@ import { confirmCount, flagCount } from "../lib/community";
 import { CategoryBadge, ConfirmDeleteButton, IconText, Message, SeverityBadge, StatusBadge } from "./ui";
 import EditReportModal from "./EditReportModal";
 import AdminActivity from "./AdminActivity";
+import AdminQueue from "./AdminQueue";
+import PageHeader from "./shell/PageHeader";
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -194,7 +196,7 @@ const PROVIDER_OPTIONS = [
     value: "osm",
     label: "OpenStreetMap",
     tag: "Free",
-    hint: "No key or billing. Max 1 lookup per second for the whole app; addresses can be less precise.",
+    hint: "No key or billing. Addresses from Nominatim, search from Photon. Can be less precise.",
   },
   {
     value: "google",
@@ -206,11 +208,11 @@ const PROVIDER_OPTIONS = [
     value: "off",
     label: "Off",
     tag: "No lookup",
-    hint: "GPS point is still saved; people type the address themselves.",
+    hint: "No search or address lookup. People use GPS or the map pin and name the place.",
   },
 ];
 
-// The address-lookup switch: changes what "Use My Location" uses, instantly, for everyone.
+// The address-lookup switch: controls the address lookup and the place search, instantly, for everyone.
 function AddressLookupSettings({ onNotice }) {
   const { user } = useAuth();
   const [provider, setProvider] = useState(null);
@@ -235,7 +237,7 @@ function AddressLookupSettings({ onNotice }) {
   return (
     <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
-        <h3 className="text-sm font-semibold text-gray-700">Address lookup for “Use My Location”</h3>
+        <h3 className="text-sm font-semibold text-gray-700">Address lookup and place search</h3>
         <a
           href="https://operations.osmfoundation.org/policies/nominatim/"
           target="_blank"
@@ -287,7 +289,7 @@ export default function AdminDashboard() {
   const [notice, setNotice] = useState(null);
   const [upgrading, setUpgrading] = useState(false);
   const [period, setPeriod] = useState(DEFAULT_PERIOD);
-  const [view, setView] = useState("reports"); // "reports" | "activity"
+  const [view, setView] = useState("review"); // "review" | "reports" | "activity"
 
   useEffect(() => {
     if (!isAdmin) return;
@@ -346,8 +348,8 @@ export default function AdminDashboard() {
             ? "Your account doesn't have admin access."
             : "Sign in with an admin account to use this page."}
         </p>
-        <Link to="/account" className="inline-block px-4 py-2 rounded-lg bg-blue-600 text-white font-medium hover:bg-blue-700">
-          Go to My Account
+        <Link to="/signin?next=%2Fadmin" className="inline-block px-4 py-2 rounded-lg bg-blue-600 text-white font-medium hover:bg-blue-700">
+          Sign in
         </Link>
       </div>
     );
@@ -357,16 +359,12 @@ export default function AdminDashboard() {
     "w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500";
 
   return (
-    <div className="max-w-6xl mx-auto px-2 sm:px-0 space-y-6 pb-12">
+    <div className="max-w-6xl mx-auto px-4 pt-[calc(20px+env(safe-area-inset-top))] space-y-5 pb-12">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
-        <div>
-          <h2 className="text-2xl sm:text-3xl font-bold text-gray-800 inline-flex items-center gap-2">
-            <ShieldCheck size={28} strokeWidth={2} className="text-blue-600" aria-hidden="true" />
-            Admin Dashboard
-          </h2>
-          <p className="text-sm text-gray-600 mt-1">Review, verify, hide, edit or delete community reports.</p>
+        <div className="flex-1">
+          <PageHeader title="Admin" subtitle="Review reports, keep the map honest" />
         </div>
-        {view === "reports" && (
+        {view !== "activity" && (
           <select
             aria-label="Time period"
             value={period}
@@ -382,9 +380,10 @@ export default function AdminDashboard() {
         )}
       </div>
 
-      <div className="flex gap-2 bg-gray-200 p-1 rounded-full self-start w-fit" role="tablist" aria-label="Admin sections">
+      <div className="flex gap-1 bg-slate-200 p-1 rounded-full self-start w-fit max-w-full overflow-x-auto" role="tablist" aria-label="Admin sections">
         {[
-          { value: "reports", label: "Reports", icon: ListChecks },
+          { value: "review", label: "Review", icon: ShieldCheck },
+          { value: "reports", label: "All", icon: ListChecks },
           { value: "activity", label: "Activity", icon: History },
         ].map((t) => (
           <button
@@ -392,7 +391,7 @@ export default function AdminDashboard() {
             role="tab"
             aria-selected={view === t.value}
             onClick={() => setView(t.value)}
-            className={`px-4 sm:px-5 py-2 rounded-full text-sm font-medium transition inline-flex items-center gap-2 ${
+            className={`px-3.5 sm:px-5 py-2 rounded-full text-sm font-medium transition inline-flex items-center gap-1.5 whitespace-nowrap ${
               view === t.value ? "bg-blue-600 text-white shadow-md" : "text-gray-700 hover:bg-gray-300"
             }`}
           >
@@ -405,6 +404,13 @@ export default function AdminDashboard() {
       {notice && <Message kind={notice.kind} onClose={() => setNotice(null)}>{notice.text}</Message>}
 
       {view === "activity" && <AdminActivity />}
+
+      {view === "review" && status === "loading" && <p className="text-slate-500">Loading reports…</p>}
+      {view === "review" && status === "ready" && (
+        <div className="max-w-lg">
+          <AdminQueue reports={reports} onEdit={(r) => setEditing(r)} />
+        </div>
+      )}
 
       {view === "reports" && status === "error" && <Message kind="error">Couldn't load reports. Check the Firestore rules and your admin entry.</Message>}
       {view === "reports" && status === "loading" && <p className="text-gray-500">Loading reports…</p>}

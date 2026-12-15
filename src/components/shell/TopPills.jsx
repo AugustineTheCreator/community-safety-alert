@@ -1,0 +1,69 @@
+import { ChevronDown, MapPin } from "lucide-react";
+import { Link } from "react-router-dom";
+import { useAuth } from "../../auth/authContext";
+import { firstName, useAppState } from "../../state/appState";
+
+export function Avatar({ user, size = 32 }) {
+  const name = firstName(user);
+  const style = { width: size, height: size, fontSize: size * 0.44 };
+  if (user?.photoURL)
+    return <img src={user.photoURL} alt="" style={style} className="rounded-full object-cover" referrerPolicy="no-referrer" />;
+  return (
+    <span style={style} className="rounded-full bg-blue-700 text-white font-bold flex items-center justify-center">
+      {(name[0] || "?").toUpperCase()}
+    </span>
+  );
+}
+
+export function AreaPill() {
+  const { area, openAreaPicker } = useAppState();
+  return (
+    <button
+      type="button"
+      onClick={openAreaPicker}
+      className="min-w-0 flex items-center gap-1.5 h-10 px-3.5 rounded-full border border-slate-200 bg-white text-sm font-medium"
+      aria-label={area ? `Your area: ${area.label}. Change` : "Choose your area"}
+    >
+      <MapPin size={16} className="text-blue-600 shrink-0" aria-hidden="true" />
+      <span className="truncate">{area ? area.label : "Choose your area"}</span>
+      <ChevronDown size={14} className="text-slate-500 shrink-0" aria-hidden="true" />
+    </button>
+  );
+}
+
+// Signed in: photo or initial + first name. Guest: "Sign in / Sign up".
+export function AccountPill() {
+  const { user, isGuest } = useAuth();
+  const { openSignIn } = useAppState();
+  if (!user || isGuest) {
+    return (
+      <button
+        type="button"
+        onClick={() => openSignIn("account")}
+        className="shrink-0 h-10 px-4 rounded-full bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700"
+      >
+        Sign in / Sign up
+      </button>
+    );
+  }
+  const name = firstName(user);
+  return (
+    <Link
+      to="/account"
+      aria-label={`Your account, ${name}`}
+      className="shrink-0 flex items-center gap-2 h-10 pl-1 pr-3.5 rounded-full bg-white border border-slate-200 text-sm font-semibold max-w-[45%]"
+    >
+      <Avatar user={user} />
+      <span className="truncate">{name}</span>
+    </Link>
+  );
+}
+
+export default function TopPills() {
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <AreaPill />
+      <AccountPill />
+    </div>
+  );
+}

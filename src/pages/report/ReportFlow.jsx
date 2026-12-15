@@ -1,0 +1,217 @@
+// Full report: 1. what happened → 2. where → 3. describe and send. Members only.
+import { useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Loader2, ShieldAlert } from "lucide-react";
+import { useAuth } from "../../auth/authContext";
+import { useAppState } from "../../state/appState";
+import { getCategory, getSeverity } from "../../constants/categories";
+import { MAX_DESCRIPTION } from "../../lib/reports";
+import { MissingLocationError, RateLimitError, submitReport, waitText } from "../../lib/submitReport";
+import { clearDraft, getDraft, locationReady, setDraft } from "../../lib/reportDraft";
+import CategoryGrid, { CategoryHelp } from "../../components/report/CategoryGrid";
+import SeverityChips from "../../components/report/SeverityChips";
+import LocationPicker from "../../components/report/LocationPicker";
+import StepHeader from "../../components/report/StepHeader";
+import { SignInOptions } from "../../components/shell/SignInSheet";
+import { Message } from "../../components/ui";
+
+const STEPS = ["what", "where", "details"];
+
+function BottomAction({ children }) {
+  return (
+    <div className="fixed inset-x-0 bottom-0 z-[800] glass border-x-0 border-b-0 px-4 pt-3 pb-[calc(14px+env(safe-area-inset-bottom))]">
+      <div className="max-w-lg mx-auto">{children}</div>
+    </div>
+  );
+}
+
+const primary =
+  "w-full h-14 rounded-[18px] text-white text-base font-bold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed";
+
+function Toggle({ checked, onChange, label, hint }) {
+  return (
+    <label className="flex items-start gap-3 bg-white border border-slate-200 rounded-2xl px-3.5 py-3 cursor-pointer">
+      <span className="flex-1">
+        <span className="block text-sm font-semibold">{label}</span>
+        {hint && <span className="block text-xs text-slate-500 mt-0.5">{hint}</span>}
+      </span>
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="sr-only peer" />
+      <span
+        aria-hidden="true"
+        className="mt-0.5 h-7 w-12 shrink-0 rounded-full bg-slate-300 peer-checked:bg-blue-600 relative transition after:absolute after:top-0.5 after:left-0.5 after:h-6 after:w-6 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-blue-500"
+      />
+    </label>
+  );
+}
+
+export default function ReportFlow() {
+  const { user, isGuest, ready } = useAuth();
+  const { area } = useAppState();
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const [draft, setLocal] = useState(getDraft);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
+
+  const update = (next) => setLocal(setDraft(next));
+  let step = STEPS.includes(params.get("step")) ? params.get("step") : "what";
+  // Opened a later step directly (e.g. after a refresh): start where the draft allows.
+  if (step !== "what" && !draft.typeValue) step = "what";
+  if (step === "details" && !locationReady(draft.location)) step = draft.typeValue ? "where" : "what";
+
+  const go = (s) => setParams(s === "what" ? {} : { step: s });
+  // Opened directly (nothing to go back to in this app): go Home instead of leaving.
+  const back = () => (window.history.state?.idx > 0 ? navigate(-1) : navigate("/"));
+  const cancel = () => {
+    clearDraft();
+    navigate("/", { replace: true });
+  };
+
+  if (!ready) return <p className="text-center text-slate-500 py-16">Loading…</p>;
+
+  if (isGuest || !user) {
+    return (
+      <div className="max-w-lg mx-auto px-4 pt-[calc(20px+env(safe-area-inset-top))] pb-10 space-y-5">
+        <StepHeader title="Report an incident" onBack={() => navigate("/")} />
+        <div className="bg-white border border-slate-200 rounded-[24px] p-5">
+          <SignInOptions reason="report" next="/new" as="h2" />
+        </div>
+      </div>
+    );
+  }
+
+  async function send() {
+    setSending(true);
+    setError("");
+    try {
+      const id = await submitReport(
+        user,
+        {
+          typeValue: draft.typeValue,
+          severity: draft.severity,
+          description: draft.description,
+          location: draft.location.location,
+          locationName: draft.location.locationName,
+          coords: draft.location.coords,
+        },
+        { hideName: draft.hideName }
+      );
+      clearDraft();
+      navigate(`/sent/${id}`, { replace: true, state: { guest: false, place: draft.location.locationName || draft.location.location } });
+    } catch (err) {
+      console.error("Report failed:", err);
+      if (err instanceof RateLimitError) setError(`To prevent spam, members can post one report per minute. You can send this ${waitText(err.secondsLeft)}. Your details are still here.`);
+      else if (err instanceof MissingLocationError) setError("This report needs a location. Go back to step 2 and set the place.");
+      else if (err.code === "permission-denied") setError("The report was rejected by the server. Check the details and try again.");
+      else setError("Couldn't send the report. Check your connection and try again. Your details are still here.");
+      setSending(false);
+    }
+  }
+
+  const cat = draft.typeValue ? getCategory(draft.typeValue) : null;
+  const descLen = draft.description.trim().length;
+
+  return (
+    <div className="max-w-lg mx-auto px-4 pt-[calc(20px+env(safe-area-inset-top))] pb-[calc(110px+env(safe-area-inset-bottom))] space-y-4">
+      {step === "what" && (
+        <>
+          <StepHeader step={1} title="What happened?" onBack={back} onClose={cancel} />
+          <CategoryGrid
+            value={draft.typeValue}
+            onChange={(v) => update({ typeValue: v, severity: draft.typeValue === v ? draft.severity : getCategory(v).defaultSeverity })}
+          />
+          <CategoryHelp value={draft.typeValue} />
+          {draft.typeValue && <SeverityChips value={draft.severity} onChange={(v) => update({ severity: v })} />}
+          {getSeverity(draft.severity).value === "critical" && (
+            <Message kind="error">
+              Life in danger? <a href="tel:112" className="font-bold underline">Call 112</a> first, then report.
+            </Message>
+          )}
+          <BottomAction>
+            <button type="button" disabled={!draft.typeValue} onClick={() => go("where")} className={`${primary} bg-blue-600 hover:bg-blue-700`}>
+              Next: where is it?
+            </button>
+          </BottomAction>
+        </>
+      )}
+
+      {step === "where" && (
+        <>
+          <StepHeader step={2} title="Where is it happening?" onBack={back} onClose={cancel} />
+          <LocationPicker value={draft.location} onChange={(v) => update({ location: v })} near={area} />
+          <BottomAction>
+            <button type="button" disabled={!locationReady(draft.location)} onClick={() => go("details")} className={`${primary} bg-blue-600 hover:bg-blue-700`}>
+              Continue
+            </button>
+            {!draft.location.coords && <p className="mt-1.5 text-center text-xs text-slate-500">A report needs its place on the map.</p>}
+          </BottomAction>
+        </>
+      )}
+
+      {step === "details" && cat && (
+        <>
+          <StepHeader step={3} title="Describe it and send" onBack={back} onClose={cancel} />
+          <div className="bg-white border border-slate-200 rounded-[20px] divide-y divide-slate-100">
+            <div className="flex items-center gap-3 px-3.5 py-3">
+              <div className="flex-1 min-w-0">
+                <p className="text-xs text-slate-500">What</p>
+                <p className="text-sm font-semibold">{cat.short} · {getSeverity(draft.severity).label}</p>
+              </div>
+              <button type="button" onClick={() => setParams({})} className="text-[13px] font-semibold text-blue-700">Edit</button>
+            </div>
+            <div className="flex items-center gap-3 px-3.5 py-3">
+              <div className="flex-1 min-w-0">
+                <p className="text-xs text-slate-500">Where</p>
+                <p className="text-sm font-semibold truncate">{draft.location.locationName || draft.location.location}</p>
+                {draft.location.locationName && <p className="text-xs text-slate-500 truncate">{draft.location.location}</p>}
+              </div>
+              <button type="button" onClick={() => setParams({ step: "where" })} className="text-[13px] font-semibold text-blue-700">Edit</button>
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="desc" className="block text-sm font-semibold mb-1.5">What's happening?</label>
+            <textarea
+              id="desc"
+              rows={5}
+              maxLength={MAX_DESCRIPTION}
+              value={draft.description}
+              onChange={(e) => update({ description: e.target.value })}
+              placeholder={`e.g. ${cat.help}`}
+              className="w-full rounded-2xl border border-slate-300 bg-white p-3.5 text-[15px] focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+            <div className="flex justify-between gap-2 mt-1 text-xs text-slate-500">
+              <span>Say what you saw. Who, what, how many.</span>
+              <span className="shrink-0">{draft.description.length}/{MAX_DESCRIPTION}</span>
+            </div>
+          </div>
+
+          <Toggle
+            checked={draft.hideName}
+            onChange={(v) => update({ hideName: v })}
+            label="Hide my name on this report"
+            hint={'The public sees "Verified member". Moderators can still see it\'s you.'}
+          />
+
+          <div className="flex gap-2.5 rounded-2xl bg-amber-50 border border-amber-200 px-3.5 py-3 text-[13px] text-amber-900">
+            <ShieldAlert size={18} className="shrink-0 mt-0.5" aria-hidden="true" />
+            <p>
+              Only report what you saw or know is true. Reports the community flags as false are hidden, and repeated false reports can get an account suspended.{" "}
+              <Link to="/safety?tab=reporting" className="font-semibold underline">How reporting works</Link>
+            </p>
+          </div>
+
+          {error && <Message kind="error" onClose={() => setError("")}>{error}</Message>}
+
+          <BottomAction>
+            <button type="button" disabled={sending || descLen < 3} onClick={send} className={`${primary} bg-red-600 hover:bg-red-700`}>
+              {sending && <Loader2 size={20} className="animate-spin" aria-hidden="true" />}
+              {sending ? "Sending…" : "Send report"}
+            </button>
+            {descLen < 3 && <p className="mt-1.5 text-center text-xs text-slate-500">Add a short description to send.</p>}
+          </BottomAction>
+        </>
+      )}
+    </div>
+  );
+}

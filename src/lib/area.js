@@ -71,3 +71,5 @@ export function inArea(report, area) {
 export function distanceFromArea(report, area) {
   return area?.kind === "gps" && hasGps(report) ? distanceKm(area, report.coords) : null;
 }
+
+export const isLagos = (area) => !!area && (area.label?.includes("Lagos") || area.keys?.includes("Lagos"));

@@ -1,0 +1,267 @@
+// Step "Where is it happening?". A report always needs a map point:
+//   1. GPS ("Use my current location"), 2. a search suggestion, or 3. a pin dropped on the map.
+// The address lookup and the search follow the admin switch (OpenStreetMap / Google / Off).
+// If no address can be found for the point, the person names the place themselves.
+import { useEffect, useRef, useState } from "react";
+import { Loader2, LocateFixed, MapPin, MapPinned, Search, X } from "lucide-react";
+import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from "react-leaflet";
+import "leaflet/dist/leaflet.css";
+import { getMyPosition } from "../../lib/geo";
+import { reverseGeocode } from "../../lib/geocode";
+import { SEARCH_PAUSE_MS, searchPlaces } from "../../lib/placeSearch";
+import { LAGOS, pickPinIcon } from "../../lib/mapIcons";
+import { MAX_LOCATION } from "../../lib/reports";
+import { Message } from "../ui";
+
+function FollowPoint({ point }) {
+  const map = useMap();
+  const key = point ? `${point.lat.toFixed(5)},${point.lng.toFixed(5)}` : "";
+  useEffect(() => {
+    if (point) map.setView([point.lat, point.lng], Math.max(map.getZoom(), 16), { animate: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  return null;
+}
+
+function TapToMove({ onMove }) {
+  useMapEvents({ click: (e) => onMove({ lat: e.latlng.lat, lng: e.latlng.lng }) });
+  return null;
+}
+
+// value: { coords, location, locationName, source } ; onChange(next)
+export default function LocationPicker({ value, onChange, near }) {
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState([]);
+  const [provider, setProvider] = useState(null);
+  const [searching, setSearching] = useState(false);
+  const [locating, setLocating] = useState(false);
+  const [looking, setLooking] = useState(false);
+  const [showMap, setShowMap] = useState(Boolean(value.coords));
+  const [error, setError] = useState("");
+  const lookupId = useRef(0);
+
+  // Search as you type, after a short pause.
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 3) {
+      setResults([]);
+      setSearching(false);
+      return;
+    }
+    let cancelled = false;
+    setSearching(true);
+    const timer = setTimeout(
+      async () => {
+        try {
+          const { provider: p, results: r } = await searchPlaces(q, near);
+          if (cancelled) return;
+          setProvider(p);
+          setResults(r);
+        } catch (err) {
+          console.warn("Place search failed:", err);
+          if (!cancelled) setResults([]);
+        } finally {
+          if (!cancelled) setSearching(false);
+        }
+      },
+      SEARCH_PAUSE_MS[provider] || SEARCH_PAUSE_MS.osm
+    );
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query]);
+
+  // Look up an address for a point (GPS or dragged pin). Keeps the point either way.
+  async function setPoint(coords, source) {
+    const id = ++lookupId.current;
+    onChange({ coords, location: "", locationName: "", source, addressSource: null });
+    setShowMap(true);
+    setLooking(true);
+    try {
+      const r = await reverseGeocode(coords.lat, coords.lng);
+      if (id !== lookupId.current) return;
+      onChange({ coords, location: r.address.slice(0, MAX_LOCATION), locationName: r.locationName, source, addressSource: r.provider });
+    } catch {
+      // Off, or no address found: the person names the place.
+    } finally {
+      if (id === lookupId.current) setLooking(false);
+    }
+  }
+
+  async function useGps() {
+    setError("");
+    setLocating(true);
+    try {
+      const pos = await getMyPosition({ precise: true });
+      setQuery("");
+      setResults([]);
+      await setPoint(pos, "gps");
+    } catch (err) {
+      setError(`${err.message} You can search for the place or pick it on the map instead.`);
+    } finally {
+      setLocating(false);
+    }
+  }
+
+  function choose(r) {
+    lookupId.current++;
+    setLooking(false);
+    setQuery("");
+    setResults([]);
+    setShowMap(true);
+    onChange({ coords: { lat: r.lat, lng: r.lng }, location: r.address.slice(0, MAX_LOCATION), locationName: r.locationName, source: "search", addressSource: provider });
+  }
+
+  function pickOnMap() {
+    setQuery("");
+    setResults([]);
+    setShowMap(true);
+    if (!value.coords) {
+      const start = near ? { lat: near.lat, lng: near.lng } : { lat: LAGOS[0], lng: LAGOS[1] };
+      setPoint(start, "map");
+    }
+  }
+
+  const sourceLabel = { gps: "GPS", search: "from search", map: "pin set" }[value.source] || "";
+  const center = value.coords ? [value.coords.lat, value.coords.lng] : near ? [near.lat, near.lng] : LAGOS;
+
+  return (
+    <div className="space-y-3">
+      <button
+        type="button"
+        onClick={useGps}
+        disabled={locating}
+        className="w-full h-[52px] rounded-2xl bg-blue-600 text-white font-semibold flex items-center justify-center gap-2 hover:bg-blue-700 disabled:opacity-60"
+      >
+        {locating ? <Loader2 size={19} className="animate-spin" aria-hidden="true" /> : <LocateFixed size={19} aria-hidden="true" />}
+        {locating ? "Finding you…" : "Use my current location"}
+      </button>
+      {error && <Message kind="error" onClose={() => setError("")}>{error}</Message>}
+
+      <div>
+        <label htmlFor="place-search" className="block text-sm font-semibold mb-1.5">
+          Or search for a place
+        </label>
+        <div className="relative">
+          <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+          <input
+            id="place-search"
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Street, landmark, bus stop…"
+            autoComplete="off"
+            role="combobox"
+            aria-expanded={query.trim().length >= 3}
+            aria-controls="place-results"
+            className="w-full h-[50px] rounded-2xl border border-slate-300 bg-white pl-10 pr-10 text-[15px] focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+          {query && (
+            <button type="button" onClick={() => setQuery("")} aria-label="Clear search" className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8 flex items-center justify-center text-slate-400">
+              <X size={16} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+        {query.trim().length >= 3 && (
+          <ul id="place-results" role="listbox" className="mt-1.5 bg-white border border-slate-200 rounded-2xl overflow-hidden divide-y divide-slate-100 shadow-sm">
+            {searching && results.length === 0 && <li className="px-3.5 py-3 text-sm text-slate-500">Searching…</li>}
+            {provider === "off" && <li className="px-3.5 py-3 text-sm text-slate-600">Place search is switched off right now. Use your location or pick on the map.</li>}
+            {!searching && provider !== "off" && results.length === 0 && <li className="px-3.5 py-3 text-sm text-slate-500">No places found. Try a nearby landmark, or pick on the map.</li>}
+            {results.map((r) => (
+              <li key={r.id} role="option" aria-selected="false">
+                <button type="button" onClick={() => choose(r)} className="w-full text-left px-3.5 py-2.5 flex gap-2.5 hover:bg-slate-50">
+                  <MapPin size={18} className="text-slate-400 shrink-0 mt-0.5" aria-hidden="true" />
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold truncate">{r.title}</span>
+                    {r.detail && <span className="block text-xs text-slate-500 truncate">{r.detail}</span>}
+                  </span>
+                </button>
+              </li>
+            ))}
+            <li>
+              <button type="button" onClick={pickOnMap} className="w-full text-left px-3.5 py-2.5 flex gap-2.5 hover:bg-slate-50">
+                <MapPinned size={18} className="text-blue-600 shrink-0 mt-0.5" aria-hidden="true" />
+                <span>
+                  <span className="block text-sm font-semibold text-blue-700">Can't find it? Pick on the map</span>
+                  <span className="block text-xs text-slate-500">Drag the pin to the exact spot</span>
+                </span>
+              </button>
+            </li>
+          </ul>
+        )}
+        {!showMap && query.trim().length < 3 && (
+          <button type="button" onClick={pickOnMap} className="mt-2 text-sm font-semibold text-blue-700 inline-flex items-center gap-1.5">
+            <MapPinned size={16} aria-hidden="true" />
+            Pick on the map instead
+          </button>
+        )}
+      </div>
+
+      {showMap && (
+        <div className="space-y-2">
+          <div className="relative h-[220px] rounded-2xl overflow-hidden border border-slate-200 bg-slate-100">
+            <MapContainer center={center} zoom={16} scrollWheelZoom={false} className="h-full w-full" attributionControl>
+              <TileLayer
+                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+              />
+              <FollowPoint point={value.coords} />
+              <TapToMove onMove={(c) => setPoint(c, "map")} />
+              {value.coords && (
+                <Marker
+                  position={[value.coords.lat, value.coords.lng]}
+                  icon={pickPinIcon}
+                  draggable
+                  eventHandlers={{ dragend: (e) => setPoint({ lat: e.target.getLatLng().lat, lng: e.target.getLatLng().lng }, "map") }}
+                />
+              )}
+            </MapContainer>
+            <span className="absolute left-1/2 -translate-x-1/2 top-2 z-[500] glass rounded-full px-3 py-1 text-xs font-semibold pointer-events-none">
+              Drag the pin or tap the map to adjust
+            </span>
+          </div>
+
+          {value.coords && (
+            <div className="bg-white border border-slate-200 rounded-2xl px-3.5 py-3">
+              {looking ? (
+                <p className="text-sm text-slate-500 inline-flex items-center gap-2">
+                  <Loader2 size={15} className="animate-spin" aria-hidden="true" /> Finding the address…
+                </p>
+              ) : value.location && value.locationName ? (
+                <>
+                  <p className="text-sm font-semibold">{value.locationName}</p>
+                  <p className="text-xs text-slate-500">{value.location} · {sourceLabel}</p>
+                </>
+              ) : (
+                <>
+                  <label htmlFor="place-name" className="block text-sm font-semibold mb-1">
+                    Name the place <span className="text-red-600">*</span>
+                  </label>
+                  <p className="text-xs text-slate-500 mb-1.5">We couldn't find an address for this pin. Add a street, landmark or bus stop.</p>
+                  <input
+                    id="place-name"
+                    value={value.location}
+                    maxLength={MAX_LOCATION}
+                    onChange={(e) => onChange({ ...value, location: e.target.value, locationName: "" })}
+                    placeholder="e.g. Ikeja Along bus stop"
+                    className="w-full h-11 rounded-xl border border-slate-300 px-3 text-[15px] focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </>
+              )}
+              {(provider === "osm" || value.addressSource === "osm") && (
+                <p className="mt-1 text-[11px] text-slate-400">
+                  Place data ©{" "}
+                  <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="underline">
+                    OpenStreetMap contributors
+                  </a>
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

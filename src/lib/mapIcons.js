@@ -29,10 +29,10 @@ CATEGORIES.forEach((c) => {
 // Map pin with the category's icon, created once per category + severity.
 // Critical reports get a bigger pin with a red pulsing ring; High gets an orange ring.
 const iconCache = {};
-export function markerIconFor(typeValue, severity) {
+export function markerIconFor(typeValue, severity, { faded = false } = {}) {
   const meta = getCategory(typeValue);
-  const sev = getSeverity(severity);
-  const key = `${meta.value}-${sev.value}`;
+  const sev = faded ? getSeverity("low") : getSeverity(severity);
+  const key = `${meta.value}-${sev.value}-${faded}`;
   if (!iconCache[key]) {
     const size = sev.value === "critical" ? 46 : 40;
     const ring =
@@ -42,7 +42,7 @@ export function markerIconFor(typeValue, severity) {
     const svg = iconSvg(meta, sev.value === "critical" ? 23 : 20);
     iconCache[key] = new L.DivIcon({
       className: `custom-marker${sev.value === "critical" ? " marker-critical" : ""}`,
-      html: `<div style="background:${meta.colorHex};border-radius:50%;border:3px solid white;width:${size}px;height:${size}px;display:flex;align-items:center;justify-content:center;${ring}">${svg}</div>`,
+      html: `<div style="opacity:${faded ? 0.45 : 1};background:${meta.colorHex};border-radius:50%;border:3px solid white;width:${size}px;height:${size}px;display:flex;align-items:center;justify-content:center;${ring}">${svg}</div>`,
       iconSize: [size, size],
       iconAnchor: [size / 2, size / 2],
       popupAnchor: [0, -size / 2],
@@ -72,3 +72,11 @@ export function clusterIcon(cluster) {
     iconSize: [size, size],
   });
 }
+
+// Draggable "this is the spot" pin for choosing a report's location.
+export const pickPinIcon = new L.DivIcon({
+  className: "pick-pin",
+  html: '<svg width="40" height="48" viewBox="0 0 40 48" aria-hidden="true"><path d="M20 47s16-15.2 16-27A16 16 0 0 0 4 20c0 11.8 16 27 16 27z" fill="#DC2626" stroke="white" stroke-width="3"/><circle cx="20" cy="20" r="6" fill="white"/></svg>',
+  iconSize: [40, 48],
+  iconAnchor: [20, 46],
+});
