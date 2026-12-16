@@ -67,7 +67,8 @@ export function buildPeople(data, myUid) {
   const visits = Object.fromEntries(data.visits.map((v) => [v.id, v]));
   const auto = Object.fromEntries(reporterStats(data.reports, data.at.getTime()).map((r) => [r.uid, r]));
   const reportsBy = {};
-  for (const r of data.reports) if (r.userId) (reportsBy[r.userId] ||= []).push(r);
+  // News reports belong to the runner, not a person, so they are left out of People.
+  for (const r of data.reports) if (r.userId && r.reporterKind !== "news") (reportsBy[r.userId] ||= []).push(r);
   const uids = new Set([...Object.keys(visits), ...Object.keys(data.members), ...Object.keys(reportsBy)]);
 
   return [...uids].map((uid) => {

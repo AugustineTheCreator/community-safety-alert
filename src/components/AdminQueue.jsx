@@ -15,7 +15,8 @@ const QUEUES = [
   { id: "all", label: "All" },
 ];
 
-const needsReview = (r) => getStatus(r.status).value === "unverified" && !r.hidden;
+// News reports are published without review (they have their own tab); they come here only if flagged.
+const needsReview = (r) => getStatus(r.status).value === "unverified" && !r.hidden && r.reporterKind !== "news";
 const isFlagged = (r) => flagCount(r) > 0 && !r.hidden && getStatus(r.status).value !== "false";
 
 function QueueCard({ report, hiddenBefore, onEdit, onNotice }) {
@@ -46,6 +47,7 @@ function QueueCard({ report, hiddenBefore, onEdit, onNotice }) {
           {cat.short} · {sev.label}
         </span>
         {report.reporterKind === "guest" && <span className="h-6 px-2.5 rounded-full bg-amber-100 text-amber-800 text-xs font-semibold inline-flex items-center">Unverified guest</span>}
+        {report.reporterKind === "news" && <span className="h-6 px-2.5 rounded-full bg-indigo-100 text-indigo-800 text-xs font-semibold inline-flex items-center">From the news · {report.source?.outlet}</span>}
         {flags > 0 && <span className="h-6 px-2.5 rounded-full bg-rose-100 text-rose-800 text-xs font-semibold inline-flex items-center">{flags} say false</span>}
         {status !== "unverified" && <span className="h-6 px-2.5 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold inline-flex items-center">{getStatus(status).label}</span>}
         {report.hidden && <span className="h-6 px-2.5 rounded-full bg-yellow-100 text-yellow-800 text-xs font-semibold inline-flex items-center">Hidden</span>}
