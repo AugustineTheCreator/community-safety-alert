@@ -12,7 +12,8 @@ import { getCategory, getStatus, hasValidCoords } from "../constants/categories"
 import { confirmCount, flagCount, isOver, overCount, setVote, watchMyVote } from "../lib/community";
 import { placeLabel, timeAgo } from "../lib/format";
 import { markerIconFor } from "../lib/mapIcons";
-import { deleteReport, markMyReportOver } from "../lib/reports";
+import { markMyReportOver } from "../lib/reports";
+import { binOwnReport, isBinned, restoreReport } from "../lib/bin";
 import { reporterLabel } from "../lib/submitReport";
 import { addUpdate, MAX_UPDATE, watchUpdates } from "../lib/updates";
 import { reportUrl, shareOrCopy, shareText, whatsappLink } from "../lib/share";
@@ -62,7 +63,7 @@ function Timeline({ report, updates }) {
 export default function ReportDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { user, isGuest, isStaff } = useAuth();
+  const { user, isGuest, isStaff, isAdmin } = useAuth();
   const { openSignIn } = useAppState();
   const [report, setReport] = useState(null);
   const [state, setState] = useState("loading");
@@ -104,7 +105,8 @@ export default function ReportDetailPage() {
   }, [mine, isGuest, report?.reporterKind, id]);
 
   if (state === "loading") return <p className="text-center text-slate-500 py-16">Loading report…</p>;
-  if (state === "missing")
+  // Reports in the Bin are only shown to admins.
+  if (state === "missing" || (isBinned(report) && !isAdmin))
     return (
       <div className="max-w-lg mx-auto px-4 text-center py-16 space-y-3">
         <SearchX size={48} strokeWidth={1.75} className="mx-auto text-slate-400" aria-hidden="true" />
@@ -162,6 +164,7 @@ export default function ReportDetailPage() {
   const back = () => (window.history.state?.idx > 0 ? navigate(-1) : navigate("/"));
   const nConfirm = confirmCount(report);
   const nOver = overCount(report);
+  const binned = isBinned(report);
 
   return (
     <div className="max-w-lg mx-auto pb-[calc(100px+env(safe-area-inset-bottom))]">
@@ -199,7 +202,7 @@ export default function ReportDetailPage() {
           {STATUS_PILL[status] && <span className={`h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center ${STATUS_PILL[status]}`}>{getStatus(status).label}</span>}
           {over && status !== "resolved" && status !== "false" && <span className="h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center bg-slate-200 text-slate-700">Probably over</span>}
           {report.reporterKind === "guest" && <span className="h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center bg-amber-100 text-amber-800">Unverified guest</span>}
-          {report.hidden && <span className="h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center bg-yellow-100 text-yellow-800">Hidden by moderators</span>}
+          {report.hidden && !binned && <span className="h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center bg-yellow-100 text-yellow-800">Hidden by moderators</span>}
         </div>
         <div>
           <h1 className="text-[19px] font-bold leading-snug break-words">{report.description}</h1>
@@ -216,7 +219,35 @@ export default function ReportDetailPage() {
 
         {notice && <Message kind={notice.kind} onClose={() => setNotice(null)}>{notice.text}</Message>}
 
-        {mine && (
+        {binned && (
+          <div className="bg-orange-50 border border-orange-200 rounded-[18px] p-3.5 space-y-2">
+            <p className="text-sm text-orange-900">
+              <b>In the Bin</b> · deleted by {report.binnedByRole === "reporter" ? "the reporter" : "an admin"} {timeAgo(report.binnedAt)}.
+              Only admins can see it.{report.binReason ? ` Reason: ${report.binReason}` : ""}
+            </p>
+            <button
+              type="button"
+              disabled={busy === "restore"}
+              onClick={async () => {
+                setBusy("restore");
+                try {
+                  await restoreReport(user, report);
+                  setNotice({ kind: "success", text: "Report restored." });
+                } catch (err) {
+                  console.error(err);
+                  setNotice({ kind: "error", text: "Couldn't restore. Try again." });
+                } finally {
+                  setBusy(null);
+                }
+              }}
+              className="h-9 px-3 rounded-xl bg-white border border-orange-300 text-sm font-semibold text-orange-900"
+            >
+              Restore
+            </button>
+          </div>
+        )}
+
+        {mine && !binned && (
           <div className="bg-blue-50 border border-blue-100 rounded-[18px] p-3.5 space-y-2.5">
             <p className="text-sm font-semibold text-blue-900">This is your report</p>
             <div className="flex flex-wrap gap-2">
@@ -246,7 +277,7 @@ export default function ReportDetailPage() {
               </button>
               <ConfirmDeleteButton
                 onConfirm={async () => {
-                  await deleteReport(id);
+                  await binOwnReport(user, report);
                   navigate("/account", { replace: true });
                 }}
               />
