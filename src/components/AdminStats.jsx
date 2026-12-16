@@ -7,6 +7,7 @@ import { CircleMarker, MapContainer, TileLayer, Tooltip, useMap } from "react-le
 import "leaflet/dist/leaflet.css";
 import { AREA_LEVELS, DAY, RANGES, areaStats, inRange, reportStats, typeBreakdown, weekly } from "../lib/stats";
 import { BADGES, effectiveBadge, reporterStats, saveBadges } from "../lib/reputation";
+import { isBinned } from "../lib/bin";
 import { buildPeople, dateText, durationText, loadAdminData, median, reviewDelays } from "../lib/adminData";
 import { downloadCsv, tsDate } from "../lib/csv";
 import { getCategory, getSeverity, getStatus, SEVERITIES, STATUSES } from "../constants/categories";
@@ -184,6 +185,7 @@ export default function AdminStats() {
   const [notice, setNotice] = useState(null);
   const [range, setRange] = useState(30);
   const [level, setLevel] = useState("hood");
+  const [withBin, setWithBin] = useState(false);
   const [openArea, setOpenArea] = useState(null);
 
   const load = useCallback(async () => {
@@ -206,7 +208,7 @@ export default function AdminStats() {
     setNotice(null);
     try {
       const fresh = await load();
-      const n = await saveBadges(reporterStats(fresh.reports), fresh.profiles);
+      const n = await saveBadges(reporterStats(fresh.reports.filter((r) => !isBinned(r))), fresh.profiles);
       setNotice({ kind: "success", text: n ? `Stats refreshed. Badges updated for ${n} reporter${n === 1 ? "" : "s"}.` : "Stats refreshed. Badges were already up to date." });
       await load();
       setStatus("ready");
@@ -223,10 +225,12 @@ export default function AdminStats() {
     if (!data) return null;
     const people = buildPeople(data, user?.uid);
     const delays = reviewDelays(data);
-    const reports = data.reports.filter((r) => inRange(ms(r.createdAt), range, now));
-    const days = range || Math.max(1, Math.ceil((now - Math.min(now, ...data.reports.map((r) => ms(r.createdAt) || now))) / DAY));
+    // Reports in the Bin are left out unless the admin chooses to include them.
+    const pool = withBin ? data.reports : data.reports.filter((r) => !isBinned(r));
+    const reports = pool.filter((r) => inRange(ms(r.createdAt), range, now));
+    const days = range || Math.max(1, Math.ceil((now - Math.min(now, ...pool.map((r) => ms(r.createdAt) || now))) / DAY));
     const newPeople = people.filter((p) => inRange(p.joined, range, now));
-    const reporters = reporterStats(data.reports, now).map((r) => ({ ...r, shown: effectiveBadge(r.badge, data.profiles[r.uid]) }));
+    const reporters = reporterStats(data.reports.filter((r) => !isBinned(r)), now).map((r) => ({ ...r, shown: effectiveBadge(r.badge, data.profiles[r.uid]) }));
     const reviewTimes = reports.map((r) => delays[r.id]).filter((x) => x !== undefined);
     return {
       people,
@@ -242,7 +246,7 @@ export default function AdminStats() {
       reviewMedian: median(reviewTimes),
       reviewed: reviewTimes.length,
       types: typeBreakdown(reports, delays),
-      weeks: weekly(data.reports, people, 12, now),
+      weeks: weekly(pool, people, 12, now),
       reporters,
       areas: areaStats(reports, level, now),
       perDayUsers: (() => {
@@ -253,8 +257,9 @@ export default function AdminStats() {
         }
         return all;
       })(),
+      binned: data.reports.filter(isBinned).length,
     };
-  }, [data, range, level, now, user?.uid]);
+  }, [data, range, level, now, user?.uid, withBin]);
 
   if (status === "loading") return <p className="text-slate-500">Loading stats…</p>;
   if (status === "error")
@@ -276,7 +281,7 @@ export default function AdminStats() {
   return (
     <div className="space-y-7">
       <div className={`${card} flex flex-wrap items-center justify-between gap-3`}>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <label htmlFor="stats-range" className="text-sm font-semibold">
             Period
           </label>
@@ -287,6 +292,12 @@ export default function AdminStats() {
               </option>
             ))}
           </select>
+          {v.binned > 0 && (
+            <label className="inline-flex items-center gap-1.5 text-[13px] text-slate-700">
+              <input type="checkbox" checked={withBin} onChange={(e) => setWithBin(e.target.checked)} className="h-4 w-4 rounded" />
+              Include {v.binned} in the Bin
+            </label>
+          )}
           <span className="hidden sm:inline text-[12px] text-slate-500">Updated {data.at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
         </div>
         <div className="flex flex-wrap gap-2">
