@@ -1,0 +1,31 @@
+name: Nightly stats
+
+# Copies accounts from Firebase Authentication and writes each day's totals for the admin
+# Stats tab. Runs at about 00:20 in Nigeria. Can also be started by hand from the Actions tab.
+on:
+  schedule:
+    - cron: "17 23 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-stats
+  cancel-in-progress: false
+
+jobs:
+  stats:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install
+        run: npm install --no-audit --no-fund --prefix scripts/nightly
+      - name: Run
+        run: node scripts/nightly/stats.mjs
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
