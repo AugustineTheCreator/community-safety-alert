@@ -32,7 +32,8 @@ function useMyReports(user) {
       (snap) =>
         setMine({
           uid: user.uid,
-          list: sortNewestFirst(snap.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) }))),
+          // Reports the user deleted are in the Bin: gone for them, kept for admins.
+          list: sortNewestFirst(snap.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) })).filter((r) => !r.binnedAt)),
           status: "ready",
         }),
       (err) => {
