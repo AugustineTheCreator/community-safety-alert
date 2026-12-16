@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { BarChart3, EyeOff, Trash2, Flag, History, ListChecks, Lock, MapPin, ShieldCheck, UserRound, Users } from "lucide-react";
+import { BarChart3, EyeOff, Newspaper, Trash2, Flag, History, ListChecks, Lock, MapPin, ShieldCheck, UserRound, Users } from "lucide-react";
 import { Link } from "react-router-dom";
 import { collection, onSnapshot, query, where } from "firebase/firestore";
 import { DEFAULT_PERIOD, PERIODS, periodCutoff } from "../lib/periods";
@@ -17,6 +17,7 @@ import AdminQueue from "./AdminQueue";
 import AdminStats from "./AdminStats";
 import AdminPeople from "./AdminPeople";
 import AdminBin from "./AdminBin";
+import AdminNews from "./AdminNews";
 import { adminBinReport, isBinned } from "../lib/bin";
 import PageHeader from "./shell/PageHeader";
 
@@ -407,6 +408,7 @@ export default function AdminDashboard() {
           { value: "reports", label: "All", icon: ListChecks },
           { value: "people", label: "People", icon: UserRound, adminOnly: true },
           { value: "stats", label: "Stats", icon: BarChart3, adminOnly: true },
+          { value: "news", label: "News", icon: Newspaper, adminOnly: true },
           { value: "activity", label: "Activity", icon: History, adminOnly: true },
           { value: "bin", label: "Bin", icon: Trash2, adminOnly: true },
         ].filter((t) => isAdmin || !t.adminOnly).map((t) => (
@@ -431,6 +433,7 @@ export default function AdminDashboard() {
       {isAdmin && view === "stats" && <AdminStats />}
       {isAdmin && view === "people" && <AdminPeople />}
       {isAdmin && view === "bin" && <AdminBin />}
+      {isAdmin && view === "news" && <AdminNews />}
 
       {view === "review" && status === "loading" && <p className="text-slate-500">Loading reports…</p>}
       {view === "review" && status === "ready" && (
