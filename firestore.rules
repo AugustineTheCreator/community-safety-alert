@@ -6,7 +6,8 @@
 // - Everyone (even before sign-in) can read reports that aren't hidden.
 // - Every visitor gets a silent guest account (anonymous sign-in); reports are stamped
 //   with the creator's user ID.
-// - Owners can edit the content of, or delete, their own reports.
+// - Owners can edit the content of their own reports, or move them to the Bin (admins only can
+//   restore or delete forever).
 // - Admins (a document at admins/{uid}, created by hand in the console) can read,
 //   edit, moderate (status / hidden) and delete any report.
 // - Nobody can create, change or list admin entries from the app.
@@ -247,7 +248,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['action','reportId','summary','details','adminUid','adminName','at','targetUid'])
         && request.resource.data.keys().hasAll(['action','adminUid','at'])
         && request.resource.data.action in ['status','hide','unhide','edit','delete','geocoding',
-                                            'badge','moderator','suspend','unsuspend','move']
+                                            'badge','moderator','suspend','unsuspend','move','bin','restore']
         // Moderators can only log the report reviews they're allowed to do.
         && (isAdmin() || request.resource.data.action in ['status','hide','unhide'])
         && (request.resource.data.get('targetUid', null) == null || request.resource.data.targetUid is string)
@@ -319,6 +320,24 @@ service cloud.firestore {
               || (after == before - 1 && had && !has));
       }
 
+      // The Bin: a deleted report is kept, hidden, with who binned it and when. Only admins
+      // can restore it or delete it forever. binHiddenBefore is the visibility to restore.
+      function binKeys() {
+        return ['binnedAt','binnedBy','binnedByRole','binReason','binHiddenBefore'];
+      }
+      function wasBinned() {
+        return 'binnedAt' in resource.data;
+      }
+      // Either no bin fields at all, or a complete, fresh bin stamp by this user.
+      function validBinState(d) {
+        return !d.keys().hasAny(binKeys())
+          || (d.binnedAt == request.time
+              && d.binnedBy == request.auth.uid
+              && d.hidden == true
+              && d.binHiddenBefore is bool
+              && (!('binReason' in d) || (d.binReason is string && d.binReason.size() <= 200)));
+      }
+
       allow update: if voteChange('confirmations', 'confirmCount')
         || voteChange('flags', 'flagCount')
         || voteChange('overs', 'overCount')
@@ -327,12 +346,30 @@ service cloud.firestore {
             && changed().hasOnly(['reporterKind'])
             && resource.data.get('reporterKind', '') == 'guest'
             && request.resource.data.reporterKind == 'member')
+        // A reporter moves their own report to the Bin (once; they can't take it back out).
+        || (isOwner(resource.data) && !wasBinned()
+            && changed().hasOnly(['hidden','binnedAt','binnedBy','binnedByRole','binHiddenBefore','updatedAt'])
+            && request.resource.data.updatedAt == request.time
+            && 'binnedAt' in request.resource.data
+            && request.resource.data.binnedByRole == 'reporter'
+            && request.resource.data.binHiddenBefore == resource.data.get('hidden', false)
+            && validBinState(request.resource.data))
+        // An admin moves a report to the Bin, or restores it (removing every bin field).
+        || (isAdmin()
+            && changed().hasOnly(['hidden','binnedAt','binnedBy','binnedByRole','binReason','binHiddenBefore','updatedAt'])
+            && request.resource.data.updatedAt == request.time
+            && request.resource.data.get('hidden', false) is bool
+            && (!('binnedAt' in request.resource.data) || request.resource.data.binnedByRole == 'admin')
+            && validBinState(request.resource.data))
         || (validContent(request.resource.data)
         && honestTimestamps()
+        // A report in the Bin stays hidden, and keeps its bin stamp, through any other change.
+        && !changed().hasAny(binKeys())
+        && (!wasBinned() || request.resource.data.hidden == true)
         && (
           // Owner: content only (can't change status, visibility, owner or creation time),
           // can't remove the map point, and can say their incident is over (endedAt).
-          (isOwner(resource.data)
+          (isOwner(resource.data) && !wasBinned()
             && changed().hasOnly(['typeValue','type','severity','description','location','locationName','coords',
                                   'editedAt','updatedAt','endedAt'])
             && (resource.data.get('coords', null) == null || validCoords(request.resource.data.coords))
@@ -354,7 +391,8 @@ service cloud.firestore {
             && request.resource.data.get('hidden', false) is bool)
         ));
 
-      allow delete: if isAdmin() || isOwner(resource.data);
+      // Only admins delete forever (from the Bin). Reporters move their report to the Bin instead.
+      allow delete: if isAdmin();
 
       // Updates timeline: { text, kind, uid, createdAt }.
       match /updates/{updateId} {

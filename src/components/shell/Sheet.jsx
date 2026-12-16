@@ -1,9 +1,12 @@
 import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
+import { useBackToClose } from "../../lib/useBackToClose";
 
-// Bottom panel that slides up over a dimmed page. Closes on the backdrop, Escape or ✕.
+// Bottom panel that slides up over a dimmed page. Closes on the backdrop, Escape, ✕ or the
+// phone's back gesture.
 export default function Sheet({ title, onClose, children, labelledBy }) {
   const panel = useRef(null);
+  useBackToClose(onClose);
 
   useEffect(() => {
     const onKey = (e) => e.key === "Escape" && onClose();

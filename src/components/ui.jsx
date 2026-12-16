@@ -69,7 +69,7 @@ export function Message({ kind = "info", children, onClose }) {
 }
 
 // Two-step delete button: no browser confirm() pop-ups.
-export function ConfirmDeleteButton({ onConfirm, label = "Delete", disabled }) {
+export function ConfirmDeleteButton({ onConfirm, label = "Delete", confirmLabel = "Yes, delete", busyLabel = "Deleting…", disabled }) {
   const [armed, setArmed] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -101,7 +101,7 @@ export function ConfirmDeleteButton({ onConfirm, label = "Delete", disabled }) {
         }}
         className="px-3 py-1.5 rounded-lg bg-red-600 text-white text-sm font-medium hover:bg-red-700 disabled:opacity-60"
       >
-        {busy ? "Deleting…" : "Yes, delete"}
+        {busy ? busyLabel : confirmLabel}
       </button>
       <button
         type="button"

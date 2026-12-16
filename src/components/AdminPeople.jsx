@@ -55,6 +55,7 @@ const PEOPLE_COLUMNS = [
   { label: "Last seen", value: (p) => (p.lastSeen ? new Date(p.lastSeen) : "") },
   { label: "Days active", value: (p) => p.days },
   { label: "Reports", value: (p) => p.reports },
+  { label: "Reports in the Bin", value: (p) => p.binned },
   { label: "Verified or resolved", value: (p) => p.verified },
   { label: "Marked false", value: (p) => p.falseCount },
   { label: "Hidden", value: (p) => p.hidden },
@@ -87,6 +88,24 @@ function Fact({ label, value, tone = "" }) {
       <p className="text-[11px] text-slate-500">{label}</p>
       <p className={`text-sm font-semibold tabular-nums ${tone}`}>{value}</p>
     </div>
+  );
+}
+
+// Full-width on phones, natural width from small tablets up.
+const fieldClass =
+  "block w-full h-12 px-3 rounded-xl border border-slate-300 bg-white text-[15px] focus:outline-none focus:ring-2 focus:ring-blue-500";
+const buttonClass =
+  "w-full sm:w-auto h-12 sm:h-11 px-5 rounded-xl text-[15px] sm:text-sm font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-50";
+
+function ActionCard({ title, hint, children }) {
+  return (
+    <section className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
+      <div className="space-y-1">
+        <h3 className="text-[15px] font-bold">{title}</h3>
+        {hint && <p className="text-xs text-slate-600 leading-relaxed">{hint}</p>}
+      </div>
+      {children}
+    </section>
   );
 }
 
@@ -149,33 +168,64 @@ function PersonPanel({ person: p, members, onClose, onChanged }) {
           <Fact label="Last seen" value={dateText(p.lastSeen)} />
           <Fact label="Days active" value={p.days || "–"} />
           <Fact label="Last report" value={dateText(p.lastReportAt)} />
-          <Fact label="Reports" value={p.reports} />
+          <Fact label="Reports" value={p.binned ? `${p.reports} (${p.binned} in Bin)` : p.reports} />
           <Fact label="Verified" value={p.verified} tone="text-green-700" />
           <Fact label="Marked false" value={p.falseCount} tone={p.falseCount ? "text-rose-700" : ""} />
-          <Fact label="Confirmations · flags" value={`${p.confirms} · ${p.flags}`} />
+          <Fact label="Confirms · flags" value={`${p.confirms} · ${p.flags}`} />
         </div>
 
-        <section className="space-y-2">
-          <h3 className="text-sm font-bold">Badge</h3>
-          <p className="text-xs text-slate-600">
-            Showing: {p.badge !== "none" ? <ReporterBadge badge={p.badge} /> : "no badge"} {p.override ? "· set by an admin" : `· automatic (rules give ${autoText})`}
-          </p>
-          <div className="flex flex-col sm:flex-row gap-2">
-            <select aria-label="Badge" value={badgeChoice} onChange={(e) => setBadgeChoice(e.target.value)} className={`${selectClass} flex-1`}>
-              <option value="auto">Automatic ({autoText})</option>
-              <option value="trusted">{BADGES.trusted.label}</option>
-              <option value="top">{BADGES.top.label}</option>
-              <option value="none">No badge</option>
-            </select>
-            <input
-              value={badgeReason}
-              maxLength={300}
-              onChange={(e) => setBadgeReason(e.target.value)}
-              placeholder="Reason (shown in Activity)"
-              aria-label="Reason for the badge change"
-              className={`${selectClass} flex-1`}
-            />
+        <ActionCard title="Badge">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-slate-600">
+            <span>Showing now:</span>
+            {p.badge !== "none" ? <ReporterBadge badge={p.badge} /> : <b className="text-slate-800">No badge</b>}
+            <span className="text-slate-500">{p.override ? "set by an admin" : "automatic"}</span>
           </div>
+          <div role="radiogroup" aria-label="Badge" className="grid gap-2">
+            {[
+              { value: "auto", title: "Automatic", hint: `The rules decide. Right now they give ${autoText}.` },
+              { value: "trusted", title: BADGES.trusted.label, hint: "Keeps this badge whatever the rules say." },
+              { value: "top", title: BADGES.top.label, hint: "Keeps this badge whatever the rules say." },
+              { value: "none", title: "No badge", hint: "Hides any badge, even one the rules would give." },
+            ].map((o) => {
+              const on = badgeChoice === o.value;
+              return (
+                <button
+                  key={o.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => setBadgeChoice(o.value)}
+                  className={`w-full text-left rounded-xl border px-3.5 py-3 flex items-start gap-3 transition ${
+                    on ? "border-blue-600 bg-blue-50 ring-1 ring-blue-600" : "border-slate-200 bg-white hover:bg-slate-50"
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`mt-0.5 h-[18px] w-[18px] shrink-0 rounded-full border-2 flex items-center justify-center ${on ? "border-blue-600" : "border-slate-300"}`}
+                  >
+                    {on && <span className="h-2 w-2 rounded-full bg-blue-600" />}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold text-slate-900">{o.title}</span>
+                    <span className="block text-xs text-slate-600 mt-0.5">{o.hint}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          {badgeChoice !== "auto" && (
+            <label className="block space-y-1.5">
+              <span className="text-xs font-semibold text-slate-700">Reason (optional, shown in Activity)</span>
+              <input
+                value={badgeReason}
+                maxLength={300}
+                onChange={(e) => setBadgeReason(e.target.value)}
+                placeholder="e.g. Very reliable in Ikeja"
+                aria-label="Reason for the badge change"
+                className={fieldClass}
+              />
+            </label>
+          )}
           <button
             type="button"
             disabled={busy || (badgeChoice === (p.override || "auto") && badgeReason === (p.profile?.overrideReason || ""))}
@@ -191,70 +241,74 @@ function PersonPanel({ person: p, members, onClose, onChanged }) {
                 "Badge saved."
               )
             }
-            className="h-10 px-4 rounded-xl bg-blue-600 text-white text-sm font-semibold disabled:opacity-50"
+            className={`${buttonClass} bg-blue-600 text-white`}
           >
             Save badge
           </button>
-        </section>
+        </ActionCard>
 
         {p.member && !p.isMe && (
-          <section className="space-y-2">
-            <h3 className="text-sm font-bold">Moderator</h3>
-            <p className="text-xs text-slate-600">Moderators can verify, mark false, hide and add moderator updates. They can't edit, delete or see this page.</p>
+          <ActionCard
+            title="Moderator"
+            hint="Moderators can verify, mark false, hide and add moderator updates. They can't edit, delete or see this page."
+          >
             <button
               type="button"
               disabled={busy}
               onClick={() => run(() => setModerator(user, p, !p.moderator), p.moderator ? "No longer a moderator." : "Now a moderator. They see the Moderator dashboard next time they open the app.")}
-              className={`h-10 px-4 rounded-xl text-sm font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 ${p.moderator ? "border border-slate-300 bg-white" : "bg-indigo-600 text-white"}`}
+              className={`${buttonClass} ${p.moderator ? "border border-slate-300 bg-white text-slate-800" : "bg-indigo-600 text-white"}`}
             >
-              <ShieldCheck size={16} aria-hidden="true" />
+              <ShieldCheck size={17} aria-hidden="true" />
               {p.moderator ? "Remove as moderator" : "Make moderator"}
             </button>
-          </section>
+          </ActionCard>
         )}
 
         {!p.isMe && (
-          <section className="space-y-2">
-            <h3 className="text-sm font-bold">Suspension</h3>
+          <ActionCard
+            title="Suspension"
+            hint={p.suspended ? null : "They can still read the app and call for help, but can't report, confirm, flag or post updates."}
+          >
             {p.suspended ? (
-              <button type="button" disabled={busy} onClick={() => run(() => unsuspend(user, p), "Suspension lifted.")} className="h-10 px-4 rounded-xl border border-slate-300 bg-white text-sm font-semibold disabled:opacity-50">
+              <button type="button" disabled={busy} onClick={() => run(() => unsuspend(user, p), "Suspension lifted.")} className={`${buttonClass} border border-slate-300 bg-white text-slate-800`}>
                 Lift suspension
               </button>
             ) : (
               <>
-                <p className="text-xs text-slate-600">They can still read the app and call for help, but can't report, confirm, flag or post updates.</p>
-                <textarea
-                  value={suspendReason}
-                  maxLength={300}
-                  rows={2}
-                  onChange={(e) => setSuspendReason(e.target.value)}
-                  placeholder="Reason, e.g. 3 false reports in a week"
-                  aria-label="Reason for suspending"
-                  className="w-full rounded-xl border border-slate-300 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
+                <label className="block space-y-1.5">
+                  <span className="text-xs font-semibold text-slate-700">Reason (required)</span>
+                  <textarea
+                    value={suspendReason}
+                    maxLength={300}
+                    rows={3}
+                    onChange={(e) => setSuspendReason(e.target.value)}
+                    placeholder="e.g. 3 false reports in a week"
+                    aria-label="Reason for suspending"
+                    className="block w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-[15px] focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </label>
                 <button
                   type="button"
                   disabled={busy || suspendReason.trim().length < 3}
                   onClick={() => run(() => suspend(user, p, suspendReason), "Suspended.")}
-                  className="h-10 px-4 rounded-xl bg-rose-700 text-white text-sm font-semibold inline-flex items-center gap-1.5 disabled:opacity-50"
+                  className={`${buttonClass} bg-rose-700 text-white`}
                 >
-                  <UserRoundX size={16} aria-hidden="true" />
+                  <UserRoundX size={17} aria-hidden="true" />
                   Suspend
                 </button>
               </>
             )}
-          </section>
+          </ActionCard>
         )}
 
         {p.guestReports.length > 0 && (
-          <section className="space-y-2">
-            <h3 className="text-sm font-bold">Move guest reports to a member</h3>
-            <p className="text-xs text-slate-600">
-              For someone who signed up on another phone or with a Google account they already had, so their ID changed. Their {p.guestReports.length} guest
-              report{p.guestReports.length === 1 ? "" : "s"} will count as the member's.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-2">
-              <select aria-label="Member to move reports to" value={moveTo} onChange={(e) => setMoveTo(e.target.value)} className={`${selectClass} flex-1`}>
+          <ActionCard
+            title="Move guest reports to a member"
+            hint={`For someone who signed up on another phone or with a Google account they already had, so their ID changed. Their ${p.guestReports.length} guest report${p.guestReports.length === 1 ? "" : "s"} will count as the member's.`}
+          >
+            <label className="block space-y-1.5">
+              <span className="text-xs font-semibold text-slate-700">Member</span>
+              <select aria-label="Member to move reports to" value={moveTo} onChange={(e) => setMoveTo(e.target.value)} className={fieldClass}>
                 <option value="">Choose the member…</option>
                 {moveTargets.map((m) => (
                   <option key={m.uid} value={m.uid}>
@@ -263,23 +317,23 @@ function PersonPanel({ person: p, members, onClose, onChanged }) {
                   </option>
                 ))}
               </select>
-              <button
-                type="button"
-                disabled={busy || !moveTo}
-                onClick={() => {
-                  const to = moveTargets.find((m) => m.uid === moveTo);
-                  run(() => moveReports(user, p, to, p.guestReports), `Moved to ${to.label}.`);
-                }}
-                className="h-10 px-4 rounded-xl bg-blue-600 text-white text-sm font-semibold disabled:opacity-50"
-              >
-                Move reports
-              </button>
-            </div>
-          </section>
+            </label>
+            <button
+              type="button"
+              disabled={busy || !moveTo}
+              onClick={() => {
+                const to = moveTargets.find((m) => m.uid === moveTo);
+                run(() => moveReports(user, p, to, p.guestReports), `Moved to ${to.label}.`);
+              }}
+              className={`${buttonClass} bg-blue-600 text-white`}
+            >
+              Move reports
+            </button>
+          </ActionCard>
         )}
 
         <section className="space-y-2">
-          <h3 className="text-sm font-bold">Reports ({p.reports})</h3>
+          <h3 className="text-[15px] font-bold">Reports ({p.reports})</h3>
           {p.reports === 0 ? <p className="text-sm text-slate-600">No reports.</p> : <ReportList reports={p.reportList.slice(0, 20)} area={null} />}
           {p.reports > 20 && <p className="text-xs text-slate-500">Showing the latest 20. Export the reports list from Stats for all of them.</p>}
         </section>

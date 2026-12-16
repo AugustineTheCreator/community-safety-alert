@@ -36,8 +36,12 @@ body { -webkit-tap-highlight-color: transparent; }
 .anim-drop { animation: csa-drop 0.35s cubic-bezier(.2,.8,.2,1); }
 .anim-rise { animation: csa-rise 0.3s cubic-bezier(.2,.8,.2,1); }
 .anim-fade { animation: csa-fade 0.2s ease-out; }
+@keyframes csa-lift { from { transform: none; opacity: 1; } to { transform: translateY(-120%); opacity: 0; } }
+.anim-lift { animation: csa-lift 0.28s cubic-bezier(.4,0,1,1) forwards; }
+@keyframes csa-countdown { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+.tip-countdown { animation-name: csa-countdown; animation-timing-function: linear; animation-fill-mode: forwards; }
 @media (prefers-reduced-motion: reduce) {
-  .anim-drop, .anim-rise, .anim-fade { animation: none; }
+  .anim-drop, .anim-rise, .anim-fade, .anim-lift, .tip-countdown { animation: none; }
 }
 
 /* We draw our own clear (✕) button in search boxes. */
