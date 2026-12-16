@@ -105,6 +105,10 @@ export async function submitReport(user, data, { hideName = false, quick = false
 
 // Who posted it, as shown on the report.
 export function reporterLabel(r) {
+  if (r.reporterKind === "news") {
+    const n = r.source?.outlets?.length || 1;
+    return `the news (${r.source?.outlet || "news report"}${n > 1 ? ` +${n - 1} more` : ""})`;
+  }
   if (r.reporterKind === "guest") return "an unverified guest";
   if (r.reporterKind === "member") return r.reporterName && !r.hideName ? r.reporterName : "a verified member";
   return "a community member"; // reports from before accounts were required

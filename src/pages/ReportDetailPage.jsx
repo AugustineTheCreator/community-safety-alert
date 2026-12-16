@@ -1,9 +1,9 @@
 // One report: map, badges, "Is it still happening?", updates timeline, confirm and share.
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ChevronLeft, Copy, Flag, Loader2, Navigation, SearchX, Send, Share2, UserCheck } from "lucide-react";
+import { ChevronLeft, Copy, ExternalLink, Flag, Loader2, Navigation, Newspaper, SearchX, Send, Share2, UserCheck } from "lucide-react";
 import { doc, onSnapshot, updateDoc } from "firebase/firestore";
-import { MapContainer, Marker, TileLayer } from "react-leaflet";
+import { Circle, MapContainer, Marker, TileLayer } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import { db } from "../firebase";
 import { useAuth } from "../auth/authContext";
@@ -15,6 +15,7 @@ import { markerIconFor } from "../lib/mapIcons";
 import { markMyReportOver } from "../lib/reports";
 import { binOwnReport, isBinned, restoreReport } from "../lib/bin";
 import { reporterLabel } from "../lib/submitReport";
+import { approxLabel, approxRadiusKm, approxZoom, circleStyle, isNews, newsOutlets } from "../lib/news";
 import { addUpdate, MAX_UPDATE, watchUpdates } from "../lib/updates";
 import { copyLink, logShare, reportUrl, shareText } from "../lib/share";
 import ShareSheet from "../components/ShareSheet";
@@ -172,8 +173,9 @@ export default function ReportDetailPage() {
     <div className="max-w-lg mx-auto pb-[calc(100px+env(safe-area-inset-bottom))]">
       <div className="relative h-[200px] bg-slate-200 overflow-hidden">
         {coords ? (
-          <MapContainer center={[coords.lat, coords.lng]} zoom={15} zoomControl={false} scrollWheelZoom={false} dragging={false} className="h-full w-full">
+          <MapContainer center={[coords.lat, coords.lng]} zoom={approxZoom(report)} zoomControl={false} scrollWheelZoom={false} dragging={false} className="h-full w-full">
             <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+            {approxRadiusKm(report) > 0 && <Circle center={[coords.lat, coords.lng]} radius={approxRadiusKm(report) * 1000} pathOptions={circleStyle(report)} interactive={false} />}
             <Marker position={[coords.lat, coords.lng]} icon={markerIconFor(report.typeValue, report.severity, { faded: over })} />
           </MapContainer>
         ) : (
@@ -204,6 +206,7 @@ export default function ReportDetailPage() {
           {STATUS_PILL[status] && <span className={`h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center ${STATUS_PILL[status]}`}>{getStatus(status).label}</span>}
           {over && status !== "resolved" && status !== "false" && <span className="h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center bg-slate-200 text-slate-700">Probably over</span>}
           {report.reporterKind === "guest" && <span className="h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center bg-amber-100 text-amber-800">Unverified guest</span>}
+          {isNews(report) && <span className="h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center bg-indigo-100 text-indigo-800">From the news</span>}
           {report.hidden && !binned && <span className="h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center bg-yellow-100 text-yellow-800">Hidden by moderators</span>}
         </div>
         <div>
@@ -212,6 +215,7 @@ export default function ReportDetailPage() {
             {placeLabel(report)} · {timeAgo(report.createdAt)} · by {mine ? "you" : reporterLabel(report)}
           </p>
           {report.location && report.location !== report.locationName && <p className="text-xs text-slate-500 mt-0.5 break-words">{report.location}</p>}
+          {approxLabel(report) && <p className="text-xs text-slate-500 mt-0.5">Approximate area: {approxLabel(report).toLowerCase()}</p>}
           {badge && (
             <div className="mt-2">
               <ReporterBadge badge={badge} />
@@ -220,6 +224,31 @@ export default function ReportDetailPage() {
         </div>
 
         {notice && <Message kind={notice.kind} onClose={() => setNotice(null)}>{notice.text}</Message>}
+
+        {isNews(report) && (
+          <div className="bg-indigo-50 border border-indigo-100 rounded-[18px] p-3.5 space-y-2">
+            <p className="text-sm font-semibold text-indigo-900 flex items-center gap-1.5">
+              <Newspaper size={16} aria-hidden="true" />
+              From the news
+            </p>
+            <p className="text-[13px] text-indigo-900/80">
+              The app found this in news reports and posted it automatically. The place and details come from the story and may not be exact.
+            </p>
+            <ul className="space-y-1.5">
+              {newsOutlets(report).map((o) => (
+                <li key={o.url}>
+                  <a href={o.url} target="_blank" rel="noreferrer" className="flex items-start gap-2 bg-white rounded-xl border border-indigo-100 px-3 py-2">
+                    <span className="flex-1 min-w-0">
+                      <span className="block text-xs font-semibold text-indigo-700">{o.name}</span>
+                      <span className="block text-[13px] text-slate-800 line-clamp-2">{o.headline}</span>
+                    </span>
+                    <ExternalLink size={15} className="shrink-0 mt-0.5 text-indigo-500" aria-hidden="true" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {binned && (
           <div className="bg-orange-50 border border-orange-200 rounded-[18px] p-3.5 space-y-2">
