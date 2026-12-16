@@ -1,6 +1,6 @@
 // All writes to the `incidents` collection go through here, so the fields always
 // match what firestore.rules expects.
-import { deleteDoc, doc, serverTimestamp, updateDoc, writeBatch } from "firebase/firestore";
+import { doc, serverTimestamp, updateDoc, writeBatch } from "firebase/firestore";
 import { db } from "../firebase";
 import { getCategory, getSeverity, getStatus } from "../constants/categories";
 import { addLogEntry } from "./adminLog";
@@ -36,10 +36,6 @@ export function moderateReport(id, changes) {
   if ("status" in changes) update.status = changes.status;
   if ("hidden" in changes) update.hidden = Boolean(changes.hidden);
   return updateDoc(doc(db, "incidents", id), update);
-}
-
-export function deleteReport(id) {
-  return deleteDoc(doc(db, "incidents", id));
 }
 
 // ---- Admin actions: each one is written together with an activity-log entry. ----
@@ -93,13 +89,6 @@ export async function adminEditReport(user, report, fields, moderation = null) {
   batch.update(doc(db, "incidents", report.id), update);
   addLogEntry(batch, user, { action: "edit", report: { ...report, ...update }, details: notes.join(" · ") });
   if (moderation && moderation.status !== getStatus(report.status).value) addStatusUpdate(batch, user, report.id, moderation.status);
-  await batch.commit();
-}
-
-export async function adminDeleteReport(user, report) {
-  const batch = writeBatch(db);
-  batch.delete(doc(db, "incidents", report.id));
-  addLogEntry(batch, user, { action: "delete", report });
   await batch.commit();
 }
 

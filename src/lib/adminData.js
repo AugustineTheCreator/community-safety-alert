@@ -70,6 +70,7 @@ export function buildPeople(data, myUid) {
       verified: list.filter(isAccurate).length,
       falseCount: list.filter((r) => r.status === "false").length,
       hidden: list.filter((r) => r.hidden).length,
+      binned: list.filter((r) => r.binnedAt).length,
       confirms: list.reduce((n, r) => n + confirmCount(r), 0),
       flags: list.reduce((n, r) => n + flagCount(r), 0),
       lastReportAt: ms(list[0]?.createdAt),
