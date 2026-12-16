@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { BarChart3, EyeOff, Flag, History, ListChecks, Lock, MapPin, ShieldCheck, UserRound, Users } from "lucide-react";
+import { BarChart3, EyeOff, Trash2, Flag, History, ListChecks, Lock, MapPin, ShieldCheck, UserRound, Users } from "lucide-react";
 import { Link } from "react-router-dom";
 import { collection, onSnapshot, query, where } from "firebase/firestore";
 import { DEFAULT_PERIOD, PERIODS, periodCutoff } from "../lib/periods";
@@ -7,7 +7,7 @@ import { db } from "../firebase";
 import { useAuth } from "../auth/authContext";
 import { CATEGORIES, SEVERITIES, STATUSES, getCategory, getSeverity, getStatus } from "../constants/categories";
 import { setGeocodingProvider, watchGeocodingProvider } from "../lib/geocodeSettings";
-import { adminDeleteReport, adminSetHidden, adminSetStatus, isLegacy, sortNewestFirst, upgradeLegacyReport } from "../lib/reports";
+import { adminSetHidden, adminSetStatus, isLegacy, sortNewestFirst, upgradeLegacyReport } from "../lib/reports";
 import { formatTime, placeLabel } from "../lib/format";
 import { confirmCount, flagCount } from "../lib/community";
 import { CategoryBadge, ConfirmDeleteButton, IconText, Message, SeverityBadge, StatusBadge } from "./ui";
@@ -16,6 +16,8 @@ import AdminActivity from "./AdminActivity";
 import AdminQueue from "./AdminQueue";
 import AdminStats from "./AdminStats";
 import AdminPeople from "./AdminPeople";
+import AdminBin from "./AdminBin";
+import { adminBinReport, isBinned } from "../lib/bin";
 import PageHeader from "./shell/PageHeader";
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
@@ -187,7 +189,12 @@ function AdminReportCard({ report, onEdit, onNotice }) {
                 >
                   Edit
                 </button>
-                <ConfirmDeleteButton disabled={busy} onConfirm={() => act(() => adminDeleteReport(user, report), "Report deleted.")} />
+                <ConfirmDeleteButton
+                  disabled={busy}
+                  confirmLabel="Yes, move to Bin"
+                  busyLabel="Moving…"
+                  onConfirm={() => act(() => adminBinReport(user, report), "Moved to the Bin. You can restore it from the Bin tab.")}
+                />
               </>
             )}
             {!isAdmin && (
@@ -311,7 +318,7 @@ export default function AdminDashboard() {
     return onSnapshot(
       q,
       (snap) => {
-        setReports(sortNewestFirst(snap.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) }))));
+        setReports(sortNewestFirst(snap.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) })).filter((r) => !isBinned(r))));
         setStatus("ready");
       },
       (err) => {
@@ -401,6 +408,7 @@ export default function AdminDashboard() {
           { value: "people", label: "People", icon: UserRound, adminOnly: true },
           { value: "stats", label: "Stats", icon: BarChart3, adminOnly: true },
           { value: "activity", label: "Activity", icon: History, adminOnly: true },
+          { value: "bin", label: "Bin", icon: Trash2, adminOnly: true },
         ].filter((t) => isAdmin || !t.adminOnly).map((t) => (
           <button
             key={t.value}
@@ -422,6 +430,7 @@ export default function AdminDashboard() {
       {isAdmin && view === "activity" && <AdminActivity />}
       {isAdmin && view === "stats" && <AdminStats />}
       {isAdmin && view === "people" && <AdminPeople />}
+      {isAdmin && view === "bin" && <AdminBin />}
 
       {view === "review" && status === "loading" && <p className="text-slate-500">Loading reports…</p>}
       {view === "review" && status === "ready" && (
