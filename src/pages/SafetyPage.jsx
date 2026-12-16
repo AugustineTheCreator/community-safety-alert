@@ -1,12 +1,15 @@
 // Safety tab: safety tips, how reporting works, and why to have an account.
 import { Link, useSearchParams } from "react-router-dom";
-import { BadgeCheck } from "lucide-react";
-import { ACCOUNT_REASONS, REPORTING_GUIDE, SAFETY_TIPS } from "../constants/safety";
+import { BadgeCheck, Newspaper, UserRound, UserRoundX } from "lucide-react";
+import { ACCOUNT_REASONS, REPORTING_GUIDE, REPORT_SOURCES, SAFETY_TIPS } from "../constants/safety";
+import { NewsExplainerList } from "../components/NewsExplainer";
 import EmergencyNumbers from "../components/EmergencyNumbers";
 import TabHeader from "../components/shell/TabHeader";
 import { useAuth } from "../auth/authContext";
 import { useAppState } from "../state/appState";
 import { tipOfTheDay } from "../lib/tips";
+
+const SOURCE_ICON = { member: { icon: UserRound, tone: "bg-blue-100 text-blue-700" }, guest: { icon: UserRoundX, tone: "bg-amber-100 text-amber-800" }, news: { icon: Newspaper, tone: "bg-indigo-100 text-indigo-700" } };
 
 const TABS = [
   { id: "tips", label: "Safety tips" },
@@ -64,6 +67,7 @@ export default function SafetyPage() {
       )}
 
       {tab === "reporting" && (
+        <>
         <ol className="bg-white border border-slate-200 rounded-[20px] overflow-hidden divide-y divide-slate-100">
           {REPORTING_GUIDE.map((g, i) => (
             <li key={g.title} className="flex gap-3 px-3.5 py-3">
@@ -75,6 +79,35 @@ export default function SafetyPage() {
             </li>
           ))}
         </ol>
+
+        <section aria-labelledby="sources-title" className="space-y-2 pt-1">
+          <h2 id="sources-title" className="text-[15px] font-bold px-1">Where reports come from</h2>
+          <ul className="bg-white border border-slate-200 rounded-[20px] overflow-hidden divide-y divide-slate-100">
+            {REPORT_SOURCES.map((r) => {
+              const S = SOURCE_ICON[r.kind];
+              return (
+                <li key={r.kind} className="flex gap-3 px-3.5 py-3">
+                  <span className={`h-9 w-9 shrink-0 rounded-xl flex items-center justify-center ${S.tone}`}>
+                    <S.icon size={18} aria-hidden="true" />
+                  </span>
+                  <div>
+                    <p className="text-sm font-semibold">{r.title}</p>
+                    <p className="text-[13px] text-slate-600 leading-snug">{r.text}</p>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+
+        <section id="news" aria-labelledby="news-title" className="bg-white border border-slate-200 rounded-[20px] p-3.5 space-y-3">
+          <h2 id="news-title" className="text-[15px] font-bold flex items-center gap-2">
+            <Newspaper size={18} className="text-indigo-600" aria-hidden="true" />
+            How news reports work
+          </h2>
+          <NewsExplainerList />
+        </section>
+        </>
       )}
 
       {tab === "account" && (

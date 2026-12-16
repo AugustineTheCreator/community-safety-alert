@@ -27,6 +27,22 @@ export const REPORTING_GUIDE = [
   { title: "No names, faces or accusations", text: "Don't name or describe private people as suspects. Moderators remove reports that do." },
   { title: "Update it, or say it's over", text: "Add an update if things change. When it's over, tap \"It's over\" so the map stays accurate." },
   { title: "False reports are removed", text: "People can flag reports as false. Moderators remove them, and accounts that post false reports lose access." },
+  { title: "Old reports close by themselves", text: "If nothing new happens on a report for a while (hours for a crash or fire, days for a flood or missing person), it's marked Resolved so the map only shows what's current." },
+];
+
+// "Where reports come from": shown on the Safety tab (Reporting) and in the pop-up on news reports.
+export const REPORT_SOURCES = [
+  { kind: "member", title: "Members", text: "People with an account. Their reports show as from a verified member, and they can confirm or flag others' reports." },
+  { kind: "guest", title: "Guests", text: "People without an account can send one emergency quick report a day. These show as \"Unverified guest\"." },
+  { kind: "news", title: "From the news", text: "The app also reads Nigerian news sites every 30 minutes and posts emergencies it finds there. These carry a \"From the news\" label." },
+];
+
+export const NEWS_EXPLAINER = [
+  { title: "Found and posted automatically", text: "Every 30 minutes the app reads trusted Nigerian news sites. Stories about emergencies like kidnappings, fires, floods, crashes and attacks are turned into reports. No person checks each one first, so they appear quickly." },
+  { title: "Checked before posting", text: "Each story is scored on how clearly it describes an incident, how precise the place is, how recent it is, and how many outlets reported it. Only stories that score high enough are posted. Sport, politics, court cases and old stories are skipped." },
+  { title: "The place may be approximate", text: "News often names only a town or state. Then the map shows a dashed circle instead of an exact pin, and the report says \"Approximate area\"." },
+  { title: "Read the full story at the source", text: "The app keeps only the headline and a link, and writes its own short summary. Open the outlet's story for the details. When more outlets report the same incident, they're added to the same report." },
+  { title: "Help keep it accurate", text: "If you're there, tap \"Yes, still there\" or \"It's over\". If it's wrong, tap \"This seems false\". Moderators remove wrong news reports, and outlets with many wrong reports count for less." },
 ];
 
 export const ACCOUNT_REASONS = [
@@ -41,5 +57,6 @@ export const TIP_BANNERS = [
   ...SAFETY_TIPS.map((t) => ({ id: `safety-${t.id}`, kind: "safety", kicker: `Safety tip · ${t.title}`, title: t.tip.split(". ")[0].replace(/\.$/, ""), body: t.tip.split(". ").slice(1).join(". "), to: "/safety", cta: "More safety tips", icon: t.icon, color: t.color, bg: t.bg })),
   { id: "honest", kind: "honest", kicker: "Report responsibly", title: "Only report what you saw", body: "False reports scare people and get removed. If you're unsure, say so.", to: "/safety?tab=reporting", cta: "How reporting works", icon: ShieldAlert, color: "#B45309", bg: "#FEF3C7" },
   { id: "over", kind: "honest", kicker: "Keep the map accurate", title: "Tap \"It's over\" when it's over", body: "Old reports fade from the map when people say they've ended.", to: "/safety?tab=reporting", cta: "How reporting works", icon: Users, color: "#15803D", bg: "#DCFCE7" },
+  { id: "news", kind: "honest", kicker: "From the news", title: "Some reports come from the news", body: "The app posts emergencies it finds in Nigerian news. The place can be approximate.", to: "/safety?tab=reporting", cta: "How news reports work", icon: ShieldAlert, color: "#4338CA", bg: "#E0E7FF" },
   { id: "account", kind: "account", guestOnly: true, kicker: "Why sign in", title: "Make your reports count", body: "Members' reports are trusted, and you can confirm what others share.", to: "/safety?tab=account", cta: "See why", icon: Users, color: "#1D4ED8", bg: "#DBEAFE" },
 ];
