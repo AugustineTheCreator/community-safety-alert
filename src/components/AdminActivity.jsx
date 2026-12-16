@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRightLeft, Award, BadgeCheck, Eye, EyeOff, History, Pencil, Settings, ShieldCheck, Trash2, UserRoundCheck, UserRoundX } from "lucide-react";
+import { ArchiveRestore, ArrowRightLeft, Award, BadgeCheck, Eye, EyeOff, History, Pencil, Settings, ShieldCheck, Trash2, UserRoundCheck, UserRoundX } from "lucide-react";
 import { downloadCsv, tsDate } from "../lib/csv";
 import { watchAdminLog } from "../lib/adminLog";
 import { formatTime } from "../lib/format";
@@ -11,7 +11,9 @@ const ACTIONS = {
   hide: { verb: "hid a report from the public", icon: EyeOff, tone: "bg-yellow-50 text-yellow-800" },
   unhide: { verb: "made a report visible again", icon: Eye, tone: "bg-green-50 text-green-700" },
   edit: { verb: "edited a report", icon: Pencil, tone: "bg-gray-100 text-gray-700" },
-  delete: { verb: "deleted a report", icon: Trash2, tone: "bg-red-50 text-red-700" },
+  delete: { verb: "deleted a report forever", icon: Trash2, tone: "bg-red-50 text-red-700" },
+  bin: { verb: "moved a report to the Bin", icon: Trash2, tone: "bg-orange-50 text-orange-700" },
+  restore: { verb: "restored a report from the Bin", icon: ArchiveRestore, tone: "bg-green-50 text-green-700" },
   geocoding: { verb: "changed a setting", icon: Settings, tone: "bg-purple-50 text-purple-700" },
   badge: { verb: "changed a badge", icon: Award, tone: "bg-violet-50 text-violet-700" },
   moderator: { verb: "changed a moderator", icon: ShieldCheck, tone: "bg-indigo-50 text-indigo-700" },
@@ -25,7 +27,7 @@ const FILTERS = [
   { value: "status", label: "Status changes" },
   { value: "visibility", label: "Hide / unhide" },
   { value: "edit", label: "Edits" },
-  { value: "delete", label: "Deletions" },
+  { value: "bin", label: "Bin, restore, delete" },
   { value: "geocoding", label: "Settings" },
   { value: "people", label: "Badges, moderators, suspensions" },
 ];
@@ -57,6 +59,7 @@ export default function AdminActivity() {
     if (!entries) return [];
     if (filter === "all") return entries;
     if (filter === "visibility") return entries.filter((e) => e.action === "hide" || e.action === "unhide");
+    if (filter === "bin") return entries.filter((e) => ["bin", "restore", "delete"].includes(e.action));
     if (filter === "people") return entries.filter((e) => ["badge", "moderator", "suspend", "unsuspend", "move"].includes(e.action));
     return entries.filter((e) => e.action === filter);
   }, [entries, filter]);
