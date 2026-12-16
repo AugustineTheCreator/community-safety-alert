@@ -1,0 +1,337 @@
+// News runner: reads Nigerian news, finds reports of incidents, and publishes them to the app
+// as "From the news" reports. Runs on GitHub Actions every 30 minutes.
+//
+//   node scripts/news/run.mjs              real run (needs FIREBASE_SERVICE_ACCOUNT)
+//   node scripts/news/run.mjs --dry        reads the feeds, prints what it would do, writes nothing
+//
+// The mode switch in the admin News tab (settings/news.mode) decides what a real run does:
+//   publish  stories that pass go straight into the app
+//   log      everything is checked and logged, nothing is published
+//   off      the runner only notes that it ran
+import { fileURLToPath } from "node:url";
+import { assess, linkKey } from "./pipeline.js";
+import { fetchFeeds, fetchGdelt } from "./fetch.js";
+import { loadGazetteer } from "./gazetteer.js";
+import { MERGE_HOURS, RUNNER_UID, SEEN_DAYS } from "./config.js";
+
+const HOUR = 3600 * 1000;
+const DAY = 24 * HOUR;
+
+// The app's own names for each kind (src/constants/categories.js).
+export const TYPE_LABELS = {
+  fire: "Fire/Explosion",
+  crime: "Crime/Theft",
+  violence: "Violence/Unrest",
+  kidnapping: "Kidnapping/Missing person",
+  accident: "Road Accident/Traffic",
+  disaster: "Natural Disaster",
+  medical: "Medical Emergency",
+  hazard: "Infrastructure hazard",
+};
+
+const lagosDay = (ms) => new Date(ms + HOUR).toISOString().slice(0, 10);
+const cut = (s, n) => String(s || "").slice(0, n);
+
+export function reportDoc(r, runId, nowMs) {
+  return {
+    typeValue: r.category,
+    type: TYPE_LABELS[r.category] || "Other",
+    severity: r.severity,
+    description: cut(r.description, 1000),
+    location: cut(r.place.label, 300),
+    locationName: cut(r.place.label, 300),
+    coords: { lat: r.place.lat, lng: r.place.lng },
+    area: r.place.area,
+    userId: RUNNER_UID,
+    reporterKind: "news",
+    status: "unverified",
+    hidden: false,
+    incidentAt: new Date(r.at),
+    newsKey: r.placeKey,
+    source: {
+      kind: "news",
+      outlet: r.outlet,
+      headline: cut(r.title, 300),
+      url: r.url,
+      publishedAt: r.story.publishedAt ? new Date(r.story.publishedAt) : null,
+      outlets: [{ name: r.outlet, url: r.url, headline: cut(r.title, 300), publishedAt: r.story.publishedAt || null }],
+      precision: r.place.precision,
+      confidence: r.confidence,
+      matched: r.matched,
+      runId,
+      createdMs: nowMs,
+    },
+  };
+}
+
+// What the run log keeps about one story (no article text, just the headline and why).
+const sample = (r) => ({
+  title: cut(r.title, 200),
+  url: r.url,
+  outlet: r.outlet,
+  reason: cut(r.reason, 120),
+  ...(r.category ? { category: r.category } : {}),
+  ...(r.confidence != null ? { confidence: r.confidence } : {}),
+  ...(r.place ? { place: r.place.label } : {}),
+});
+
+export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false, log = console.log }) {
+  const started = Date.now();
+  const runId = new Date(now).toISOString().replace(/[:.]/g, "-");
+  const settings = (await store.getSettings()) || {};
+  const mode = dry ? "log" : ["publish", "log", "off"].includes(settings.mode) ? settings.mode : "publish";
+  const state = (await store.getState()) || {};
+
+  if (mode === "off") {
+    const run = { at: new Date(now), mode, ms: Date.now() - started, counts: {}, feeds: [], note: "Switched off in the admin News tab" };
+    if (!dry) {
+      await store.saveRun(runId, run);
+      await store.saveState({ ...state, lastRunAt: new Date(now), lastMode: mode });
+    }
+    log("Runner is switched off; nothing to do.");
+    return run;
+  }
+
+  // 1. Fetch
+  const [feeds, gdelt] = await Promise.all([fetchFeeds(fetchImpl, state.feedCache || {}), fetchGdelt(fetchImpl)]);
+  const sources = [...feeds, gdelt];
+  const feedCache = {};
+  for (const f of feeds) feedCache[f.feed.id] = f.cache || {};
+
+  // Seen links: drop those older than SEEN_DAYS.
+  const seenMap = (await store.getSeen()) || {};
+  const nowSec = Math.floor(now / 1000);
+  for (const [k, t] of Object.entries(seenMap)) if (nowSec - t > SEEN_DAYS * 86400) delete seenMap[k];
+  const seen = new Set(Object.keys(seenMap));
+
+  // Recent news reports (for merging) and each outlet's track record (share of its reports binned
+  // or marked false by admins in the last 30 days).
+  const recent = await store.recentNewsReports(now - 30 * DAY);
+  const record = {};
+  for (const r of recent) {
+    const id = r.source?.outletId || r.source?.outlet;
+    if (!id) continue;
+    record[id] ||= { total: 0, bad: 0 };
+    record[id].total += 1;
+    if (r.binnedAt || r.status === "false") record[id].bad += 1;
+  }
+  const trackRecord = {};
+  for (const [id, x] of Object.entries(record)) if (x.total >= 3) trackRecord[id] = 1 - x.bad / x.total;
+  const existing = recent
+    .filter((r) => r.at > now - MERGE_HOURS * 2 * HOUR)
+    .map((r) => ({
+      id: r.id,
+      binned: Boolean(r.binnedAt),
+      typeValue: r.typeValue,
+      placeKey: r.newsKey,
+      at: r.at,
+      pubAt: r.pubAt,
+      outlets: r.source?.outlets?.length || 1,
+      outletNames: (r.source?.outlets || []).map((o) => o.name),
+      headlines: (r.source?.outlets || []).map((o) => o.headline).concat(r.source?.headline || []),
+    }));
+
+  const gazetteer = loadGazetteer();
+  const ctx = { gazetteer, now, existing, seen, trackRecord };
+
+  // Oldest first, so the first outlet to report an incident is the one shown.
+  const items = [];
+  for (const s of sources) for (const it of s.items) items.push({ it, outlet: s.feed.id === "gdelt" ? { id: it.outletId, name: it.outlet } : s.feed });
+  items.sort((a, b) => (Date.parse(a.it.publishedAt) || 0) - (Date.parse(b.it.publishedAt) || 0));
+
+  const counts = { fetched: items.length, fresh: 0, published: 0, merged: 0, near: 0, dropped: 0 };
+  const published = [];
+  const merged = [];
+  const near = [];
+  const dropped = [];
+  const dropReasons = {};
+  const writes = [];
+
+  for (const { it, outlet } of items) {
+    const r = assess(it, outlet, ctx);
+    if (r.decision === "skip") continue;
+    counts.fresh += 1;
+    const key = linkKey(r.url);
+    seen.add(key);
+    seenMap[key] = nowSec;
+
+    if (r.decision === "publish") {
+      const docData = reportDoc({ ...r, outletId: outlet.id }, runId, now);
+      docData.source.outletId = outlet.id;
+      const id = mode === "publish" ? await store.newReportId() : `would-${counts.published}`;
+      if (mode === "publish") writes.push(() => store.addReport(id, docData));
+      existing.push({ id, typeValue: r.category, placeKey: r.placeKey, at: r.at, pubAt: r.story.publishedAt || now, outlets: 1, outletNames: [r.outlet], headlines: [r.title] });
+      counts.published += 1;
+      published.push({ id, ...sample(r), severity: r.severity });
+      log(`PUBLISH ${r.confidence} ${r.category} @ ${r.place.label}: ${r.title}`);
+    } else if (r.decision === "merge" && existing.find((e) => e.id === r.into)?.binned) {
+      // Admins already binned this incident: more stories about it don't bring it back.
+      counts.dropped += 1;
+      dropReasons["incident was binned by admins"] = (dropReasons["incident was binned by admins"] || 0) + 1;
+      dropped.push(sample({ ...r, reason: "incident was binned by admins" }));
+    } else if (r.decision === "merge") {
+      const target = existing.find((e) => e.id === r.into);
+      if (target && !target.outletNames.includes(r.outlet)) {
+        target.outletNames.push(r.outlet);
+        target.outlets += 1;
+        const entry = { name: r.outlet, url: r.url, headline: cut(r.title, 300), publishedAt: r.story.publishedAt || null };
+        if (mode === "publish" && !String(r.into).startsWith("would-")) writes.push(() => store.mergeReport(r.into, entry, r.confidence));
+      }
+      target?.headlines.push(r.title);
+      counts.merged += 1;
+      merged.push({ into: r.into, ...sample(r) });
+      log(`MERGE   into ${r.into} (${r.reason}): ${r.title}`);
+    } else if (r.decision === "near") {
+      counts.near += 1;
+      near.push(sample(r));
+      log(`NEAR    ${r.confidence} ${r.category} @ ${r.place?.label}: ${r.title}`);
+    } else {
+      counts.dropped += 1;
+      const why = r.reason.replace(/\s*\(.*\)$/, "").replace(/^low score.*/, "low score");
+      dropReasons[why] = (dropReasons[why] || 0) + 1;
+      // Keep the interesting drops: those that looked like incidents first.
+      if (r.category || dropped.length < 15) dropped.push(sample(r));
+    }
+  }
+
+  const feedStatus = sources.map((s) => ({
+    id: s.feed.id,
+    name: s.feed.name,
+    ok: s.ok,
+    count: s.items.length,
+    ...(s.notChanged ? { notChanged: true } : {}),
+    ...(s.error ? { error: s.error } : {}),
+  }));
+
+  const run = {
+    at: new Date(now),
+    mode,
+    ms: Date.now() - started,
+    counts,
+    feeds: feedStatus,
+    published: published.slice(0, 40),
+    merged: merged.slice(0, 40),
+    near: near.slice(0, 30),
+    dropped: dropped.slice(0, 40),
+    dropReasons,
+  };
+
+  if (!dry) {
+    for (const w of writes) await w();
+    await store.saveSeen(seenMap);
+    const days = { ...(state.days || {}) };
+    const d = lagosDay(now);
+    const day = { runs: 0, fetched: 0, published: 0, merged: 0, near: 0, dropped: 0, ...(days[d] || {}) };
+    day.runs += 1;
+    for (const k of ["fetched", "published", "merged", "near", "dropped"]) day[k] += counts[k];
+    days[d] = day;
+    for (const k of Object.keys(days)) if (k < lagosDay(now - 30 * DAY)) delete days[k];
+    await store.saveRun(runId, run);
+    await store.saveState({
+      lastRunAt: new Date(now),
+      lastMode: mode,
+      lastMs: run.ms,
+      lastCounts: counts,
+      lastFeeds: feedStatus,
+      feedCache,
+      days,
+      trackRecord,
+    });
+  }
+  log(`Done in ${run.ms} ms: ${JSON.stringify(counts)}`);
+  return run;
+}
+
+// ---- Firestore store ----
+
+async function firestoreStore() {
+  const { initializeApp, cert } = await import("firebase-admin/app");
+  const { getFirestore, FieldValue, Timestamp } = await import("firebase-admin/firestore");
+  const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
+  if (!raw) throw new Error("FIREBASE_SERVICE_ACCOUNT is not set. Add it under Settings → Secrets and variables → Actions.");
+  initializeApp({ credential: cert(JSON.parse(raw)) });
+  const db = getFirestore();
+  const ms = (v) => (v instanceof Timestamp ? v.toMillis() : v?.toMillis ? v.toMillis() : typeof v === "number" ? v : 0);
+  return {
+    async getSettings() {
+      return (await db.doc("settings/news").get()).data();
+    },
+    async getState() {
+      return (await db.doc("meta/newsRunner").get()).data();
+    },
+    async saveState(s) {
+      await db.doc("meta/newsRunner").set(s);
+    },
+    async getSeen() {
+      return (await db.doc("meta/newsSeen").get()).data()?.links || {};
+    },
+    async saveSeen(links) {
+      await db.doc("meta/newsSeen").set({ links, updatedAt: FieldValue.serverTimestamp() });
+    },
+    async recentNewsReports(sinceMs) {
+      // One range filter only, so no extra index is needed; news reports are picked out here.
+      const snap = await db.collection("incidents").where("createdAt", ">=", Timestamp.fromMillis(sinceMs)).get();
+      return snap.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .filter((r) => r.reporterKind === "news")
+        .map((r) => ({ ...r, at: ms(r.incidentAt) || ms(r.createdAt), pubAt: ms(r.source?.publishedAt) || ms(r.createdAt) }));
+    },
+    async newReportId() {
+      return db.collection("incidents").doc().id;
+    },
+    async addReport(id, data) {
+      await db.doc(`incidents/${id}`).set({ ...data, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
+    },
+    async mergeReport(id, outlet, confidence) {
+      await db.doc(`incidents/${id}`).update({
+        "source.outlets": FieldValue.arrayUnion(outlet),
+        "source.confidence": confidence,
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+    },
+    async saveRun(id, run) {
+      await db.doc(`runnerRuns/${id}`).set(run);
+      // Keep the last 14 days of runs.
+      const old = await db.collection("runnerRuns").where("at", "<", new Date(Date.now() - 14 * DAY)).limit(200).get();
+      if (!old.empty) {
+        const b = db.batch();
+        old.docs.forEach((d) => b.delete(d.ref));
+        await b.commit();
+      }
+    },
+  };
+}
+
+// A store that keeps everything in memory, for --dry runs and tests.
+export function memoryStore(seed = {}) {
+  const s = { settings: seed.settings || null, state: seed.state || null, seen: seed.seen || {}, reports: seed.reports || [], runs: {}, nextId: 1 };
+  return {
+    data: s,
+    getSettings: async () => s.settings,
+    getState: async () => s.state,
+    saveState: async (x) => void (s.state = x),
+    getSeen: async () => ({ ...s.seen }),
+    saveSeen: async (x) => void (s.seen = x),
+    recentNewsReports: async () => s.reports.map((r) => ({ ...r, at: r.at ?? r.source?.createdMs, pubAt: r.source?.publishedAt?.getTime?.() || r.source?.createdMs })),
+    newReportId: async () => `r${s.nextId++}`,
+    addReport: async (id, d) => void s.reports.push({ id, ...d, at: d.incidentAt.getTime() }),
+    mergeReport: async (id, outlet, confidence) => {
+      const r = s.reports.find((x) => x.id === id);
+      r.source.outlets.push(outlet);
+      r.source.confidence = confidence;
+    },
+    saveRun: async (id, run) => void (s.runs[id] = run),
+  };
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const dry = process.argv.includes("--dry");
+  const store = dry ? memoryStore() : await firestoreStore();
+  try {
+    await runOnce({ store, fetchImpl: fetch, dry });
+    process.exit(0);
+  } catch (err) {
+    console.error(err);
+    process.exit(1);
+  }
+}
