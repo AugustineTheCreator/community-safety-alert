@@ -51,6 +51,9 @@ export default function ReportRow({ report, area }) {
             {report.reporterKind === "guest" && (
               <span className="shrink-0 text-[11px] font-semibold rounded-full px-2 py-0.5 bg-amber-100 text-amber-800">Unverified guest</span>
             )}
+            {report.reporterKind === "news" && (
+              <span className="shrink-0 text-[11px] font-semibold rounded-full px-2 py-0.5 bg-indigo-100 text-indigo-800">From the news</span>
+            )}
           </div>
           <p className="mt-0.5 text-[13px] text-slate-700 line-clamp-2 break-words">{report.description}</p>
           <p className="mt-1 text-xs text-slate-500 truncate">

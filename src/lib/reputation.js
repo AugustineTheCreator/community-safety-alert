@@ -26,7 +26,7 @@ export function reporterStats(reports, now = Date.now()) {
   monthStart.setHours(0, 0, 0, 0);
   const byUser = new Map();
   for (const r of reports) {
-    if (!r.userId || r.reporterKind === "guest") continue;
+    if (!r.userId || r.reporterKind === "guest" || r.reporterKind === "news") continue;
     let s = byUser.get(r.userId);
     if (!s) {
       s = { uid: r.userId, name: "", nameAt: 0, reports: 0, verified: 0, falseCount: 0, confirms: 0, flags: 0, monthVerified: 0, lastAt: 0 };

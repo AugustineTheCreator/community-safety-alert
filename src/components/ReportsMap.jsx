@@ -8,6 +8,7 @@ import "leaflet/dist/leaflet.css";
 import { getSeverity, hasValidCoords } from "../constants/categories";
 import { isOver } from "../lib/community";
 import { LAGOS, clusterIcon, markerIconFor, myLocationIcon } from "../lib/mapIcons";
+import { approxRadiusKm, circleStyle } from "../lib/news";
 
 function Fit({ center, radiusKm, points, fitKey }) {
   const map = useMap();
@@ -51,6 +52,11 @@ export default function ReportsMap({ reports, center, radiusKm, me, onSelect, cl
       {center && radiusKm && (
         <Circle center={[center.lat, center.lng]} radius={radiusKm * 1000} pathOptions={{ color: "#2563eb", weight: 1, fillOpacity: 0.05 }} />
       )}
+      {mapped
+        .filter((r) => approxRadiusKm(r) > 0)
+        .map((r) => (
+          <Circle key={`area-${r.id}`} center={[r.coords.lat, r.coords.lng]} radius={approxRadiusKm(r) * 1000} pathOptions={circleStyle(r)} interactive={false} />
+        ))}
       {me && <Marker position={[me.lat, me.lng]} icon={myLocationIcon} zIndexOffset={1000} />}
       <MarkerClusterGroup chunkedLoading iconCreateFunction={clusterIcon} showCoverageOnHover={false} maxClusterRadius={50}>
         {mapped.map((r) => {
