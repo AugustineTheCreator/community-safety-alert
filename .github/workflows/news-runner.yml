@@ -1,0 +1,48 @@
+name: News runner
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: news-runner
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install
+        run: npm install --prefix scripts/news --no-audit --no-fund
+
+      - name: Read the news
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: node scripts/news/run.mjs
+
+      # GitHub pauses scheduled jobs after 60 days without commits. This adds an empty
+      # commit when the last one is more than 45 days old, so the runner keeps going.
+      - name: Keep the schedule alive
+        if: github.event_name == 'schedule'
+        run: |
+          last=$(git log -1 --format=%ct)
+          now=$(date +%s)
+          if [ $(( (now - last) / 86400 )) -ge 45 ]; then
+            git config user.name "news-runner"
+            git config user.email "news-runner@users.noreply.github.com"
+            git commit --allow-empty -m "Keep the news runner schedule active"
+            git push
+          fi
