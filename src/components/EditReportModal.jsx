@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { CATEGORIES, SEVERITIES, STATUSES, getSeverity, getStatus } from "../constants/categories";
 import { adminEditReport, adminModerate, editReportContent, MAX_DESCRIPTION, MAX_LOCATION } from "../lib/reports";
@@ -79,7 +80,8 @@ export default function EditReportModal({ report, asAdmin = false, onClose, onSa
     }
   };
 
-  return (
+  // Rendered into <body> so the dimmed background covers the whole screen.
+  return createPortal(
     <div
       className="fixed inset-0 z-[2000] bg-black/40 flex items-end sm:items-center justify-center p-0 sm:p-4"
       onMouseDown={(e) => e.target === e.currentTarget && !saving && onClose()}
@@ -185,6 +187,7 @@ export default function EditReportModal({ report, asAdmin = false, onClose, onSa
           </button>
         </div>
       </form>
-    </div>
+    </div>,
+    document.body
   );
 }
