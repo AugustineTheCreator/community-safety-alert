@@ -5,6 +5,7 @@ import { adminEditReport, adminModerate, editReportContent, MAX_DESCRIPTION, MAX
 import { useAuth } from "../auth/authContext";
 import { inputClass } from "../lib/format";
 import { Message } from "./ui";
+import { useBackToClose } from "../lib/useBackToClose";
 
 // Edit a report. Owners can change the content; admins can also change status/visibility.
 export default function EditReportModal({ report, asAdmin = false, onClose, onSaved }) {
@@ -19,7 +20,8 @@ export default function EditReportModal({ report, asAdmin = false, onClose, onSa
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
-  // Close on Escape
+  // Close on Escape or the phone's back gesture
+  useBackToClose(onClose);
   useEffect(() => {
     const onKey = (e) => e.key === "Escape" && !saving && onClose();
     window.addEventListener("keydown", onKey);
