@@ -1,28 +1,56 @@
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { useBackToClose } from "../../lib/useBackToClose";
 
+const CLOSE_MS = 220;
+// The page colour (#F4F6FA) seen through the dimmed backdrop, so the phone's status bar
+// darkens together with the page.
+const DIMMED_THEME = "#8D929C";
+
 // Bottom panel that slides up over a dimmed page. Closes on the backdrop, Escape, ✕ or the
-// phone's back gesture.
+// phone's back gesture, sliding back down. Rendered into <body>, so the dimmed backdrop
+// always covers the whole screen, whatever page opens it.
 export default function Sheet({ title, onClose, children, labelledBy }) {
   const panel = useRef(null);
-  useBackToClose(onClose);
+  const [closing, setClosing] = useState(false);
+  const closingRef = useRef(false);
 
-  useEffect(() => {
-    const onKey = (e) => e.key === "Escape" && onClose();
-    document.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    panel.current?.focus();
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prev;
-    };
+  const close = useCallback(() => {
+    if (closingRef.current) return;
+    closingRef.current = true;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      onClose();
+      return;
+    }
+    setClosing(true);
+    setTimeout(onClose, CLOSE_MS);
   }, [onClose]);
 
-  return (
+  useBackToClose(close);
+
+  useEffect(() => {
+    const onKey = (e) => e.key === "Escape" && close();
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [close]);
+
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const meta = document.querySelector('meta[name="theme-color"]');
+    const prevTheme = meta?.getAttribute("content");
+    meta?.setAttribute("content", DIMMED_THEME);
+    panel.current?.focus();
+    return () => {
+      document.body.style.overflow = prev;
+      if (meta && prevTheme) meta.setAttribute("content", prevTheme);
+    };
+  }, []);
+
+  return createPortal(
     <div className="fixed inset-0 z-[1000] flex items-end justify-center" role="presentation">
-      <div className="absolute inset-0 bg-slate-900/45 anim-fade" onClick={onClose} />
+      <div className={`absolute inset-0 bg-slate-900/45 ${closing ? "anim-fade-out" : "anim-fade"}`} onClick={close} />
       <section
         ref={panel}
         tabIndex={-1}
@@ -30,12 +58,14 @@ export default function Sheet({ title, onClose, children, labelledBy }) {
         aria-modal="true"
         aria-label={labelledBy ? undefined : title}
         aria-labelledby={labelledBy}
-        className="relative w-full max-w-lg max-h-[92vh] overflow-y-auto bg-white rounded-t-[28px] px-5 pt-2.5 pb-[calc(24px+env(safe-area-inset-bottom))] anim-rise outline-none"
+        className={`relative w-full max-w-lg max-h-[92vh] overflow-y-auto overscroll-contain bg-white rounded-t-[28px] px-5 pt-2.5 pb-[calc(24px+env(safe-area-inset-bottom))] outline-none ${
+          closing ? "anim-sink" : "anim-rise"
+        }`}
       >
         <span aria-hidden="true" className="block w-10 h-[5px] rounded-full bg-slate-300 mx-auto mb-3" />
         <button
           type="button"
-          onClick={onClose}
+          onClick={close}
           aria-label="Close"
           className="absolute right-3 top-3 h-9 w-9 rounded-full flex items-center justify-center text-slate-500 hover:bg-slate-100"
         >
@@ -43,6 +73,7 @@ export default function Sheet({ title, onClose, children, labelledBy }) {
         </button>
         {children}
       </section>
-    </div>
+    </div>,
+    document.body
   );
 }
