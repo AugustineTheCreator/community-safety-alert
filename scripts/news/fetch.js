@@ -1,7 +1,7 @@
 // Reading the outlets' feeds and the GDELT news index. Each source is fetched at most once
 // per run, with a clear user agent, a 20-second time limit, and "only if changed" headers.
 import { XMLParser } from "fast-xml-parser";
-import { FEEDS, GDELT, USER_AGENT } from "./config.js";
+import { FEEDS, GDELT, GOOGLE_NEWS, USER_AGENT } from "./config.js";
 
 const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "@", textNodeName: "#text", cdataPropName: false });
 const asArray = (x) => (x == null ? [] : Array.isArray(x) ? x : [x]);
@@ -55,7 +55,7 @@ export async function fetchFeeds(fetchImpl, cache = {}) {
       try {
         const res = await get(f.url, fetchImpl, headers);
         if (res.status === 304) return { feed: f, ok: true, items: [], notChanged: true, cache: c };
-        if (!res.ok) return { feed: f, ok: false, items: [], error: `HTTP ${res.status}`, cache: c };
+        if (!res.ok) return viaGoogle(f, fetchImpl, `HTTP ${res.status}`, c);
         const items = parseFeed(await res.text()).map((it) => ({ ...it, outlet: f.name }));
         return {
           feed: f,
@@ -64,10 +64,61 @@ export async function fetchFeeds(fetchImpl, cache = {}) {
           cache: { etag: res.headers.get("etag") || null, lastModified: res.headers.get("last-modified") || null },
         };
       } catch (err) {
-        return { feed: f, ok: false, items: [], error: String(err?.name === "AbortError" ? "timed out" : err?.message || err).slice(0, 120), cache: c };
+        return viaGoogle(f, fetchImpl, String(err?.name === "AbortError" ? "timed out" : err?.message || err).slice(0, 120), c);
       }
     })
   );
+}
+
+// Google News items: title "Headline - Outlet", link through news.google.com, <source url=...>.
+export function parseGoogleNews(xml) {
+  const doc = parser.parse(xml);
+  return asArray(doc.rss?.channel?.item).map((it) => {
+    const src = it.source;
+    const outlet = text(src) || "";
+    const host = (() => {
+      try {
+        return new URL(src?.["@url"] || "").host.replace(/^www\./, "");
+      } catch {
+        return "";
+      }
+    })();
+    let title = text(it.title);
+    if (outlet && title.endsWith(` - ${outlet}`)) title = title.slice(0, -(outlet.length + 3));
+    return { title, url: text(it.link), summary: "", publishedAt: text(it.pubDate) || null, tags: [], outlet, host };
+  });
+}
+
+async function googleNews(q, fetchImpl) {
+  const params = new URLSearchParams({ q, ...GOOGLE_NEWS.params });
+  const res = await get(`${GOOGLE_NEWS.url}?${params}`, fetchImpl);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return parseGoogleNews(await res.text());
+}
+
+// An outlet that refused us: read its last day of stories through Google News instead.
+async function viaGoogle(f, fetchImpl, error, cache) {
+  const host = new URL(f.url).host.replace(/^www\./, "");
+  try {
+    const items = (await googleNews(`site:${host} when:1d`, fetchImpl)).map((it) => ({ ...it, outlet: f.name }));
+    return { feed: f, ok: true, items, via: "Google News", directError: error, cache };
+  } catch (err) {
+    return { feed: f, ok: false, items: [], error: `${error}; Google News: ${String(err?.message || err).slice(0, 60)}`, cache };
+  }
+}
+
+// The broad keyword search on Google News (any Nigerian outlet), like GDELT.
+export async function fetchGoogleSearch(fetchImpl) {
+  const feed = { id: "gnews", name: "Google News search" };
+  try {
+    const items = (await googleNews(GOOGLE_NEWS.query, fetchImpl)).map((it) => {
+      const known = DOMAIN_NAMES[it.host];
+      return { ...it, outlet: known?.name || it.outlet || it.host, outletId: known?.id || it.host || "gnews" };
+    });
+    return { feed, ok: true, items };
+  } catch (err) {
+    return { feed, ok: false, items: [], error: String(err?.message || err).slice(0, 120) };
+  }
 }
 
 const DOMAIN_NAMES = Object.fromEntries(FEEDS.map((f) => [new URL(f.url).host.replace(/^www\./, ""), f]));
@@ -75,7 +126,7 @@ const DOMAIN_NAMES = Object.fromEntries(FEEDS.map((f) => [new URL(f.url).host.re
 // GDELT dates look like 20261216T083000Z.
 const gdeltDate = (s) => (s && /^\d{8}T\d{6}Z$/.test(s) ? `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}T${s.slice(9, 11)}:${s.slice(11, 13)}:${s.slice(13, 15)}Z` : null);
 
-export async function fetchGdelt(fetchImpl) {
+async function fetchGdeltOnce(fetchImpl) {
   const q = new URLSearchParams({ query: GDELT.query, mode: "artlist", format: "json", maxrecords: String(GDELT.maxrecords), timespan: GDELT.timespan, sort: "datedesc" });
   const feed = { id: "gdelt", name: "GDELT news index" };
   try {
@@ -99,4 +150,13 @@ export async function fetchGdelt(fetchImpl) {
   } catch (err) {
     return { feed, ok: false, items: [], error: String(err?.message || err).slice(0, 120) };
   }
+}
+
+// GDELT is sometimes slow or drops connections: one retry after a short wait.
+export async function fetchGdelt(fetchImpl) {
+  const first = await fetchGdeltOnce(fetchImpl);
+  if (first.ok) return first;
+  await new Promise((r) => setTimeout(r, 4000));
+  const second = await fetchGdeltOnce(fetchImpl);
+  return second.ok ? second : { ...second, error: second.error === "fetch failed" ? "couldn't connect (tried twice)" : second.error };
 }

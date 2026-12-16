@@ -25,6 +25,15 @@ export const GDELT = {
   maxrecords: 100,
 };
 
+// Google News RSS: a backup route for outlets that block GitHub's servers, and a second
+// broad search alongside GDELT. Links go through news.google.com to the outlet's story.
+export const GOOGLE_NEWS = {
+  url: "https://news.google.com/rss/search",
+  params: { hl: "en-NG", gl: "NG", ceid: "NG:en" },
+  query:
+    '(kidnapped OR abducted OR gunmen OR bandits OR "armed robbers" OR explosion OR "building collapse" OR "fire guts" OR inferno OR flood OR "boat capsized" OR "auto crash" OR "cult clash") Nigeria when:1d',
+};
+
 export const MAX_AGE_HOURS = 72; // incidents older than this are dropped
 export const SEEN_DAYS = 7; // links remembered for this long, so each story is handled once
 export const MERGE_HOURS = 48; // stories this close in time about the same incident are merged
