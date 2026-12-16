@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
-import { Check, MessageCircle } from "lucide-react";
+import { Check, Share2 } from "lucide-react";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "../../firebase";
 import { useAuth } from "../../auth/authContext";
 import { useAppState } from "../../state/appState";
-import { reportUrl, shareText, whatsappLink } from "../../lib/share";
+import { reportUrl, shareText } from "../../lib/share";
+import ShareSheet from "../../components/ShareSheet";
 
 const NEXT = [
   "People nearby can confirm it or say it's over.",
@@ -19,6 +20,7 @@ export default function ReportSentPage() {
   const { isGuest } = useAuth();
   const { openSignIn } = useAppState();
   const [report, setReport] = useState(null);
+  const [sharing, setSharing] = useState(false);
   const guest = state?.guest ?? isGuest;
 
   useEffect(() => {
@@ -28,7 +30,7 @@ export default function ReportSentPage() {
   }, [id]);
 
   const place = state?.place || report?.locationName;
-  const wa = report ? whatsappLink(shareText(report), reportUrl(id)) : whatsappLink("Safety alert near you:", reportUrl(id));
+  const text = report ? shareText(report) : "Safety alert near you:";
 
   return (
     <div className="max-w-lg mx-auto px-4 pt-[calc(48px+env(safe-area-inset-top))] pb-[calc(190px+env(safe-area-inset-bottom))]">
@@ -73,10 +75,14 @@ export default function ReportSentPage() {
 
       <div className="fixed-layer fixed inset-x-0 bottom-0 z-[800] px-4 pb-[calc(22px+env(safe-area-inset-bottom))] pt-3 bg-canvas">
         <div className="max-w-lg mx-auto space-y-2.5">
-          <a href={wa} target="_blank" rel="noreferrer" className="h-[54px] rounded-2xl bg-green-600 text-white text-base font-bold flex items-center justify-center gap-2">
-            <MessageCircle size={20} aria-hidden="true" />
-            Warn people on WhatsApp
-          </a>
+          <button
+            type="button"
+            onClick={() => setSharing(true)}
+            className="w-full h-[54px] rounded-2xl bg-blue-600 text-white text-base font-bold flex items-center justify-center gap-2"
+          >
+            <Share2 size={20} aria-hidden="true" />
+            Share to warn people
+          </button>
           <div className="grid grid-cols-2 gap-2.5">
             <Link to={`/report/${id}`} replace className="h-[50px] rounded-2xl border border-slate-300 bg-white font-semibold flex items-center justify-center">
               View report
@@ -87,6 +93,9 @@ export default function ReportSentPage() {
           </div>
         </div>
       </div>
+      {sharing && (
+        <ShareSheet report={report ? { ...report, id } : null} text={text} url={reportUrl(id)} title="Warn people nearby" onClose={() => setSharing(false)} />
+      )}
     </div>
   );
 }

@@ -1,0 +1,9 @@
+{
+  "name": "csa-nightly-stats",
+  "private": true,
+  "type": "module",
+  "description": "Nightly stats job for Community Safety Alert (runs on GitHub Actions).",
+  "dependencies": {
+    "firebase-admin": "^14.7.0"
+  }
+}

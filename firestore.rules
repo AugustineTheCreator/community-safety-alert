@@ -35,6 +35,10 @@
 //   are still only created by hand in the Firebase console (admins/{uid}).
 // - members/{uid}: { name, email, photoURL, joinedAt, updatedAt } written by each member
 //   about themselves (email must match their sign-in); only admins can read the list.
+// - activity/{day}_{uid}: one record per person per day (device, installed or not, how the
+//   visit started, the state of their chosen area). shares/{id}: which channel a link was
+//   shared to. accounts/{uid}, daily/{day}, meta/{name}: written only by the nightly stats job.
+//   Only admins read any of these.
 // - suspended/{uid}: { reason, by, byName, at } set by admins. A suspended account can still
 //   read and call for help, but can't report, vote or post updates.
 
@@ -259,6 +263,67 @@ service cloud.firestore {
         && request.resource.data.get('details', '') is string && request.resource.data.get('details', '').size() <= 300
         && request.resource.data.get('adminName', '') is string && request.resource.data.get('adminName', '').size() <= 100;
       allow update, delete: if false;
+    }
+
+    // One record per person per day for the stats (see src/lib/activity.js). Written by the
+    // person themselves, dated today in Nigeria (UTC+1); only admins read them.
+    match /activity/{id} {
+      function dayStart(d) {
+        let p = d.split('-');
+        return timestamp.date(int(p[0]), int(p[1]), int(p[2])) - duration.value(1, 'h');
+      }
+      allow read: if isAdmin();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid','day','at','member','device','os','installed','source','version','state','place'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.day is string
+        && request.resource.data.day.matches('^20[0-9][0-9]-[01][0-9]-[0-3][0-9]$')
+        && id == request.resource.data.day + '_' + request.auth.uid
+        && request.time >= dayStart(request.resource.data.day) - duration.value(1, 'h')
+        && request.time < dayStart(request.resource.data.day) + duration.value(25, 'h')
+        && request.resource.data.at == request.time
+        && request.resource.data.member == isMember()
+        && request.resource.data.device in ['phone','tablet','computer']
+        && request.resource.data.os in ['android','ios','windows','mac','linux','other']
+        && request.resource.data.installed is bool
+        && request.resource.data.source in ['share','invite','app','shortcut','direct']
+        && request.resource.data.version is string && request.resource.data.version.size() <= 20
+        && (request.resource.data.state == null || shortText(request.resource.data.state))
+        && (request.resource.data.place == null || shortText(request.resource.data.place));
+      // A guest who signs in the same day.
+      allow update: if signedIn() && resource.data.uid == request.auth.uid
+        && changed().hasOnly(['member'])
+        && request.resource.data.member == true && isMember();
+      allow delete: if false;
+    }
+
+    // Shares, counted for the stats: { uid, channel, reportId, at }. Only admins read them.
+    match /shares/{id} {
+      allow read: if isAdmin();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid','channel','reportId','at'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.at == request.time
+        && request.resource.data.channel in ['phone','whatsapp','telegram','x','facebook','sms','email','copy','image']
+        && (request.resource.data.reportId == null
+            || (request.resource.data.reportId is string && request.resource.data.reportId.size() <= 64));
+      allow update, delete: if false;
+    }
+
+    // Written only by the nightly stats job (GitHub Actions, with a Firebase key that bypasses
+    // these rules): accounts/{uid} from Firebase Authentication, daily/{day} totals and
+    // meta/{name} job status. Admins read them; nobody writes them from the app.
+    match /accounts/{uid} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+    match /daily/{day} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+    match /meta/{name} {
+      allow read: if isAdmin();
+      allow write: if false;
     }
 
     // App settings. Only "geocoding" exists: { provider: 'osm' | 'google' | 'off' }.

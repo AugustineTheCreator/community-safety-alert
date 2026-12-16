@@ -1,7 +1,7 @@
 // One report: map, badges, "Is it still happening?", updates timeline, confirm and share.
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ChevronLeft, Flag, Loader2, MessageCircle, Navigation, SearchX, Send, UserCheck } from "lucide-react";
+import { ChevronLeft, Copy, Flag, Loader2, Navigation, SearchX, Send, Share2, UserCheck } from "lucide-react";
 import { doc, onSnapshot, updateDoc } from "firebase/firestore";
 import { MapContainer, Marker, TileLayer } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
@@ -16,7 +16,8 @@ import { markMyReportOver } from "../lib/reports";
 import { binOwnReport, isBinned, restoreReport } from "../lib/bin";
 import { reporterLabel } from "../lib/submitReport";
 import { addUpdate, MAX_UPDATE, watchUpdates } from "../lib/updates";
-import { reportUrl, shareOrCopy, shareText, whatsappLink } from "../lib/share";
+import { copyLink, logShare, reportUrl, shareText } from "../lib/share";
+import ShareSheet from "../components/ShareSheet";
 import EditReportModal from "../components/EditReportModal";
 import { SeverityPill } from "../components/ReportRow";
 import ReporterBadge from "../components/ReporterBadge";
@@ -72,6 +73,7 @@ export default function ReportDetailPage() {
   const [notice, setNotice] = useState(null);
   const [newUpdate, setNewUpdate] = useState("");
   const [editing, setEditing] = useState(false);
+  const [sharing, setSharing] = useState(false);
 
   useEffect(
     () =>
@@ -361,12 +363,15 @@ export default function ReportDetailPage() {
             <button
               type="button"
               onClick={async () => {
-                const r = await shareOrCopy(text, url);
-                if (r === "copied") setNotice({ kind: "success", text: "Link copied." });
+                if (await copyLink("", url)) {
+                  logShare(user, "copy", id);
+                  setNotice({ kind: "success", text: "Link copied." });
+                }
               }}
-              className="h-[50px] rounded-2xl bg-blue-600 text-white font-bold"
+              className="h-[50px] rounded-2xl border border-slate-300 bg-white font-bold flex items-center justify-center gap-2"
             >
-              Share link
+              <Copy size={18} aria-hidden="true" />
+              Copy link
             </button>
           ) : (
             <button
@@ -380,12 +385,20 @@ export default function ReportDetailPage() {
               {confirmed ? "Confirmed" : "I can confirm"}
             </button>
           )}
-          <a href={whatsappLink(text, url)} target="_blank" rel="noreferrer" className="h-[50px] rounded-2xl bg-green-600 text-white font-bold flex items-center justify-center gap-2">
-            <MessageCircle size={18} aria-hidden="true" />
+          <button
+            type="button"
+            onClick={() => setSharing(true)}
+            className={`h-[50px] rounded-2xl font-bold flex items-center justify-center gap-2 ${mine ? "bg-blue-600 text-white" : "bg-slate-900 text-white"}`}
+          >
+            <Share2 size={18} aria-hidden="true" />
             Share
-          </a>
+          </button>
         </div>
       </div>
+
+      {sharing && (
+        <ShareSheet report={report} text={text} url={url} title={mine ? "Share your report" : "Warn people about this"} onClose={() => setSharing(false)} />
+      )}
 
       {editing && (
         <EditReportModal report={report} onClose={() => setEditing(false)} onSaved={() => setNotice({ kind: "success", text: "Report updated." })} />

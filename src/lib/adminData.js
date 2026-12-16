@@ -1,6 +1,6 @@
 // Everything the admin People and Stats tabs need, loaded in one go, and the per-person
 // rows built from it. All of it is read in the browser (no paid background jobs).
-import { collection, getDocs } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, query, Timestamp, where } from "firebase/firestore";
 import { db } from "../firebase";
 import { confirmCount, flagCount } from "./community";
 import { effectiveBadge, isAccurate, reporterStats } from "./reputation";
@@ -11,6 +11,19 @@ async function all(name) {
   const snap = await getDocs(collection(db, name));
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
 }
+
+// Newer records (activity, shares, accounts, daily totals): missing until the latest rules are
+// published or the nightly job has run, so a failure just means "nothing yet".
+async function safe(promise) {
+  try {
+    return await promise;
+  } catch (err) {
+    console.warn("[stats] not available yet:", err?.code || err);
+    return null;
+  }
+}
+const docsOf = (snap) => (snap ? snap.docs.map((d) => ({ id: d.id, ...d.data() })) : []);
+const SINCE_DAYS = 35;
 
 export async function loadAdminData() {
   const [reports, visits, profiles, members, moderators, suspended, log] = await Promise.all([
@@ -23,7 +36,21 @@ export async function loadAdminData() {
     all("adminLog"),
   ]);
   const byId = (list) => Object.fromEntries(list.map((d) => [d.id, d]));
+  const since = new Date(Date.now() - SINCE_DAYS * 24 * 3600 * 1000 + 3600 * 1000).toISOString().slice(0, 10);
+  const [accounts, daily, nightly, activity, shares] = await Promise.all([
+    safe(getDocs(collection(db, "accounts"))),
+    safe(getDocs(collection(db, "daily"))),
+    safe(getDoc(doc(db, "meta", "nightly"))),
+    // Raw daily visits only for recent days; older days come from the nightly totals.
+    safe(getDocs(query(collection(db, "activity"), where("day", ">=", since)))),
+    safe(getDocs(query(collection(db, "shares"), where("at", ">=", Timestamp.fromMillis(Date.now() - 90 * 24 * 3600 * 1000))))),
+  ]);
   return {
+    accounts: docsOf(accounts),
+    daily: docsOf(daily),
+    nightly: nightly?.exists?.() ? nightly.data() : null,
+    activity: docsOf(activity),
+    shares: docsOf(shares),
     reports,
     visits,
     log,

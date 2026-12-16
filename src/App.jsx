@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { BrowserRouter as Router, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import "./lib/install"; // start listening for the browser's install offer early
 import AuthProvider from "./auth/AuthProvider";
@@ -7,6 +7,9 @@ import AlertsProvider from "./state/AlertsProvider";
 import AppStatus from "./components/AppStatus";
 import BottomNav from "./components/shell/BottomNav";
 import HomePage from "./pages/HomePage";
+import { useAuth } from "./auth/authContext";
+import { useAppState } from "./state/appState";
+import { recordActivity } from "./lib/activity";
 
 // Loaded when first visited, so the home screen opens fast on slow networks.
 const NearbyPage = lazy(() => import("./pages/NearbyPage"));
@@ -24,12 +27,28 @@ const AdminDashboard = lazy(() => import("./components/AdminDashboard"));
 // The tab bar shows on the four tabs and the all-reports list, nowhere else.
 const NAV_PATHS = ["/", "/nearby", "/alerts", "/safety", "/reports"];
 
+// Today's visit, for the admin stats (once a day per person; see lib/activity.js).
+function ActivityRecorder() {
+  const { user } = useAuth();
+  const { area } = useAppState();
+  const uid = user?.uid;
+  const anon = user?.isAnonymous;
+  const areaKey = area ? `${area.kind}:${area.label}` : "";
+  useEffect(() => {
+    if (uid) recordActivity({ uid, isAnonymous: anon }, area);
+    // area is read once per day; areaKey just lets a first-time visitor's choice count.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [uid, anon, areaKey]);
+  return null;
+}
+
 function Shell() {
   const { pathname } = useLocation();
   const showNav = NAV_PATHS.includes(pathname.replace(/\/+$/, "") || "/");
   return (
     <div className="min-h-screen bg-canvas text-ink font-sans">
       <AppStatus />
+      <ActivityRecorder />
       <Suspense fallback={<p className="text-center text-slate-500 py-16">Loading…</p>}>
         <Routes>
           <Route path="/" element={<HomePage />} />

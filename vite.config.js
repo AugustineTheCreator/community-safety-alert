@@ -41,6 +41,11 @@ function appIcons() {
         const png = new Resvg(svg, { fitTo: { mode: 'width', value: size } }).render().asPng()
         this.emitFile({ type: 'asset', fileName: 'icons/' + fileName, source: png })
       }
+      // The picture shown when the app's link is shared (WhatsApp, Facebook, X...).
+      // Its text is already drawn as shapes, so no fonts are needed here.
+      const og = readFileSync(new URL('./icons-src/og-image.svg', import.meta.url))
+      const ogPng = new Resvg(og, { fitTo: { mode: 'width', value: 1200 }, font: { loadSystemFonts: false } }).render().asPng()
+      this.emitFile({ type: 'asset', fileName: 'og-image.png', source: ogPng })
     },
   }
 }
@@ -83,7 +88,7 @@ const pwa = VitePWA({
   },
   workbox: {
     globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
-    globIgnores: ['404.html'],
+    globIgnores: ['404.html', 'og-image.png'],
     navigateFallback: BASE + 'index.html',
     cleanupOutdatedCaches: true,
     runtimeCaching: [
@@ -101,8 +106,12 @@ const pwa = VitePWA({
   },
 })
 
+// Version stamp saved with each day's activity record: build date + commit.
+const APP_VERSION = `${new Date().toISOString().slice(0, 10)}-${(process.env.GITHUB_SHA || 'local').slice(0, 7)}`
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), appIcons(), pwa, spaFallback()],
   base: BASE,
+  define: { __APP_VERSION__: JSON.stringify(APP_VERSION) },
 })
