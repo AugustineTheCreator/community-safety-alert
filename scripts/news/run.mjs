@@ -12,7 +12,8 @@ import { fileURLToPath } from "node:url";
 import { assess, linkKey } from "./pipeline.js";
 import { fetchFeeds, fetchGdelt, fetchGoogleSearch } from "./fetch.js";
 import { loadGazetteer } from "./gazetteer.js";
-import { MERGE_HOURS, RUNNER_UID, SEEN_DAYS } from "./config.js";
+import { MAX_AGE_HOURS, MERGE_HOURS, PUBLISH_SCORE, RUNNER_UID, SEEN_DAYS } from "./config.js";
+import { autoCloseOnce } from "./autoclose.js";
 
 const HOUR = 3600 * 1000;
 const DAY = 24 * HOUR;
@@ -75,6 +76,16 @@ const sample = (r) => ({
   ...(r.place ? { place: r.place.label } : {}),
 });
 
+// The admin can tweak these two in the News tab (settings/news); out-of-range values are ignored.
+export function newsLimits(settings) {
+  const score = Number(settings?.publishScore);
+  const age = Number(settings?.maxAgeHours);
+  return {
+    publishScore: score >= 30 && score <= 95 ? Math.round(score) : PUBLISH_SCORE,
+    maxAgeHours: age >= 6 && age <= 168 ? Math.round(age) : MAX_AGE_HOURS,
+  };
+}
+
 export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false, log = console.log }) {
   const started = Date.now();
   const runId = new Date(now).toISOString().replace(/[:.]/g, "-");
@@ -135,7 +146,7 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
     }));
 
   const gazetteer = loadGazetteer();
-  const ctx = { gazetteer, now, existing, seen, trackRecord };
+  const ctx = { gazetteer, now, existing, seen, trackRecord, ...newsLimits(settings) };
 
   // Oldest first, so the first outlet to report an incident is the one shown.
   const items = [];
@@ -293,6 +304,47 @@ async function firestoreStore() {
         updatedAt: FieldValue.serverTimestamp(),
       });
     },
+    // ---- auto-close ----
+    async getAutoClose() {
+      return (await db.doc("settings/autoClose").get()).data();
+    },
+    async openReports() {
+      const snap = await db.collection("incidents").where("status", "in", ["unverified", "verified"]).get();
+      return snap.docs.map((d) => {
+        const r = { id: d.id, ...d.data() };
+        return { ...r, createdMs: ms(r.createdAt), updatedMs: ms(r.updatedAt), editedMs: ms(r.editedAt) };
+      });
+    },
+    async lastNoteMs(id) {
+      const s = await db.collection(`incidents/${id}/updates`).orderBy("createdAt", "desc").limit(1).get();
+      return s.empty ? 0 : ms(s.docs[0].data().createdAt);
+    },
+    async lastConfirmMs(id) {
+      const s = await db.collection(`incidents/${id}/confirmations`).orderBy("createdAt", "desc").limit(1).get();
+      return s.empty ? 0 : ms(s.docs[0].data().createdAt);
+    },
+    async closeReports(items) {
+      for (let i = 0; i < items.length; i += 200) {
+        const b = db.batch();
+        for (const { r, text } of items.slice(i, i + 200)) {
+          b.update(db.doc(`incidents/${r.id}`), { status: "resolved", autoClosedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
+          b.set(db.collection(`incidents/${r.id}/updates`).doc(), { text, kind: "status", uid: "auto-close", createdAt: FieldValue.serverTimestamp() });
+        }
+        b.set(db.collection("adminLog").doc(), {
+          action: "status",
+          reportId: null,
+          summary: "Auto-close",
+          details: `Closed ${Math.min(200, items.length - i)} quiet report${items.length - i === 1 ? "" : "s"} (no activity past the time limit)`,
+          adminUid: "auto-close",
+          adminName: "Auto-close rule",
+          at: FieldValue.serverTimestamp(),
+        });
+        await b.commit();
+      }
+    },
+    async saveAutoCloseState(s) {
+      await db.doc("meta/autoClose").set(s);
+    },
     async saveRun(id, run) {
       await db.doc(`runnerRuns/${id}`).set(run);
       // Keep the last 14 days of runs.
@@ -325,6 +377,14 @@ export function memoryStore(seed = {}) {
       r.source.confidence = confidence;
     },
     saveRun: async (id, run) => void (s.runs[id] = run),
+    getAutoClose: async () => s.autoClose || null,
+    openReports: async () => (s.open || []).filter((r) => ["unverified", "verified"].includes(r.status)),
+    lastNoteMs: async (id) => s.notes?.[id] || 0,
+    lastConfirmMs: async (id) => s.confirms?.[id] || 0,
+    closeReports: async (items) => {
+      for (const { r, text } of items) Object.assign(r, { status: "resolved", autoClosedAt: true, closeText: text });
+    },
+    saveAutoCloseState: async (x) => void (s.autoCloseState = x),
   };
 }
 
@@ -333,6 +393,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const store = dry ? memoryStore() : await firestoreStore();
   try {
     await runOnce({ store, fetchImpl: fetch, dry });
+    if (!dry) {
+      try {
+        await autoCloseOnce({ store });
+      } catch (err) {
+        console.error("Auto-close failed:", err);
+      }
+    }
     process.exit(0);
   } catch (err) {
     console.error(err);

@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { BarChart3, EyeOff, Newspaper, Trash2, Flag, History, ListChecks, Lock, MapPin, ShieldCheck, UserRound, Users } from "lucide-react";
+import { BarChart3, EyeOff, Newspaper, Settings, Trash2, Flag, History, ListChecks, Lock, MapPin, ShieldCheck, UserRound, Users } from "lucide-react";
 import { Link } from "react-router-dom";
 import { collection, onSnapshot, query, where } from "firebase/firestore";
 import { DEFAULT_PERIOD, PERIODS, periodCutoff } from "../lib/periods";
 import { db } from "../firebase";
 import { useAuth } from "../auth/authContext";
 import { CATEGORIES, SEVERITIES, STATUSES, getCategory, getSeverity, getStatus } from "../constants/categories";
-import { setGeocodingProvider, watchGeocodingProvider } from "../lib/geocodeSettings";
 import { adminSetHidden, adminSetStatus, isLegacy, sortNewestFirst, upgradeLegacyReport } from "../lib/reports";
 import { formatTime, placeLabel } from "../lib/format";
 import { confirmCount, flagCount } from "../lib/community";
@@ -18,6 +17,10 @@ import AdminStats from "./AdminStats";
 import AdminPeople from "./AdminPeople";
 import AdminBin from "./AdminBin";
 import AdminNews from "./AdminNews";
+import AdminSettings from "./AdminSettings";
+import BulkBar, { SelectAllRow, SelectBox } from "./BulkBar";
+import { reportActions, useSelection } from "../lib/bulkActions";
+import * as bulk from "../lib/bulk";
 import { adminBinReport, isBinned } from "../lib/bin";
 import PageHeader from "./shell/PageHeader";
 
@@ -95,7 +98,25 @@ function Stats({ reports }) {
   );
 }
 
-function AdminReportCard({ report, onEdit, onNotice }) {
+const HOUR = 3600 * 1000;
+const AGES = [
+  { value: "all", label: "Any age" },
+  { value: "6", label: "Older than 6 hours" },
+  { value: "24", label: "Older than 1 day" },
+  { value: "72", label: "Older than 3 days" },
+  { value: "168", label: "Older than 7 days" },
+  { value: "720", label: "Older than 30 days" },
+];
+const REPORTERS = [
+  { value: "all", label: "Anyone" },
+  { value: "member", label: "Members" },
+  { value: "guest", label: "Guests" },
+  { value: "news", label: "From the news" },
+  { value: "older", label: "Older reports (before accounts)" },
+];
+const createdMs = (r) => (r.createdAt?.toMillis ? r.createdAt.toMillis() : Date.now());
+
+function AdminReportCard({ report, onEdit, onNotice, selected, onSelect }) {
   const { user, isAdmin } = useAuth();
   const [busy, setBusy] = useState(false);
   const meta = getCategory(report.typeValue);
@@ -114,11 +135,14 @@ function AdminReportCard({ report, onEdit, onNotice }) {
   };
 
   return (
-    <article className={`bg-white rounded-2xl shadow-sm border overflow-hidden flex flex-col ${report.hidden ? "border-yellow-300 opacity-80" : "border-gray-100"}`}>
+    <article className={`bg-white rounded-2xl shadow-sm border overflow-hidden flex flex-col ${selected ? "ring-2 ring-blue-500 border-blue-300" : report.hidden ? "border-yellow-300 opacity-80" : "border-gray-100"}`}>
       <div className="h-1.5" style={{ background: meta.colorHex }} />
       <div className="p-4 flex flex-col gap-3 flex-1">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <CategoryBadge typeValue={report.typeValue} />
+          <span className="flex items-center gap-1.5 -ml-1.5">
+            <SelectBox checked={selected} onChange={onSelect} />
+            <CategoryBadge typeValue={report.typeValue} />
+          </span>
           <time className="text-xs text-gray-500">{formatTime(report.createdAt)}</time>
         </div>
         <div className="flex flex-wrap gap-2 items-center">
@@ -130,6 +154,10 @@ function AdminReportCard({ report, onEdit, onNotice }) {
           {isLegacy(report) && (
             <span className="text-xs font-medium px-2 py-0.5 rounded-full border bg-orange-50 text-orange-800 border-orange-200">Older report</span>
           )}
+          {report.reporterKind === "news" && (
+            <span className="text-xs font-medium px-2 py-0.5 rounded-full border bg-indigo-50 text-indigo-800 border-indigo-200">From the news · {report.source?.outlet}</span>
+          )}
+          {report.autoClosedAt && <span className="text-xs font-medium px-2 py-0.5 rounded-full border bg-slate-50 text-slate-600 border-slate-200">Auto-closed</span>}
           {report.editedAt && <span className="text-xs text-gray-400">edited</span>}
         </div>
         <p className="text-gray-800 font-medium break-words">{report.description}</p>
@@ -210,90 +238,6 @@ function AdminReportCard({ report, onEdit, onNotice }) {
   );
 }
 
-const PROVIDER_OPTIONS = [
-  {
-    value: "osm",
-    label: "OpenStreetMap",
-    tag: "Free",
-    hint: "No key or billing. Addresses from Nominatim, search from Photon. Can be less precise.",
-  },
-  {
-    value: "google",
-    label: "Google",
-    tag: "Needs billing",
-    hint: "Most precise addresses. Only works once billing is enabled on the Google Cloud project.",
-  },
-  {
-    value: "off",
-    label: "Off",
-    tag: "No lookup",
-    hint: "No search or address lookup. People use GPS or the map pin and name the place.",
-  },
-];
-
-// The address-lookup switch: controls the address lookup and the place search, instantly, for everyone.
-function AddressLookupSettings({ onNotice }) {
-  const { user } = useAuth();
-  const [provider, setProvider] = useState(null);
-  const [saving, setSaving] = useState(false);
-
-  useEffect(() => watchGeocodingProvider(setProvider), []);
-
-  const choose = async (value) => {
-    if (value === provider) return;
-    setSaving(true);
-    try {
-      await setGeocodingProvider(user, value, provider);
-      onNotice({ kind: "success", text: `Address lookup set to ${PROVIDER_OPTIONS.find((o) => o.value === value).label}.` });
-    } catch (err) {
-      console.error(err);
-      onNotice({ kind: "error", text: "Couldn't change the address lookup setting." });
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
-        <h3 className="text-sm font-semibold text-gray-700">Address lookup and place search</h3>
-        <a
-          href="https://operations.osmfoundation.org/policies/nominatim/"
-          target="_blank"
-          rel="noreferrer"
-          className="text-xs text-blue-700 hover:underline"
-        >
-          OpenStreetMap usage policy
-        </a>
-      </div>
-      <div role="radiogroup" aria-label="Address lookup provider" className="grid gap-2 sm:grid-cols-3">
-        {PROVIDER_OPTIONS.map((o) => {
-          const selected = provider === o.value;
-          return (
-            <button
-              key={o.value}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              disabled={saving || provider === null}
-              onClick={() => choose(o.value)}
-              className={`text-left rounded-xl border-2 p-3 transition disabled:opacity-60 ${
-                selected ? "border-blue-600 bg-blue-50" : "border-gray-200 hover:border-gray-300"
-              }`}
-            >
-              <span className="flex items-center justify-between gap-2">
-                <span className="text-sm font-bold text-gray-800">{o.label}</span>
-                <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">{o.tag}</span>
-              </span>
-              <span className="block text-xs text-gray-600 mt-1 leading-snug">{o.hint}</span>
-            </button>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
-
 export default function AdminDashboard() {
   const { user, ready, isAdmin, isStaff } = useAuth();
   const [reports, setReports] = useState([]);
@@ -304,6 +248,9 @@ export default function AdminDashboard() {
   const [filterVisibility, setFilterVisibility] = useState("all");
   const [filterCommunity, setFilterCommunity] = useState("all");
   const [search, setSearch] = useState("");
+  const [filterAge, setFilterAge] = useState("all");
+  const [filterReporter, setFilterReporter] = useState("all");
+  const [filterOutlet, setFilterOutlet] = useState("all");
   const [editing, setEditing] = useState(null);
   const [notice, setNotice] = useState(null);
   const [upgrading, setUpgrading] = useState(false);
@@ -339,6 +286,9 @@ export default function AdminDashboard() {
       if (filterVisibility === "hidden" && r.hidden !== true) return false;
       if (filterCommunity === "flagged" && flagCount(r) === 0) return false;
       if (filterCommunity === "confirmed" && confirmCount(r) === 0) return false;
+      if (filterAge !== "all" && Date.now() - createdMs(r) < Number(filterAge) * HOUR) return false;
+      if (filterReporter !== "all" && (r.reporterKind || "older") !== filterReporter) return false;
+      if (filterOutlet !== "all" && r.source?.outlet !== filterOutlet) return false;
       if (
         term &&
         !(
@@ -351,8 +301,10 @@ export default function AdminDashboard() {
         return false;
       return true;
     });
-  }, [reports, filterStatus, filterCategory, filterSeverity, filterVisibility, filterCommunity, search]);
+  }, [reports, filterStatus, filterCategory, filterSeverity, filterVisibility, filterCommunity, filterAge, filterReporter, filterOutlet, search]);
 
+  const outlets = useMemo(() => [...new Set(reports.map((r) => r.source?.outlet).filter(Boolean))].sort(), [reports]);
+  const selection = useSelection(filtered);
   const legacy = reports.filter(isLegacy);
 
   if (!ready) return <p className="text-center text-gray-500 py-12">Loading…</p>;
@@ -410,6 +362,7 @@ export default function AdminDashboard() {
           { value: "stats", label: "Stats", icon: BarChart3, adminOnly: true },
           { value: "news", label: "News", icon: Newspaper, adminOnly: true },
           { value: "activity", label: "Activity", icon: History, adminOnly: true },
+          { value: "settings", label: "Settings", icon: Settings, adminOnly: true },
           { value: "bin", label: "Bin", icon: Trash2, adminOnly: true },
         ].filter((t) => isAdmin || !t.adminOnly).map((t) => (
           <button
@@ -434,6 +387,7 @@ export default function AdminDashboard() {
       {isAdmin && view === "people" && <AdminPeople />}
       {isAdmin && view === "bin" && <AdminBin />}
       {isAdmin && view === "news" && <AdminNews />}
+      {isAdmin && view === "settings" && <AdminSettings onNotice={setNotice} />}
 
       {view === "review" && status === "loading" && <p className="text-slate-500">Loading reports…</p>}
       {view === "review" && status === "ready" && (
@@ -476,8 +430,6 @@ export default function AdminDashboard() {
 
           <Stats reports={reports} />
 
-          {isAdmin && <AddressLookupSettings onNotice={setNotice} />}
-
           <section className="space-y-4">
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-3 sm:p-4">
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -515,6 +467,30 @@ export default function AdminDashboard() {
                   <option value="flagged">Flagged as false</option>
                   <option value="confirmed">Confirmed by people</option>
                 </select>
+                <select aria-label="Filter by age" value={filterAge} onChange={(e) => setFilterAge(e.target.value)} className={selectClass}>
+                  {AGES.map((a) => (
+                    <option key={a.value} value={a.value}>
+                      {a.label}
+                    </option>
+                  ))}
+                </select>
+                <select aria-label="Filter by who reported" value={filterReporter} onChange={(e) => setFilterReporter(e.target.value)} className={selectClass}>
+                  {REPORTERS.map((a) => (
+                    <option key={a.value} value={a.value}>
+                      Reported by: {a.label}
+                    </option>
+                  ))}
+                </select>
+                {outlets.length > 0 && (
+                  <select aria-label="Filter by news source" value={filterOutlet} onChange={(e) => setFilterOutlet(e.target.value)} className={selectClass}>
+                    <option value="all">Any news source</option>
+                    {outlets.map((o) => (
+                      <option key={o} value={o}>
+                        {o}
+                      </option>
+                    ))}
+                  </select>
+                )}
                 <input
                   type="search"
                   placeholder="Search text, place or reporter ID…"
@@ -524,14 +500,18 @@ export default function AdminDashboard() {
                   aria-label="Search reports"
                 />
               </div>
-              <p className="mt-3 text-sm text-gray-500">
-                Showing <b>{filtered.length}</b> of {reports.length}
-              </p>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm text-gray-500">
+                  Showing <b>{filtered.length}</b> of {reports.length}
+                  {selection.count > 0 && <> · <b className="text-blue-700">{selection.count} selected</b></>}
+                </p>
+                <SelectAllRow shown={filtered} selection={selection} />
+              </div>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {filtered.map((r) => (
-                <AdminReportCard key={r.id} report={r} onEdit={setEditing} onNotice={setNotice} />
+                <AdminReportCard key={r.id} report={r} onEdit={setEditing} onNotice={setNotice} selected={selection.isSelected(r.id)} onSelect={() => selection.toggle(r.id)} />
               ))}
               {filtered.length === 0 && (
                 <div className="col-span-full text-center py-12 text-gray-500 bg-white rounded-2xl border border-dashed border-gray-300">
@@ -540,6 +520,7 @@ export default function AdminDashboard() {
               )}
             </div>
           </section>
+          <BulkBar selection={selection} actions={reportActions({ user, isAdmin, bulk })} onDone={(text) => setNotice({ kind: "success", text })} />
         </>
       )}
 

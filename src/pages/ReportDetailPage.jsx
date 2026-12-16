@@ -19,6 +19,7 @@ import { approxLabel, approxRadiusKm, approxZoom, circleStyle, isNews, newsOutle
 import { addUpdate, MAX_UPDATE, watchUpdates } from "../lib/updates";
 import { copyLink, logShare, reportUrl, shareText } from "../lib/share";
 import ShareSheet from "../components/ShareSheet";
+import NewsExplainerSheet from "../components/NewsExplainer";
 import EditReportModal from "../components/EditReportModal";
 import { SeverityPill } from "../components/ReportRow";
 import ReporterBadge from "../components/ReporterBadge";
@@ -75,6 +76,7 @@ export default function ReportDetailPage() {
   const [newUpdate, setNewUpdate] = useState("");
   const [editing, setEditing] = useState(false);
   const [sharing, setSharing] = useState(false);
+  const [newsInfo, setNewsInfo] = useState(false);
 
   useEffect(
     () =>
@@ -232,7 +234,10 @@ export default function ReportDetailPage() {
               From the news
             </p>
             <p className="text-[13px] text-indigo-900/80">
-              The app found this in news reports and posted it automatically. The place and details come from the story and may not be exact.
+              The app found this in news reports and posted it automatically. The place and details come from the story and may not be exact.{" "}
+              <button type="button" onClick={() => setNewsInfo(true)} className="font-semibold text-indigo-700 underline underline-offset-2">
+                How does this work?
+              </button>
             </p>
             <ul className="space-y-1.5">
               {newsOutlets(report).map((o) => (
@@ -424,6 +429,8 @@ export default function ReportDetailPage() {
           </button>
         </div>
       </div>
+
+      {newsInfo && <NewsExplainerSheet onClose={() => setNewsInfo(false)} />}
 
       {sharing && (
         <ShareSheet report={report} text={text} url={url} title={mine ? "Share your report" : "Warn people about this"} onClose={() => setSharing(false)} />

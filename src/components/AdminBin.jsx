@@ -10,6 +10,9 @@ import { downloadCsv, tsDate } from "../lib/csv";
 import { formatTime, placeLabel } from "../lib/format";
 import { getStatus } from "../constants/categories";
 import { CategoryBadge, ConfirmDeleteButton, Message } from "./ui";
+import BulkBar, { SelectAllRow, SelectBox } from "./BulkBar";
+import { useSelection } from "../lib/bulkActions";
+import { bulkDeleteForever, bulkRestore } from "../lib/bulk";
 
 const card = "bg-white border border-slate-200 rounded-[20px]";
 const ms = (ts) => (ts?.toMillis ? ts.toMillis() : Date.now());
@@ -37,7 +40,7 @@ const COLUMNS = [
   { label: "Reason", value: (r) => r.binReason || "" },
 ];
 
-function BinCard({ report, onNotice }) {
+function BinCard({ report, onNotice, selected, onSelect }) {
   const { user } = useAuth();
   const [busy, setBusy] = useState(false);
   const act = async (fn, ok) => {
@@ -57,9 +60,12 @@ function BinCard({ report, onNotice }) {
   const byReporter = report.binnedByRole === "reporter";
 
   return (
-    <article className={`${card} p-4 flex flex-col gap-2.5`}>
+    <article className={`${card} p-4 flex flex-col gap-2.5 ${selected ? "ring-2 ring-blue-500" : ""}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <CategoryBadge typeValue={report.typeValue} />
+        <span className="flex items-center gap-1.5 -ml-1.5">
+          <SelectBox checked={selected} onChange={onSelect} />
+          <CategoryBadge typeValue={report.typeValue} />
+        </span>
         <time className="text-xs text-slate-500">Reported {formatTime(report.createdAt)}</time>
       </div>
       <p className="text-sm text-slate-800 line-clamp-3">{report.description}</p>
@@ -96,6 +102,7 @@ function BinCard({ report, onNotice }) {
 }
 
 export default function AdminBin() {
+  const { user } = useAuth();
   const [list, setList] = useState(null);
   const [error, setError] = useState(false);
   const [who, setWho] = useState("all");
@@ -126,6 +133,13 @@ export default function AdminBin() {
       return [r.description, r.location, r.locationName, r.userId, r.binReason].some((x) => x?.toLowerCase().includes(term));
     });
   }, [list, who, search]);
+
+  const selection = useSelection(shown);
+  const s = (n) => `${n} report${n === 1 ? "" : "s"}`;
+  const actions = [
+    { id: "restore", label: "Restore", tone: "primary", title: "Restore from the Bin?", text: (n) => `${s(n)} go back as they were before they were binned.`, confirmLabel: (n) => `Restore ${n}`, run: (sel) => bulkRestore(user, sel) },
+    { id: "delete", label: "Delete forever", tone: "danger", title: "Delete forever?", text: (n) => `${s(n)} will be deleted for good. This can't be undone, and they'll no longer count in People or Stats.`, confirmLabel: (n) => `Delete ${n} forever`, run: (sel) => bulkDeleteForever(user, sel) },
+  ];
 
   if (error) return <Message kind="error">Couldn't load the Bin. The new Firestore rules may not be published yet.</Message>;
   if (!list) return <p className="text-slate-500">Loading the Bin…</p>;
@@ -160,6 +174,7 @@ export default function AdminBin() {
               </option>
             ))}
           </select>
+          <SelectAllRow shown={shown} selection={selection} />
           <button
             type="button"
             disabled={!shown.length}
@@ -181,10 +196,11 @@ export default function AdminBin() {
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {shown.map((r) => (
-            <BinCard key={r.id} report={r} onNotice={setNotice} />
+            <BinCard key={r.id} report={r} onNotice={setNotice} selected={selection.isSelected(r.id)} onSelect={() => selection.toggle(r.id)} />
           ))}
         </div>
       )}
+      <BulkBar selection={selection} actions={actions} onDone={(text) => setNotice({ kind: "success", text })} />
     </section>
   );
 }

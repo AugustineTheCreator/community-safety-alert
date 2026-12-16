@@ -221,7 +221,7 @@ export function findPlace(text, gaz) {
 
 const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 
-export function incidentTime(text, publishedAt, now = Date.now()) {
+export function incidentTime(text, publishedAt, now = Date.now(), maxAgeHours = MAX_AGE_HOURS) {
   const pub = publishedAt || now;
   const lower = text.toLowerCase();
   if (STALE.some((r) => r.test(text))) return { at: null, stale: "about something long past" };
@@ -239,7 +239,7 @@ export function incidentTime(text, publishedAt, now = Date.now()) {
     const diff = (lagos.getUTCDay() - target + 7) % 7;
     at = pub - diff * DAY;
   }
-  if (now - at > MAX_AGE_HOURS * HOUR) return { at, stale: `more than ${MAX_AGE_HOURS} hours old` };
+  if (now - at > maxAgeHours * HOUR) return { at, stale: `more than ${maxAgeHours} hours old` };
   return { at, stale: null };
 }
 
@@ -285,11 +285,11 @@ export function findDuplicate(candidate, existing) {
 
 // ---- 9. How sure are we? ----
 
-export function confidence({ score, precision, at, outlets = 1, trackRecord = 0.7 }, now = Date.now()) {
+export function confidence({ score, precision, at, outlets = 1, trackRecord = 0.7 }, now = Date.now(), maxAgeHours = MAX_AGE_HOURS) {
   const words = Math.min(35, score * 7);
   const place = { hood: 25, town: 20, state: 10 }[precision] || 0;
   const age = now - at;
-  const recent = age < 6 * HOUR ? 15 : age < 24 * HOUR ? 10 : age < MAX_AGE_HOURS * HOUR ? 5 : 0;
+  const recent = age < 6 * HOUR ? 15 : age < 24 * HOUR ? 10 : age < maxAgeHours * HOUR ? 5 : 0;
   const many = outlets >= 3 ? 15 : outlets === 2 ? 10 : 5;
   const record = Math.round(10 * Math.max(0, Math.min(1, trackRecord)));
   return Math.round(words + place + recent + many + record);
@@ -324,7 +324,9 @@ export function assess(raw, outlet, ctx) {
   }
   const place = findPlace(`${story.title}. ${story.summary}`, ctx.gazetteer);
   if (!place) return { ...base, decision: "drop", reason: "no Nigerian place found", category: cls.value };
-  const when = incidentTime(text, story.publishedAt, now);
+  const maxAge = ctx.maxAgeHours || MAX_AGE_HOURS;
+  const publishAt = ctx.publishScore || PUBLISH_SCORE;
+  const when = incidentTime(text, story.publishedAt, now, maxAge);
   if (when.stale) return { ...base, decision: "drop", reason: `old: ${when.stale}`, category: cls.value };
   const c = casualties(text);
   const severity = severityOf(cls.value, text, c);
@@ -332,7 +334,7 @@ export function assess(raw, outlet, ctx) {
   const candidate = { ...story, typeValue: cls.value, placeKey, at: when.at, pubAt: story.publishedAt || now };
   const dup = findDuplicate(candidate, ctx.existing || []);
   const trackRecord = ctx.trackRecord?.[story.outletId] ?? 0.7;
-  const score = confidence({ score: cls.score, precision: place.precision, at: when.at, outlets: dup ? (dup.report.outlets || 1) + 1 : 1, trackRecord }, now);
+  const score = confidence({ score: cls.score, precision: place.precision, at: when.at, outlets: dup ? (dup.report.outlets || 1) + 1 : 1, trackRecord }, now, maxAge);
   const out = {
     ...base,
     story,
@@ -348,7 +350,7 @@ export function assess(raw, outlet, ctx) {
     description: describe(story, cls, place, c),
   };
   if (dup) return { ...out, decision: "merge", reason: dup.why, into: dup.report.id };
-  if (score >= PUBLISH_SCORE) return { ...out, decision: "publish", reason: `score ${score}` };
-  if (score >= NEAR_MISS_SCORE) return { ...out, decision: "near", reason: `score ${score} (needs ${PUBLISH_SCORE})` };
+  if (score >= publishAt) return { ...out, decision: "publish", reason: `score ${score}` };
+  if (score >= Math.min(NEAR_MISS_SCORE, publishAt - 10)) return { ...out, decision: "near", reason: `score ${score} (needs ${publishAt})` };
   return { ...out, decision: "drop", reason: `low score ${score}` };
 }
