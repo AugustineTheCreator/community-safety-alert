@@ -10,7 +10,7 @@
 //   off      the runner only notes that it ran
 import { fileURLToPath } from "node:url";
 import { assess, linkKey } from "./pipeline.js";
-import { fetchFeeds, fetchGdelt } from "./fetch.js";
+import { fetchFeeds, fetchGdelt, fetchGoogleSearch } from "./fetch.js";
 import { loadGazetteer } from "./gazetteer.js";
 import { MERGE_HOURS, RUNNER_UID, SEEN_DAYS } from "./config.js";
 
@@ -93,8 +93,11 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
   }
 
   // 1. Fetch
-  const [feeds, gdelt] = await Promise.all([fetchFeeds(fetchImpl, state.feedCache || {}), fetchGdelt(fetchImpl)]);
-  const sources = [...feeds, gdelt];
+  const [feeds, gdelt, gsearch] = await Promise.all([fetchFeeds(fetchImpl, state.feedCache || {}), fetchGdelt(fetchImpl), fetchGoogleSearch(fetchImpl)]);
+  // The keyword search only adds outlets we don't already read directly this run.
+  const direct = new Set(feeds.filter((f) => f.ok && !f.via).map((f) => f.feed.id));
+  gsearch.items = gsearch.items.filter((it) => !direct.has(it.outletId));
+  const sources = [...feeds, gdelt, gsearch];
   const feedCache = {};
   for (const f of feeds) feedCache[f.feed.id] = f.cache || {};
 
@@ -136,7 +139,7 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
 
   // Oldest first, so the first outlet to report an incident is the one shown.
   const items = [];
-  for (const s of sources) for (const it of s.items) items.push({ it, outlet: s.feed.id === "gdelt" ? { id: it.outletId, name: it.outlet } : s.feed });
+  for (const s of sources) for (const it of s.items) items.push({ it, outlet: s.feed.id === "gdelt" || s.feed.id === "gnews" ? { id: it.outletId, name: it.outlet } : s.feed });
   items.sort((a, b) => (Date.parse(a.it.publishedAt) || 0) - (Date.parse(b.it.publishedAt) || 0));
 
   const counts = { fetched: items.length, fresh: 0, published: 0, merged: 0, near: 0, dropped: 0 };
@@ -200,6 +203,7 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
     ok: s.ok,
     count: s.items.length,
     ...(s.notChanged ? { notChanged: true } : {}),
+    ...(s.via ? { via: s.via, directError: s.directError } : {}),
     ...(s.error ? { error: s.error } : {}),
   }));
 
