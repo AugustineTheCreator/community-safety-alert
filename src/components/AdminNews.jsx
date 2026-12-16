@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { AlertTriangle, CheckCircle2, ExternalLink, Newspaper, RefreshCw, XCircle } from "lucide-react";
 import { useAuth } from "../auth/authContext";
-import { NEWS_MODES, loadRuns, setNewsMode, watchNewsMode, watchNewsReports, watchRunnerState } from "../lib/newsRunner";
+import { NEWS_MODES, loadRuns, saveNewsSettings, watchNewsReports, watchNewsSettings, watchRunnerState } from "../lib/newsRunner";
 import { adminBinReport, isBinned } from "../lib/bin";
 import { getCategory, getSeverity } from "../constants/categories";
 import { downloadCsv, tsDate } from "../lib/csv";
@@ -12,6 +12,9 @@ import { placeLabel, timeAgo } from "../lib/format";
 import { newsOutlets } from "../lib/news";
 import { ConfirmDeleteButton, Message } from "./ui";
 import { Bars, DayBars, ExportButton, Section, Tile, card } from "./StatsParts";
+import BulkBar, { SelectAllRow, SelectBox } from "./BulkBar";
+import { reportActions, useSelection } from "../lib/bulkActions";
+import * as bulk from "../lib/bulk";
 
 const HOUR = 3600 * 1000;
 const DAY = 24 * HOUR;
@@ -56,7 +59,8 @@ function StoryList({ items, empty }) {
 
 export default function AdminNews() {
   const { user } = useAuth();
-  const [mode, setMode] = useState(null);
+  const [settings, setSettings] = useState(null);
+  const mode = settings?.mode ?? null;
   const [state, setState] = useState(undefined);
   const [runs, setRuns] = useState(null);
   const [reports, setReports] = useState(null);
@@ -64,7 +68,7 @@ export default function AdminNews() {
   const [notice, setNotice] = useState(null);
   const [now] = useState(() => Date.now());
 
-  useEffect(() => watchNewsMode(setMode), []);
+  useEffect(() => watchNewsSettings(setSettings), []);
   useEffect(() => watchRunnerState(setState, () => setState(null)), []);
   useEffect(() => watchNewsReports(setReports, () => setReports([])), []);
   const refreshRuns = () =>
@@ -82,7 +86,7 @@ export default function AdminNews() {
     if (next === mode) return;
     setBusy(true);
     try {
-      await setNewsMode(user, next, mode);
+      await saveNewsSettings(user, { ...settings, mode: next }, settings);
       setNotice({ kind: "success", text: `News runner set to ${NEWS_MODES.find((m) => m.value === next).label}. It takes effect on the next run.` });
     } catch (err) {
       console.error(err);
@@ -120,6 +124,8 @@ export default function AdminNews() {
   const list = (reports || []).slice().sort((a, b) => msOf(b.createdAt) - msOf(a.createdAt));
   const live = list.filter((r) => !isBinned(r));
   const binnedCount = list.length - live.length;
+  const shownLive = live.slice(0, 200);
+  const selection = useSelection(shownLive);
   const byOutlet = useMemo(() => {
     const m = {};
     for (const r of list) {
@@ -217,20 +223,26 @@ export default function AdminNews() {
       >
         <div className={card}>
           {reports && !live.length && <p className="text-[13px] text-slate-500">No news reports yet.</p>}
+          {live.length > 0 && (
+            <div className="flex justify-end pb-1">
+              <SelectAllRow shown={shownLive} selection={selection} />
+            </div>
+          )}
           <ul className="divide-y divide-slate-100">
-            {live.slice(0, 40).map((r) => {
+            {shownLive.map((r) => {
               const cat = getCategory(r.typeValue);
               const outlets = newsOutlets(r);
               return (
-                <li key={r.id} className="py-2.5 flex items-start gap-3">
-                  <span className="mt-1 h-2.5 w-2.5 rounded-full shrink-0" style={{ background: cat.colorHex }} />
+                <li key={r.id} className={`py-2.5 flex items-start gap-2 ${selection.isSelected(r.id) ? "bg-blue-50 -mx-2 px-2 rounded-xl" : ""}`}>
+                  <SelectBox checked={selection.isSelected(r.id)} onChange={() => selection.toggle(r.id)} />
+                  <span className="mt-2.5 h-2.5 w-2.5 rounded-full shrink-0" style={{ background: cat.colorHex }} />
                   <div className="flex-1 min-w-0">
                     <Link to={`/report/${r.id}`} className="text-[13px] font-semibold hover:underline">
                       {cat.short} · {placeLabel(r)}
                     </Link>
                     <p className="text-xs text-slate-600 line-clamp-2">{r.source?.headline}</p>
                     <p className="text-[11px] text-slate-500">
-                      {[timeAgo(r.createdAt), outlets.map((o) => o.name).join(", "), `score ${r.source?.confidence ?? "?"}`, r.source?.precision && `${r.source.precision} level`].filter(Boolean).join(" · ")}
+                      {[timeAgo(r.createdAt), r.status === "resolved" ? (r.autoClosedAt ? "auto-closed" : "resolved") : r.status === "verified" ? "verified" : null, r.hidden ? "hidden" : null, outlets.map((o) => o.name).join(", "), `score ${r.source?.confidence ?? "?"}`, r.source?.precision && `${r.source.precision} level`].filter(Boolean).join(" · ")}
                     </p>
                   </div>
                   <ConfirmDeleteButton
@@ -253,6 +265,12 @@ export default function AdminNews() {
           </ul>
         </div>
       </Section>
+
+      <BulkBar
+        selection={selection}
+        actions={reportActions({ user, isAdmin: true, bulk, only: ["resolve", "verify", "false", "hide", "unhide", "kind", "bin"] })}
+        onDone={(text) => setNotice({ kind: "success", text })}
+      />
 
       <Section
         title="Near misses"
