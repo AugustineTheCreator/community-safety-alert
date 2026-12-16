@@ -1,7 +1,7 @@
 // Your account (opened from the avatar pill): profile, stats, my reports and settings.
 import { useState } from "react";
 import { Link, Navigate } from "react-router-dom";
-import { BadgeCheck, ChevronRight, Download, FileText, LogOut, MapPin, ShieldCheck, Sparkles } from "lucide-react";
+import { BadgeCheck, ChevronRight, Download, FileText, LogOut, MapPin, ShieldCheck, Sparkles, UserPlus } from "lucide-react";
 import { useAuth } from "../auth/authContext";
 import { useAppState } from "../state/appState";
 import { useAlerts } from "../lib/alertsContext";
@@ -10,6 +10,8 @@ import { setTipsEnabled, tipsEnabled } from "../lib/tips";
 import PageHeader from "../components/shell/PageHeader";
 import { Avatar } from "../components/shell/TopPills";
 import { InstallSheet } from "../components/InstallPrompt";
+import ShareSheet from "../components/ShareSheet";
+import { APP_SHARE_TEXT, appUrl } from "../lib/share";
 import { ReportList } from "../components/ReportRow";
 import ReporterBadge from "../components/ReporterBadge";
 import { useReporterBadge } from "../lib/useReporterBadge";
@@ -129,6 +131,7 @@ export default function AccountPage() {
   const { myReports } = useAlerts();
   const [showReports, setShowReports] = useState(false);
   const [install, setInstall] = useState(false);
+  const [inviting, setInviting] = useState(false);
   const [tips, setTips] = useState(tipsEnabled);
 
   if (!ready) return <p className="text-center text-slate-500 py-16">Loading…</p>;
@@ -180,6 +183,7 @@ export default function AccountPage() {
         <Row icon={FileText} label="My reports" value={String(reports.length)} onClick={() => setShowReports((s) => !s)} />
         <Row icon={MapPin} label="My area" value={area ? area.label : "Not set"} onClick={openAreaPicker} />
         <Row icon={Download} label="Install the app" onClick={() => setInstall(true)} />
+        <Row icon={UserPlus} label="Invite people" value="Share the app" onClick={() => setInviting(true)} />
         <label className="w-full flex items-center gap-3 px-3.5 h-14 cursor-pointer">
           <Sparkles size={20} className="text-slate-500 shrink-0" aria-hidden="true" />
           <span className="flex-1 text-[15px] font-medium">Safety tip banners</span>
@@ -211,10 +215,20 @@ export default function AccountPage() {
         <LogOut size={18} aria-hidden="true" />
         Sign out
       </button>
+      <details className="bg-white border border-slate-200 rounded-[20px] px-4 py-3 text-[13px] text-slate-600">
+        <summary className="font-semibold text-slate-800 cursor-pointer">What the app keeps about you</summary>
+        <ul className="mt-2 space-y-1.5 list-disc pl-5 leading-relaxed">
+          <li>Your reports, updates and votes, and your name and email from signing in.</li>
+          <li>Once a day: that you opened the app, the kind of device (phone or computer, Android or iPhone), whether you use the installed app, and the state of the area you chose.</li>
+          <li>Which app you shared a report to, if you share one.</li>
+          <li>Never your exact location, contacts or browsing. Only the app's admins can see these, to run the app and plan for growth.</li>
+        </ul>
+      </details>
       <p className="text-center text-[11px] text-slate-400 break-all">
         User ID (an admin may ask for it): <span className="select-all font-mono">{user.uid}</span>
       </p>
       {install && <InstallSheet onClose={() => setInstall(false)} />}
+      {inviting && <ShareSheet text={APP_SHARE_TEXT} url={appUrl()} title="Invite people" onClose={() => setInviting(false)} />}
     </div>
   );
 }
