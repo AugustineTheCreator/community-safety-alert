@@ -26,25 +26,72 @@ export const RADII = [
 ];
 
 // navigator.geolocation as a promise, with friendly error messages.
-export function getMyPosition({ precise = false } = {}) {
+// Phones often fail the first try (location just switched on, no GPS fix yet, network location
+// slow), so this tries up to three ways before giving up:
+//   1. a quick answer (a recent fix the phone already has is fine)
+//   2. the other accuracy mode (GPS if the first was network, or the reverse), with longer to wait
+//   3. watching for the first position that arrives
+export const LOCATION_DENIED =
+  "Location is blocked for this site. Tap the icon to the left of the address bar, choose Permissions (or Site settings), and allow Location. Then try again.";
+export const LOCATION_OFF =
+  "Your phone couldn't find where you are. Check that Location is turned on (swipe down from the top of the screen and tap Location), then try again.";
+export const LOCATION_SLOW = "Finding your location took too long. Try again near a window or with Wi-Fi on.";
+
+function once(options) {
+  return new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve, reject, options));
+}
+
+function firstWatch(options, ms) {
   return new Promise((resolve, reject) => {
-    if (!navigator.geolocation) {
-      reject(new Error("Your browser doesn't support location."));
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(
-      (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
-      (err) =>
-        reject(
-          new Error(
-            err.code === err.PERMISSION_DENIED
-              ? "Location permission was denied. Allow location access in your browser settings."
-              : "We couldn't get your location. Please try again."
-          )
-        ),
-      precise
-        ? { enableHighAccuracy: true, timeout: 15000, maximumAge: 60 * 1000 }
-        : { enableHighAccuracy: false, timeout: 15000, maximumAge: 5 * 60 * 1000 }
+    let id = null;
+    const timer = setTimeout(() => {
+      if (id !== null) navigator.geolocation.clearWatch(id);
+      reject({ code: 3 });
+    }, ms);
+    id = navigator.geolocation.watchPosition(
+      (pos) => {
+        clearTimeout(timer);
+        navigator.geolocation.clearWatch(id);
+        resolve(pos);
+      },
+      (err) => {
+        // Keep waiting on "unavailable" (the phone may still be getting a fix); stop on "denied".
+        if (err.code === 1) {
+          clearTimeout(timer);
+          navigator.geolocation.clearWatch(id);
+          reject(err);
+        }
+      },
+      options
     );
   });
+}
+
+async function permissionState() {
+  try {
+    return (await navigator.permissions?.query({ name: "geolocation" }))?.state || "prompt";
+  } catch {
+    return "prompt";
+  }
+}
+
+export async function getMyPosition({ precise = false } = {}) {
+  if (!navigator.geolocation) throw new Error("Your browser doesn't support location.");
+  if ((await permissionState()) === "denied") throw new Error(LOCATION_DENIED);
+  const toPoint = (pos) => ({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+  const attempts = [
+    () => once({ enableHighAccuracy: precise, timeout: 8000, maximumAge: precise ? 60 * 1000 : 10 * 60 * 1000 }),
+    () => once({ enableHighAccuracy: !precise, timeout: 15000, maximumAge: precise ? 5 * 60 * 1000 : 60 * 1000 }),
+    () => firstWatch({ enableHighAccuracy: true, maximumAge: 0 }, 15000),
+  ];
+  let last = null;
+  for (const attempt of attempts) {
+    try {
+      return toPoint(await attempt());
+    } catch (err) {
+      last = err;
+      if (err?.code === 1) throw new Error(LOCATION_DENIED);
+    }
+  }
+  throw new Error(last?.code === 3 ? LOCATION_SLOW : LOCATION_OFF);
 }
