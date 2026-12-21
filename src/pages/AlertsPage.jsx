@@ -16,6 +16,7 @@ import SafeExplainerSheet from "../components/SafeExplainer";
 import { dailyOn, disablePush, enablePush, isIos, pushStatus, setDailySummary, showTestNotification } from "../lib/push";
 import { PREFS_EVENT } from "../lib/cloudPrefs";
 import { HowLink } from "../components/Explainer";
+import { tr } from "../i18n";
 
 const NAMES = ["Home", "Work", "School", "Family", "Other"];
 
@@ -23,9 +24,11 @@ function AddAreaSheet({ onAdd, onClose, taken }) {
   const [name, setName] = useState(NAMES.find((n) => !taken.includes(n)) || "Other");
   return (
     <Sheet labelledBy="add-area-title" onClose={onClose}>
-      <h2 id="add-area-title" className="text-xl font-bold pr-8">Watch an area</h2>
-      <p className="mt-1 mb-3 text-sm text-slate-600">Get alerts for High and Critical reports there.</p>
-      <p className="text-sm font-semibold mb-1.5">Name it</p>
+      <h2 id="add-area-title" className="text-xl font-bold pr-8">
+        {tr("Watch an area")}
+      </h2>
+      <p className="mt-1 mb-3 text-sm text-slate-600">{tr("Get alerts for High and Critical reports there.")}</p>
+      <p className="text-sm font-semibold mb-1.5">{tr("Name it")}</p>
       <div className="flex flex-wrap gap-2 mb-4">
         {NAMES.map((n) => (
           <button
@@ -35,7 +38,7 @@ function AddAreaSheet({ onAdd, onClose, taken }) {
             aria-pressed={name === n}
             className={`h-9 px-3.5 rounded-full border text-[13px] font-semibold ${name === n ? "bg-blue-600 border-blue-600 text-white" : "bg-white border-slate-200"}`}
           >
-            {n}
+            {tr(n)}
           </button>
         ))}
       </div>
@@ -78,7 +81,7 @@ function PushCard({ watched }) {
       await fn();
     } catch (err) {
       console.warn("[push]", err);
-      setMsg({ error: true, text: err?.message || "Something went wrong. Please try again." });
+      setMsg({ error: true, text: err?.message || tr("Something went wrong. Please try again.") });
     } finally {
       setStatus(pushStatus());
       setBusy("");
@@ -92,16 +95,15 @@ function PushCard({ watched }) {
           {status === "denied" || status === "unsupported" ? <BellOff size={20} aria-hidden="true" /> : <BellRing size={20} aria-hidden="true" />}
         </span>
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold">{text.title}</p>
+          <p className="text-sm font-semibold">{tr(text.title)}</p>
           <p className="text-xs text-slate-500 leading-snug">
-            {text.detail} <HowLink id="push">What you'll get</HowLink>
+            {tr(text.detail)} <HowLink id="push">{tr("What you'll get")}</HowLink>
           </p>
         </div>
       </div>
       {status === "off" && (
         <button type="button" disabled={!!busy} onClick={() => run("on", () => enablePush(user, watched))} className={`${btn} bg-blue-600 text-white`}>
-          {busy === "on" && <Loader2 size={15} className="animate-spin" aria-hidden="true" />}
-          Turn on notifications
+          {tr("{0}Turn on notifications", busy === "on" && <Loader2 size={15} className="animate-spin" aria-hidden="true" />)}
         </button>
       )}
       {status === "on" && (
@@ -109,24 +111,26 @@ function PushCard({ watched }) {
           <button
             type="button"
             disabled={!!busy}
-            onClick={() => run("test", async () => {
-              await showTestNotification();
-              setMsg({ text: "Test sent. If nothing appeared, check that notifications are allowed for this app." });
-            })}
+            onClick={() =>
+              run("test", async () => {
+                await showTestNotification();
+                setMsg({ text: tr("Test sent. If nothing appeared, check that notifications are allowed for this app.") });
+              })
+            }
             className={`${btn} border border-slate-300 bg-white`}
           >
-            Send a test
+            {tr("Send a test")}
           </button>
           <button type="button" disabled={!!busy} onClick={() => run("off", disablePush)} className={`${btn} border border-slate-300 bg-white text-slate-700`}>
-            Turn off
+            {tr("Turn off")}
           </button>
         </div>
       )}
       {status === "on" && (
         <label className="flex items-center gap-3 rounded-xl bg-slate-50 px-3 py-2.5 cursor-pointer">
           <span className="flex-1 min-w-0">
-            <span className="block text-[13px] font-semibold">Daily summary at 7 pm</span>
-            <span className="block text-xs text-slate-500">The day's reports in the areas you watch, in one notification.</span>
+            <span className="block text-[13px] font-semibold">{tr("Daily summary at 7 pm")}</span>
+            <span className="block text-xs text-slate-500">{tr("The day's reports in the areas you watch, in one notification.")}</span>
           </span>
           <input
             type="checkbox"
@@ -141,13 +145,13 @@ function PushCard({ watched }) {
               });
             }}
             className="h-5 w-5 accent-blue-600"
-            aria-label="Daily summary at 7 pm"
+            aria-label={tr("Daily summary at 7 pm")}
           />
         </label>
       )}
-      {status === "on" && watched.length === 0 && <p className="text-xs text-amber-700">Add an area above to start getting notifications.</p>}
-      {status === "off" && isIos() && <p className="text-xs text-slate-500">Needs iOS 16.4 or newer.</p>}
-      {msg && <p className={`text-xs ${msg.error ? "text-rose-700" : "text-green-700"}`}>{msg.text}</p>}
+      {status === "on" && watched.length === 0 && <p className="text-xs text-amber-700">{tr("Add an area above to start getting notifications.")}</p>}
+      {status === "off" && isIos() && <p className="text-xs text-slate-500">{tr("Needs iOS 16.4 or newer.")}</p>}
+      {msg && <p className={`text-xs ${msg.error ? "text-rose-700" : "text-green-700"}`}>{tr(msg.text)}</p>}
     </section>
   );
 }
@@ -178,12 +182,12 @@ function Item({ item, unread }) {
       <Link to={item.to} className="flex items-start gap-3 px-3.5 py-3 hover:bg-slate-50">
         <ItemIcon item={item} />
         <div className="flex-1 min-w-0">
-          <p className={`text-sm ${unread ? "font-bold" : "font-semibold"}`}>{item.title}</p>
+          <p className={`text-sm ${unread ? "font-bold" : "font-semibold"}`}>{tr(item.title)}</p>
           <p className="text-xs text-slate-500 truncate">
-            {item.detail} · {item.kind === "weather" ? "Today" : timeAgo({ toMillis: () => item.at, toDate: () => new Date(item.at) })}
+            {tr(item.detail)} · {item.kind === "weather" ? tr("Today") : timeAgo({ toMillis: () => item.at, toDate: () => new Date(item.at) })}
           </p>
         </div>
-        {unread && <span aria-label="Unread" className="mt-1.5 h-2.5 w-2.5 rounded-full bg-blue-600 shrink-0" />}
+        {unread && <span aria-label={tr("Unread")} className="mt-1.5 h-2.5 w-2.5 rounded-full bg-blue-600 shrink-0" />}
       </Link>
     </li>
   );
@@ -207,74 +211,84 @@ export default function AlertsPage() {
 
   return (
     <div className="max-w-lg mx-auto px-4 pt-[calc(20px+env(safe-area-inset-top))] pb-nav space-y-3.5">
-      <TabHeader title="Alerts" subtitle="Urgent reports and warnings for the areas you watch" />
-
+      <TabHeader title={tr("Alerts")} subtitle={tr("Urgent reports and warnings for the areas you watch")} />
       <section className="bg-white border border-slate-200 rounded-[20px] p-3.5 space-y-2.5">
         <div className="flex items-center justify-between">
-          <p className="text-sm font-bold">Watching</p>
+          <p className="text-sm font-bold">{tr("Watching")}</p>
           {watched.length > 0 && (
             <button type="button" onClick={() => setEditing((e) => !e)} className="text-[13px] font-semibold text-blue-700">
-              {editing ? "Done" : "Edit"}
+              {editing ? tr("Done") : tr("Edit")}
             </button>
           )}
         </div>
         <div className="flex flex-wrap gap-2">
           {watched.map((w) => (
             <span key={w.id} className="h-9 pl-3.5 pr-2 rounded-full bg-blue-50 border border-blue-100 text-[13px] font-semibold text-blue-900 inline-flex items-center gap-1.5">
-              {w.name} · {w.label.replace(", Lagos", "")} · {w.radiusKm} km
-              {editing && (
-                <button type="button" aria-label={`Stop watching ${w.name}`} onClick={() => setWatched(watched.filter((x) => x.id !== w.id))} className="h-6 w-6 rounded-full flex items-center justify-center hover:bg-blue-100">
-                  <X size={14} aria-hidden="true" />
-                </button>
+              {tr(
+                "{0} · {1} · {2} km{3}{4}",
+                tr(w.name),
+                tr(w.label).replace(", Lagos", ""),
+                w.radiusKm,
+                editing && (
+                  <button
+                    type="button"
+                    aria-label={tr("Stop watching {0}", tr(w.name))}
+                    onClick={() => setWatched(watched.filter((x) => x.id !== w.id))}
+                    className="h-6 w-6 rounded-full flex items-center justify-center hover:bg-blue-100"
+                  >
+                    <X size={14} aria-hidden="true" />
+                  </button>
+                ),
+                !editing && <span className="w-1.5" />,
               )}
-              {!editing && <span className="w-1.5" />}
             </span>
           ))}
           {watched.length < MAX_WATCHED && (
-            <button type="button" onClick={() => setAdding(true)} className="h-9 px-3.5 rounded-full border border-dashed border-slate-300 text-[13px] font-semibold text-slate-600 inline-flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setAdding(true)}
+              className="h-9 px-3.5 rounded-full border border-dashed border-slate-300 text-[13px] font-semibold text-slate-600 inline-flex items-center gap-1"
+            >
               <Plus size={14} aria-hidden="true" />
-              Add area
+              {tr("Add area")}
             </button>
           )}
         </div>
-        <p className="text-xs text-slate-500">High and Critical reports · weather warnings · updates on your reports</p>
+        <p className="text-xs text-slate-500">{tr("High and Critical reports · weather warnings · updates on your reports")}</p>
       </section>
-
       {items.some((i) => i.kind === "report") && (
-        <section aria-label="I'm safe" className="bg-green-50 border border-green-200 rounded-[20px] p-3.5 space-y-2">
+        <section aria-label={tr("I'm safe")} className="bg-green-50 border border-green-200 rounded-[20px] p-3.5 space-y-2">
           <div className="flex items-center gap-3">
             <span className="h-10 w-10 shrink-0 rounded-xl bg-green-600 text-white flex items-center justify-center">
               <HeartHandshake size={20} aria-hidden="true" />
             </span>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-green-900">Urgent reports where you watch</p>
-              <p className="text-xs text-green-800/80">Near any of these? Let your family and friends know you're okay.</p>
+              <p className="text-sm font-semibold text-green-900">{tr("Urgent reports where you watch")}</p>
+              <p className="text-xs text-green-800/80">{tr("Near any of these? Let your family and friends know you're okay.")}</p>
             </div>
             <button type="button" onClick={() => setSafeOpen(true)} className="h-10 px-4 shrink-0 rounded-xl bg-green-600 text-white text-sm font-semibold">
-              I'm safe
+              {tr("I'm safe")}
             </button>
           </div>
           <p className="text-[12px] text-green-900/80 leading-snug pl-[52px]">
-            It writes a short “I'm okay” message for you to send on WhatsApp or SMS to the people you save.{" "}
+            {tr("It writes a short “I'm okay” message for you to send on WhatsApp or SMS to the people you save.")}{" "}
             <button type="button" onClick={() => setSafeHow(true)} className="font-semibold underline underline-offset-2">
-              How it works
+              {tr("How it works")}
             </button>
           </p>
         </section>
       )}
-
       <PushCard watched={watched} />
-
       {items.length === 0 && (
         <div className="bg-white border border-slate-200 rounded-[20px] p-6 text-center">
           <ShieldCheck size={32} className="mx-auto mb-2 text-green-500" aria-hidden="true" />
-          <p className="font-semibold">Nothing new</p>
-          <p className="text-sm text-slate-600">{watched.length ? "No urgent reports in the areas you watch." : "Add an area to get alerts for it."}</p>
+          <p className="font-semibold">{tr("Nothing new")}</p>
+          <p className="text-sm text-slate-600">{watched.length ? tr("No urgent reports in the areas you watch.") : tr("Add an area to get alerts for it.")}</p>
         </div>
       )}
       {fresh.length > 0 && (
         <>
-          <h2 className="text-base font-bold">New since your last visit</h2>
+          <h2 className="text-base font-bold">{tr("New since your last visit")}</h2>
           <ul className="bg-white border border-slate-200 rounded-[20px] overflow-hidden divide-y divide-slate-100">
             {fresh.map((i) => (
               <Item key={i.id} item={i} unread />
@@ -284,7 +298,7 @@ export default function AlertsPage() {
       )}
       {earlier.length > 0 && (
         <>
-          <h2 className="text-base font-bold text-slate-600">Earlier</h2>
+          <h2 className="text-base font-bold text-slate-600">{tr("Earlier")}</h2>
           <ul className="bg-white border border-slate-200 rounded-[20px] overflow-hidden divide-y divide-slate-100">
             {earlier.map((i) => (
               <Item key={i.id} item={i} />
@@ -292,7 +306,6 @@ export default function AlertsPage() {
           </ul>
         </>
       )}
-
       {safeOpen && <ImSafeSheet areaLabel={watched[0]?.label} onClose={() => setSafeOpen(false)} />}
       {safeHow && <SafeExplainerSheet onClose={() => setSafeHow(false)} />}
       {adding && (
