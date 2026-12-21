@@ -1,10 +1,11 @@
 // After every news-runner run (every 30 minutes, even when the runner itself is switched off):
 // 1. recheck older news reports against today's rules, 2. link news with people's reports,
-// 3. auto-close: mark quiet reports as Resolved.
+// 3. send phone notifications, 4. auto-close: mark quiet reports as Resolved.
 import { autoCloseSettings, dueForClose, hoursText, limitHours, closable } from "../../src/lib/autoCloseRule.js";
 
 import { recheckReason } from "./pipeline.js";
 import { linkOnce } from "./links.js";
+import { pushOnce } from "./push.js";
 
 const HOUR = 3600 * 1000;
 
@@ -37,6 +38,12 @@ export async function autoCloseOnce({ store, now = Date.now(), log = console.log
     await linkOnce({ open: all.filter((r) => !closedIds.has(r.id)), linker: store.linkReports ? store : null, log });
   } catch (err) {
     console.error("Linking failed:", err);
+  }
+  // Phone notifications for new urgent reports.
+  try {
+    await pushOnce({ open: all.filter((r) => !closedIds.has(r.id)), pusher: store.pusher || null, now, log });
+  } catch (err) {
+    console.error("Phone notifications failed:", err);
   }
   if (!settings.enabled) {
     await store.saveAutoCloseState({ lastRunAt: new Date(now), enabled: false, closed: 0 });

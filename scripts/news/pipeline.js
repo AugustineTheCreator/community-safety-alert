@@ -431,6 +431,9 @@ export function recheckReason(headline, typeValue) {
   if (isAftermath(t)) return "an arrest or court story";
   const k = storyKind(t);
   if (k?.decision === "drop") return k.reason;
+  // Reaction-led stories ("Regulators probe…", "Governor mourns…") go to the review list today
+  // instead of being posted, so ones posted under older rules are closed too.
+  if (k) return "a reaction or follow-up story, not a new incident";
   const o = detectOutcome(t, typeValue);
   if (o) return `already over (${o})`;
   return null;

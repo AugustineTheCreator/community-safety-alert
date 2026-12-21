@@ -16,6 +16,7 @@ const ACTIONS = {
   restore: { verb: "restored a report from the Bin", icon: ArchiveRestore, tone: "bg-green-50 text-green-700" },
   geocoding: { verb: "changed a setting", icon: Settings, tone: "bg-purple-50 text-purple-700" },
   news: { verb: "changed the news runner", icon: Settings, tone: "bg-indigo-50 text-indigo-700" },
+  push: { verb: "changed phone notifications", icon: Settings, tone: "bg-blue-50 text-blue-700" },
   badge: { verb: "changed a badge", icon: Award, tone: "bg-violet-50 text-violet-700" },
   moderator: { verb: "changed a moderator", icon: ShieldCheck, tone: "bg-indigo-50 text-indigo-700" },
   suspend: { verb: "suspended someone", icon: UserRoundX, tone: "bg-rose-50 text-rose-700" },
@@ -61,7 +62,7 @@ export default function AdminActivity() {
     if (filter === "all") return entries;
     if (filter === "visibility") return entries.filter((e) => e.action === "hide" || e.action === "unhide");
     if (filter === "bin") return entries.filter((e) => ["bin", "restore", "delete"].includes(e.action));
-    if (filter === "geocoding") return entries.filter((e) => e.action === "geocoding" || e.action === "news");
+    if (filter === "geocoding") return entries.filter((e) => e.action === "geocoding" || e.action === "news" || e.action === "push");
     if (filter === "people") return entries.filter((e) => ["badge", "moderator", "suspend", "unsuspend", "move"].includes(e.action));
     return entries.filter((e) => e.action === filter);
   }, [entries, filter]);

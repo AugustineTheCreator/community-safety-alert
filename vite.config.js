@@ -91,6 +91,8 @@ const pwa = VitePWA({
     globIgnores: ['404.html', 'og-image.png'],
     navigateFallback: BASE + 'index.html',
     cleanupOutdatedCaches: true,
+    // Phone notifications: shows pushes from the news runner (public/push-sw.js).
+    importScripts: ['push-sw.js'],
     runtimeCaching: [
       {
         // OpenStreetMap tiles: keep the ones people have seen, for offline maps.

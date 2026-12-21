@@ -252,7 +252,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['action','reportId','summary','details','adminUid','adminName','at','targetUid'])
         && request.resource.data.keys().hasAll(['action','adminUid','at'])
         && request.resource.data.action in ['status','hide','unhide','edit','delete','geocoding',
-                                            'badge','moderator','suspend','unsuspend','move','bin','restore','news']
+                                            'badge','moderator','suspend','unsuspend','move','bin','restore','news','push']
         // Moderators can only log the report reviews they're allowed to do.
         && (isAdmin() || request.resource.data.action in ['status','hide','unhide'])
         && (request.resource.data.get('targetUid', null) == null || request.resource.data.targetUid is string)
@@ -345,6 +345,11 @@ service cloud.firestore {
                  || (request.resource.data.maxAgeHours is number
                      && request.resource.data.maxAgeHours >= 6 && request.resource.data.maxAgeHours <= 168)))
           // The auto-close rule (run by the news runner on GitHub Actions).
+          // Phone notifications: the public web push key (empty = off).
+          || (id == 'push'
+             && request.resource.data.keys().hasOnly(['vapidKey','updatedAt'])
+             && request.resource.data.vapidKey is string
+             && request.resource.data.vapidKey.size() <= 120)
           || (id == 'autoClose'
              && request.resource.data.keys().hasOnly(['enabled','includeVerified','countConfirmations','hours','updatedAt'])
              && request.resource.data.enabled is bool
@@ -352,6 +357,21 @@ service cloud.firestore {
              && request.resource.data.countConfirmations is bool
              && request.resource.data.hours is map
              && request.resource.data.hours.size() <= 12));
+    }
+
+    // Phone notifications: one entry per phone and account, id "<uid>_<32 hex>". The news
+    // runner (Admin SDK) reads them and sends the pushes. People see and change only their own.
+    match /pushSubs/{id} {
+      function validSub(d) {
+        return d.keys().hasOnly(['uid','token','areas','updatedAt'])
+          && d.uid == request.auth.uid
+          && id.matches(request.auth.uid + '_[0-9a-f]{32}')
+          && d.token is string && d.token.size() > 20 && d.token.size() <= 1000
+          && d.areas is list && d.areas.size() <= 4
+          && d.updatedAt == request.time;
+      }
+      allow read, delete: if signedIn() && resource.data.uid == request.auth.uid;
+      allow create, update: if signedIn() && validSub(request.resource.data);
     }
 
     // News runner run log, written by the runner (GitHub Actions, Admin SDK). Admins read it.

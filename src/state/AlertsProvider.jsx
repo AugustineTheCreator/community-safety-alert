@@ -18,6 +18,7 @@ import { confirmCount, isOver, overCount } from "../lib/community";
 import { placeLabel } from "../lib/format";
 import { getWeather } from "../lib/weather";
 import { sortNewestFirst } from "../lib/reports";
+import { pushLocal, syncPush } from "../lib/push";
 
 const ms = (ts) => (ts?.toMillis ? ts.toMillis() : Date.now());
 const HOUR = 3600 * 1000;
@@ -74,6 +75,14 @@ export default function AlertsProvider({ children }) {
     if (savedWatched) return savedWatched;
     return area ? [{ ...area, id: "my-area", name: "My area" }] : [];
   }, [savedWatched, area]);
+
+  // Phone notifications follow the watched areas (and refresh this phone's push address).
+  const watchedKey = JSON.stringify(watched.map((w) => [w.lat, w.lng, w.radiusKm, w.name]));
+  useEffect(() => {
+    if (!user || !pushLocal().on) return;
+    syncPush(user, watched).catch((err) => console.warn("[push] sync failed:", err?.code || err?.message || err));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.uid, watchedKey]);
 
   const setWatched = useCallback((list) => {
     saveWatched(list);

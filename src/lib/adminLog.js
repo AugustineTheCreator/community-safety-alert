@@ -5,7 +5,7 @@ import { collection, doc, limit, onSnapshot, orderBy, query, serverTimestamp } f
 import { db } from "../firebase";
 import { getCategory } from "../constants/categories";
 
-export const LOG_ACTIONS = ["status", "hide", "unhide", "edit", "delete", "geocoding", "badge", "moderator", "suspend", "unsuspend", "move", "bin", "restore", "news"];
+export const LOG_ACTIONS = ["status", "hide", "unhide", "edit", "delete", "geocoding", "badge", "moderator", "suspend", "unsuspend", "move", "bin", "restore", "news", "push"];
 
 export function adminName(user) {
   return (user?.displayName || user?.email?.split("@")[0] || "Admin").slice(0, 100);
