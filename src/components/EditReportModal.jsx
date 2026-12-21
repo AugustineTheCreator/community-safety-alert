@@ -7,6 +7,7 @@ import { useAuth } from "../auth/authContext";
 import { inputClass } from "../lib/format";
 import { Message } from "./ui";
 import { useBackToClose } from "../lib/useBackToClose";
+import { tr } from "../i18n";
 
 // Edit a report. Owners can change the content; admins can also change status/visibility.
 export default function EditReportModal({ report, asAdmin = false, onClose, onSaved }) {
@@ -35,13 +36,12 @@ export default function EditReportModal({ report, asAdmin = false, onClose, onSa
     description.trim() !== (report.description || "") ||
     location.trim() !== (report.location || "") ||
     keepGps !== Boolean(report.coords);
-  const moderationChanged =
-    asAdmin && (status !== getStatus(report.status).value || hidden !== Boolean(report.hidden));
+  const moderationChanged = asAdmin && (status !== getStatus(report.status).value || hidden !== Boolean(report.hidden));
 
   const handleSave = async (e) => {
     e.preventDefault();
     if (!description.trim() || !location.trim()) {
-      setError("Description and location can't be empty.");
+      setError(tr("Description and location can't be empty."));
       return;
     }
     if (!contentChanged && !moderationChanged) {
@@ -71,21 +71,14 @@ export default function EditReportModal({ report, asAdmin = false, onClose, onSa
       onClose();
     } catch (err) {
       console.error("Saving report failed:", err);
-      setError(
-        err.code === "permission-denied"
-          ? "You don't have permission to change this report."
-          : "Couldn't save changes. Check your connection and try again."
-      );
+      setError(err.code === "permission-denied" ? tr("You don't have permission to change this report.") : tr("Couldn't save changes. Check your connection and try again."));
       setSaving(false);
     }
   };
 
   // Rendered into <body> so the dimmed background covers the whole screen.
   return createPortal(
-    <div
-      className="fixed inset-0 z-[2000] bg-black/40 flex items-end sm:items-center justify-center p-0 sm:p-4"
-      onMouseDown={(e) => e.target === e.currentTarget && !saving && onClose()}
-    >
+    <div className="fixed inset-0 z-[2000] bg-black/40 flex items-end sm:items-center justify-center p-0 sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && !saving && onClose()}>
       <form
         onSubmit={handleSave}
         role="dialog"
@@ -95,99 +88,86 @@ export default function EditReportModal({ report, asAdmin = false, onClose, onSa
       >
         <div className="flex items-center justify-between">
           <h3 id="edit-report-title" className="text-lg font-bold text-gray-800">
-            {asAdmin ? "Edit report (admin)" : "Edit your report"}
+            {asAdmin ? tr("Edit report (admin)") : tr("Edit your report")}
           </h3>
-          <button type="button" onClick={onClose} disabled={saving} aria-label="Close" className="text-gray-500 hover:text-gray-800">
+          <button type="button" onClick={onClose} disabled={saving} aria-label={tr("Close")} className="text-gray-500 hover:text-gray-800">
             <X size={20} aria-hidden="true" />
           </button>
         </div>
-
         {error && <Message kind="error">{error}</Message>}
-
         <div>
-          <label htmlFor="edit-type" className="block font-semibold text-gray-700 mb-1 text-sm">Incident Type</label>
+          <label htmlFor="edit-type" className="block font-semibold text-gray-700 mb-1 text-sm">
+            {tr("Incident Type")}
+          </label>
           <select id="edit-type" value={typeValue} onChange={(e) => setTypeValue(e.target.value)} className={inputClass} disabled={saving}>
             {CATEGORIES.map((c) => (
               <option key={c.value} value={c.value}>
-                {c.label}
+                {tr(c.label)}
               </option>
             ))}
           </select>
         </div>
-
         <div>
-          <label htmlFor="edit-severity" className="block font-semibold text-gray-700 mb-1 text-sm">Severity</label>
+          <label htmlFor="edit-severity" className="block font-semibold text-gray-700 mb-1 text-sm">
+            {tr("Severity")}
+          </label>
           <select id="edit-severity" value={severity} onChange={(e) => setSeverity(e.target.value)} className={inputClass} disabled={saving}>
             {SEVERITIES.map((s) => (
               <option key={s.value} value={s.value}>
-                {s.label} — {s.hint}
+                {tr(s.label)} — {tr(s.hint)}
               </option>
             ))}
           </select>
         </div>
-
         <div>
-          <label htmlFor="edit-description" className="block font-semibold text-gray-700 mb-1 text-sm">Description</label>
-          <textarea
-            id="edit-description"
-            rows={4}
-            maxLength={MAX_DESCRIPTION}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            className={inputClass}
-            disabled={saving}
-          />
+          <label htmlFor="edit-description" className="block font-semibold text-gray-700 mb-1 text-sm">
+            {tr("Description")}
+          </label>
+          <textarea id="edit-description" rows={4} maxLength={MAX_DESCRIPTION} value={description} onChange={(e) => setDescription(e.target.value)} className={inputClass} disabled={saving} />
         </div>
-
         <div>
-          <label htmlFor="edit-location" className="block font-semibold text-gray-700 mb-1 text-sm">Location</label>
-          <input
-            id="edit-location"
-            type="text"
-            maxLength={MAX_LOCATION}
-            value={location}
-            onChange={(e) => setLocation(e.target.value)}
-            className={inputClass}
-            disabled={saving}
-          />
+          <label htmlFor="edit-location" className="block font-semibold text-gray-700 mb-1 text-sm">
+            {tr("Location")}
+          </label>
+          <input id="edit-location" type="text" maxLength={MAX_LOCATION} value={location} onChange={(e) => setLocation(e.target.value)} className={inputClass} disabled={saving} />
           {report.coords && asAdmin && (
             <label className="mt-2 flex items-center gap-2 text-sm text-gray-700">
               <input type="checkbox" checked={keepGps} onChange={(e) => setKeepGps(e.target.checked)} disabled={saving} />
-              Keep the GPS point (shows this report on the map)
+              {tr("Keep the GPS point (shows this report on the map)")}
             </label>
           )}
         </div>
-
         {asAdmin && (
           <div className="rounded-xl bg-gray-50 border border-gray-200 p-4 space-y-3">
-            <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Moderation</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">{tr("Moderation")}</p>
             <div>
-              <label htmlFor="edit-status" className="block font-semibold text-gray-700 mb-1 text-sm">Status</label>
+              <label htmlFor="edit-status" className="block font-semibold text-gray-700 mb-1 text-sm">
+                {tr("Status")}
+              </label>
               <select id="edit-status" value={status} onChange={(e) => setStatus(e.target.value)} className={inputClass} disabled={saving}>
                 {STATUSES.map((s) => (
                   <option key={s.value} value={s.value}>
-                    {s.label}
+                    {tr(s.label)}
                   </option>
                 ))}
               </select>
             </div>
             <label className="flex items-center gap-2 text-sm text-gray-700">
               <input type="checkbox" checked={hidden} onChange={(e) => setHidden(e.target.checked)} disabled={saving} />
-              Hide from the public dashboard
+              {tr("Hide from the public dashboard")}
             </label>
           </div>
         )}
-
         <div className="flex flex-col-reverse sm:flex-row gap-2 sm:justify-end pt-2">
           <button type="button" onClick={onClose} disabled={saving} className="px-4 py-2.5 rounded-lg border border-gray-300 font-medium hover:bg-gray-50">
-            Cancel
+            {tr("Cancel")}
           </button>
           <button type="submit" disabled={saving} className="px-4 py-2.5 rounded-lg bg-blue-600 text-white font-semibold hover:bg-blue-700 disabled:opacity-60">
-            {saving ? "Saving…" : "Save changes"}
+            {saving ? tr("Saving…") : tr("Save changes")}
           </button>
         </div>
       </form>
     </div>,
-    document.body
+    document.body,
   );
 }
