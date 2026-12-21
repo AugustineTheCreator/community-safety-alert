@@ -473,7 +473,21 @@ service cloud.firestore {
               && (!('binReason' in d) || (d.binReason is string && d.binReason.size() <= 200)));
       }
 
+      // "I'm safe": like a vote, but open to guests too (it says nothing about the report).
+      function safeChange() {
+        let before = resource.data.get('safeCount', 0);
+        let after = request.resource.data.get('safeCount', 0);
+        let had = exists(/databases/$(database)/documents/incidents/$(id)/safe/$(request.auth.uid));
+        let has = existsAfter(/databases/$(database)/documents/incidents/$(id)/safe/$(request.auth.uid));
+        return signedIn()
+          && notSuspended()
+          && changed().hasOnly(['safeCount'])
+          && ((after == before + 1 && !had && has)
+              || (after == before - 1 && had && !has));
+      }
+
       allow update: if voteChange('confirmations', 'confirmCount')
+        || safeChange()
         || voteChange('flags', 'flagCount')
         || voteChange('overs', 'overCount')
         // A guest who later signs in: their own guest report becomes a member's.
@@ -566,11 +580,13 @@ service cloud.firestore {
               || (kind == 'flags'
                   && countAfter('flagCount') == report().get('flagCount', 0) + step)
               || (kind == 'overs'
-                  && countAfter('overCount') == report().get('overCount', 0) + step);
+                  && countAfter('overCount') == report().get('overCount', 0) + step)
+              || (kind == 'safe'
+                  && countAfter('safeCount') == report().get('safeCount', 0) + step);
         }
 
         // You can see only your own vote (to show "You confirmed this").
-        allow get: if signedIn() && request.auth.uid == uid && kind in ['confirmations', 'flags', 'overs'];
+        allow get: if signedIn() && request.auth.uid == uid && kind in ['confirmations', 'flags', 'overs', 'safe'];
 
         allow create: if isMember() && request.auth.uid == uid
           && notSuspended()
@@ -581,8 +597,17 @@ service cloud.firestore {
           && report().get('userId', '') != request.auth.uid
           && counterMoves(1);
 
+        // "I'm safe": anyone signed in (guests too, and the reporter), once per report.
+        allow create: if signedIn() && request.auth.uid == uid
+          && notSuspended()
+          && kind == 'safe'
+          && request.resource.data.keys().hasOnly(['createdAt'])
+          && request.resource.data.createdAt == request.time
+          && report().get('hidden', false) == false
+          && counterMoves(1);
+
         allow delete: if signedIn() && request.auth.uid == uid
-          && kind in ['confirmations', 'flags', 'overs']
+          && kind in ['confirmations', 'flags', 'overs', 'safe']
           && counterMoves(-1);
 
         allow list, update: if false;

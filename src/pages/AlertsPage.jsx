@@ -1,7 +1,7 @@
 // Alerts: areas you watch, phone notifications for them, and an in-app feed.
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { BellOff, BellRing, CloudRainWind, Loader2, Plus, ShieldCheck, X } from "lucide-react";
+import { BellOff, BellRing, CloudRainWind, HeartHandshake, Loader2, Plus, ShieldCheck, X } from "lucide-react";
 import { useAlerts } from "../lib/alertsContext";
 import { getCategory } from "../constants/categories";
 import { MAX_WATCHED } from "../lib/watch";
@@ -11,6 +11,7 @@ import AreaPicker from "../components/AreaPicker";
 import Sheet from "../components/shell/Sheet";
 import TabHeader from "../components/shell/TabHeader";
 import { useAuth } from "../auth/authContext";
+import ImSafeSheet from "../components/ImSafeSheet";
 import { disablePush, enablePush, isIos, pushStatus, showTestNotification } from "../lib/push";
 
 const NAMES = ["Home", "Work", "School", "Family", "Other"];
@@ -156,6 +157,7 @@ function Item({ item, unread }) {
 export default function AlertsPage() {
   const { items, isNew, markSeen, watched, setWatched } = useAlerts();
   const [adding, setAdding] = useState(false);
+  const [safeOpen, setSafeOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   // Remember what was new when the page opened, then clear the badge.
   const [newIds] = useState(() => new Set(items.filter(isNew).map((i) => i.id)));
@@ -202,6 +204,21 @@ export default function AlertsPage() {
         <p className="text-xs text-slate-500">High and Critical reports · weather warnings · updates on your reports</p>
       </section>
 
+      {items.some((i) => i.kind === "report") && (
+        <section className="bg-green-50 border border-green-200 rounded-[20px] p-3.5 flex items-center gap-3">
+          <span className="h-10 w-10 shrink-0 rounded-xl bg-green-600 text-white flex items-center justify-center">
+            <HeartHandshake size={20} aria-hidden="true" />
+          </span>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-semibold text-green-900">Urgent reports where you watch</p>
+            <p className="text-xs text-green-800/80">Let your people know you're okay.</p>
+          </div>
+          <button type="button" onClick={() => setSafeOpen(true)} className="h-10 px-4 shrink-0 rounded-xl bg-green-600 text-white text-sm font-semibold">
+            I'm safe
+          </button>
+        </section>
+      )}
+
       <PushCard watched={watched} />
 
       {items.length === 0 && (
@@ -232,6 +249,7 @@ export default function AlertsPage() {
         </>
       )}
 
+      {safeOpen && <ImSafeSheet areaLabel={watched[0]?.label} onClose={() => setSafeOpen(false)} />}
       {adding && (
         <AddAreaSheet
           taken={watched.map((w) => w.name)}

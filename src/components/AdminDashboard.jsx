@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BarChart3, Search, EyeOff, Newspaper, Settings, Trash2, Flag, History, ListChecks, Lock, MapPin, ShieldCheck, UserRound, Users } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { collection, onSnapshot, query, where } from "firebase/firestore";
 import { DEFAULT_PERIOD, PERIODS, periodCutoff } from "../lib/periods";
 import { db } from "../firebase";
@@ -259,7 +259,21 @@ export default function AdminDashboard() {
   const [notice, setNotice] = useState(null);
   const [upgrading, setUpgrading] = useState(false);
   const [period, setPeriod] = useState(DEFAULT_PERIOD);
-  const [view, setView] = useState("review"); // "review" | "reports" | "activity"
+  // The open tab lives in the address (?tab=news), so refreshing stays on it.
+  const [params, setParams] = useSearchParams();
+  const ADMIN_TABS = ["search", "people", "stats", "news", "activity", "settings", "bin"];
+  const asked = params.get("tab") || "review";
+  const view = ["review", "reports"].includes(asked) || (isAdmin && ADMIN_TABS.includes(asked)) ? asked : "review";
+  const setView = (v) =>
+    setParams(
+      (p) => {
+        const next = new URLSearchParams(p);
+        if (v === "review") next.delete("tab");
+        else next.set("tab", v);
+        return next;
+      },
+      { replace: true }
+    );
   const [personUid, setPersonUid] = useState(null); // opened from Search
   const tabsRef = useRef(null);
   // Keep the chosen tab in view in the scrolling tab bar (phones).
