@@ -11,7 +11,7 @@ import { useAppState } from "./appState";
 import { AlertsContext } from "../lib/alertsContext";
 import { useVisibleReports } from "../lib/useVisibleReports";
 import { getAlertsSeen, getWatched, markAlertsSeen, saveWatched } from "../lib/watch";
-import { PREFS_EVENT } from "../lib/cloudPrefs";
+import { PREFS_EVENT, startPrefsSync, stopPrefsSync } from "../lib/cloudPrefs";
 import { inArea } from "../lib/area";
 import { distanceKm, formatDistance } from "../lib/geo";
 import { getCategory, getSeverity, getStatus } from "../constants/categories";
@@ -84,6 +84,17 @@ export default function AlertsProvider({ children }) {
     syncPush(user, watched).catch((err) => console.warn("[push] sync failed:", err?.code || err?.message || err));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.uid, watchedKey]);
+
+  // Members' "My people", area and alert areas follow them to every phone.
+  const memberUid = user && !user.isAnonymous ? user.uid : null;
+  useEffect(() => {
+    if (!memberUid) {
+      stopPrefsSync();
+      return;
+    }
+    startPrefsSync(memberUid);
+    return stopPrefsSync;
+  }, [memberUid]);
 
   // Changed on another phone signed in to the same account.
   useEffect(() => {
