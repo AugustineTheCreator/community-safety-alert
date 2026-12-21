@@ -58,3 +58,20 @@ export const MERGE_HOURS = 48; // stories this close in time about the same inci
 export const PUBLISH_SCORE = 50; // confidence needed to publish
 export const NEAR_MISS_SCORE = 30; // below publishing but worth showing admins
 export const RUNNER_UID = "news-runner";
+
+// The AI reader (ai.js). Off unless a key is set as a GitHub Actions secret:
+//   GEMINI_API_KEY (Google AI Studio, free tier) or GROQ_API_KEY (console.groq.com, free tier).
+// AI_MODEL overrides the model. Stories go in batches; the caps keep a day's use inside the free
+// limits (48 runs a day × maxCallsPerRun calls).
+export const AI = {
+  batch: 8,
+  maxCallsPerRun: 8,
+  maxStories: 64,
+  timeoutMs: 45000,
+  articleChars: 1600,
+  sure: 0.7, // how sure the AI must be before its verdict changes a decision
+  providers: {
+    gemini: { env: "GEMINI_API_KEY", url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", model: "gemini-flash-lite-latest" },
+    groq: { env: "GROQ_API_KEY", url: "https://api.groq.com/openai/v1/chat/completions", model: "openai/gpt-oss-20b" },
+  },
+};
