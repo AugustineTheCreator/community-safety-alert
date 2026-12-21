@@ -42,7 +42,7 @@ export default function AreaPage() {
 
   if (!area)
     return (
-      <div className="max-w-lg mx-auto px-4 pt-[calc(20px+env(safe-area-inset-top))] pb-nav space-y-4">
+      <div className="max-w-lg lg:max-w-3xl mx-auto px-4 lg:px-8 pt-[calc(20px+env(safe-area-inset-top))] lg:pt-8 pb-nav space-y-4">
         <PageHeader title={tr("Your area")} subtitle={tr("How safe it's been lately")} />
         <div className={`${card} text-center space-y-3`}>
           <MapPin size={32} className="mx-auto text-blue-600" aria-hidden="true" />
@@ -59,7 +59,7 @@ export default function AreaPage() {
   const typeMax = Math.max(1, ...(s?.types || []).map((t) => t.count));
 
   return (
-    <div className="max-w-lg mx-auto px-4 pt-[calc(20px+env(safe-area-inset-top))] pb-nav space-y-3.5">
+    <div className="max-w-lg lg:max-w-3xl mx-auto px-4 lg:px-8 pt-[calc(20px+env(safe-area-inset-top))] lg:pt-8 pb-nav space-y-3.5">
       <PageHeader title={tr("Your area")} subtitle={tr("{0} · last {1} weeks", tr(area.label), WEEKS)} />
       {status === "loading" && <p className="text-sm text-slate-500 text-center py-6">{tr("Loading…")}</p>}
       {s && status !== "loading" && (

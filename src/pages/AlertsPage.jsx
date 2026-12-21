@@ -210,8 +210,10 @@ export default function AlertsPage() {
   const earlier = items.filter((i) => !newIds.has(i.id));
 
   return (
-    <div className="max-w-lg mx-auto px-4 pt-[calc(20px+env(safe-area-inset-top))] pb-nav space-y-3.5">
+    <div className="max-w-lg lg:max-w-3xl xl:max-w-[1200px] mx-auto px-4 lg:px-8 pt-[calc(20px+env(safe-area-inset-top))] lg:pt-8 pb-nav space-y-3.5">
       <TabHeader title={tr("Alerts")} subtitle={tr("Urgent reports and warnings for the areas you watch")} />
+      <div className="space-y-3.5 xl:space-y-0 xl:grid xl:grid-cols-[minmax(0,1fr)_400px] xl:gap-7 xl:items-start">
+      <div className="space-y-3.5 xl:col-start-2 xl:row-start-1 xl:sticky xl:top-6">
       <section className="bg-white border border-slate-200 rounded-[20px] p-3.5 space-y-2.5">
         <div className="flex items-center justify-between">
           <p className="text-sm font-bold">{tr("Watching")}</p>
@@ -279,6 +281,8 @@ export default function AlertsPage() {
         </section>
       )}
       <PushCard watched={watched} />
+      </div>
+      <div className="space-y-3.5 xl:col-start-1 xl:row-start-1 min-w-0">
       {items.length === 0 && (
         <div className="bg-white border border-slate-200 rounded-[20px] p-6 text-center">
           <ShieldCheck size={32} className="mx-auto mb-2 text-green-500" aria-hidden="true" />
@@ -306,6 +310,8 @@ export default function AlertsPage() {
           </ul>
         </>
       )}
+      </div>
+      </div>
       {safeOpen && <ImSafeSheet areaLabel={watched[0]?.label} onClose={() => setSafeOpen(false)} />}
       {safeHow && <SafeExplainerSheet onClose={() => setSafeHow(false)} />}
       {adding && (

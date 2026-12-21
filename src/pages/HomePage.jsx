@@ -1,6 +1,6 @@
-import { useCallback, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import { BarChart3, ChevronRight, Eye, HeartHandshake, Mail, Megaphone, Shield, ShieldCheck, TriangleAlert, UserCheck } from "lucide-react";
+import { lazy, Suspense, useCallback, useMemo, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { BarChart3, ChevronRight, Eye, HeartHandshake, Mail, Map as MapIcon, Megaphone, Newspaper, Search, Shield, ShieldCheck, TriangleAlert, UserCheck } from "lucide-react";
 import { getSeverity, getStatus } from "../constants/categories";
 import { getSavedArea, hasBeenWelcomed, inArea, markWelcomed } from "../lib/area";
 import { isOver } from "../lib/community";
@@ -20,6 +20,11 @@ import { ReportList } from "../components/ReportRow";
 import { Message } from "../components/ui";
 import { tr, trn } from "../i18n";
 import { LanguagePills } from "../components/LanguageSheet";
+import { useIsDesktop } from "../lib/useIsDesktop";
+import { isNews } from "../lib/news";
+
+// The map loads only on desktop (it's big), so phones keep a light Home screen.
+const ReportsMap = lazy(() => import("../components/ReportsMap"));
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const ms = (ts) => (ts?.toMillis ? ts.toMillis() : Date.now());
@@ -223,6 +228,77 @@ function Home() {
   const [searching, setSearching] = useState(false);
   const [safeOpen, setSafeOpen] = useState(false);
   const closeSearch = useCallback(() => setSearching(false), []);
+  const desktop = useIsDesktop();
+
+  const urgentBanner = urgent.length > 0 && (
+    <div className="bg-orange-50 border border-orange-200 rounded-2xl pl-3.5 pr-2 py-2 flex items-center gap-2.5" role="status">
+      <TriangleAlert size={20} className="text-orange-700 shrink-0" aria-hidden="true" />
+      <Link to="/nearby" className="flex-1 min-w-0 py-1 text-sm font-semibold text-orange-800">
+        {trn(
+          urgent.length,
+          "{0} urgent report {1} today {2}",
+          "{0} urgent reports {1} today {2}",
+          area ? tr("near you") : "",
+          <span className="text-orange-700 font-semibold whitespace-nowrap">{tr("· View")}</span>,
+        )}
+      </Link>
+      <button type="button" onClick={() => setSafeOpen(true)} className="h-9 px-3 shrink-0 rounded-xl bg-green-600 text-white text-[13px] font-semibold inline-flex items-center gap-1.5">
+        <HeartHandshake size={15} aria-hidden="true" />
+        {tr("I'm safe")}
+      </button>
+    </div>
+  );
+  const areaCard = area && status === "ready" && (
+    <Link to="/area" className="bg-white border border-slate-200 rounded-[20px] px-3.5 py-3 flex items-center gap-3 hover:bg-slate-50">
+      <span className="h-10 w-10 shrink-0 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center">
+        <BarChart3 size={20} aria-hidden="true" />
+      </span>
+      <span className="flex-1 min-w-0">
+        <span className="block text-sm font-semibold">{tr("This week in {0}", area.label.replace(/, Lagos$/, ""))}</span>
+        <span className="block text-xs text-slate-500">
+          {local.length
+            ? trn(local.length, "{0} report{1} · see hotspots and busy times", "{0} reports{1} · see hotspots and busy times", urgentWeek ? tr(" · {0} urgent", urgentWeek) : "")
+            : tr("No reports this week · see your area's summary")}
+        </span>
+      </span>
+      <ChevronRight size={18} className="text-slate-400 shrink-0" aria-hidden="true" />
+    </Link>
+  );
+  const quiet = status === "ready" && latest.length === 0 && (
+    <section className="bg-white border border-slate-200 rounded-[20px] p-5 text-center space-y-2.5">
+      <span className="mx-auto h-14 w-14 rounded-full bg-green-50 text-green-600 flex items-center justify-center">
+        <ShieldCheck size={28} aria-hidden="true" />
+      </span>
+      <h1 className="text-lg font-bold">{tr("All quiet {0}", area ? tr("near you") : tr("right now"))}</h1>
+      <p className="text-sm text-slate-600">{area ? tr("No reports within {0} km of {1} in the past 7 days.", area.radiusKm, tr(area.label)) : tr("No reports in the past 7 days.")}</p>
+      <Link to="/reports" className="w-full h-12 rounded-2xl bg-blue-600 text-white font-semibold flex items-center justify-center">
+        {tr("View all reports on the platform")}
+      </Link>
+      {area && area.radiusKm < 25 && (
+        <button type="button" onClick={() => setArea({ ...area, radiusKm: 25 })} className="text-sm font-semibold text-blue-700">
+          {tr("Look further: within 25 km")}
+        </button>
+      )}
+    </section>
+  );
+
+  if (desktop)
+    return (
+      <DesktopHome
+        area={area}
+        local={local}
+        active={active}
+        urgent={urgent}
+        status={status}
+        searching={searching}
+        setSearching={setSearching}
+        closeSearch={closeSearch}
+        urgentBanner={urgentBanner}
+        areaCard={areaCard}
+        quiet={quiet}
+        safeSheet={safeOpen && <ImSafeSheet report={urgent.length === 1 ? urgent[0] : null} areaLabel={area?.label} onClose={() => setSafeOpen(false)} />}
+      />
+    );
 
   return (
     <div className="max-w-lg mx-auto px-4 pt-[calc(20px+env(safe-area-inset-top))] pb-nav space-y-3.5">
@@ -231,41 +307,9 @@ function Home() {
       <InstallStrip />
       <EmergencyCard area={area} />
       <WeatherCard area={area} />
-      {urgent.length > 0 && (
-        <div className="bg-orange-50 border border-orange-200 rounded-2xl pl-3.5 pr-2 py-2 flex items-center gap-2.5" role="status">
-          <TriangleAlert size={20} className="text-orange-700 shrink-0" aria-hidden="true" />
-          <Link to="/nearby" className="flex-1 min-w-0 py-1 text-sm font-semibold text-orange-800">
-            {trn(
-              urgent.length,
-              "{0} urgent report {1} today {2}",
-              "{0} urgent reports {1} today {2}",
-              area ? tr("near you") : "",
-              <span className="text-orange-700 font-semibold whitespace-nowrap">{tr("· View")}</span>,
-            )}
-          </Link>
-          <button type="button" onClick={() => setSafeOpen(true)} className="h-9 px-3 shrink-0 rounded-xl bg-green-600 text-white text-[13px] font-semibold inline-flex items-center gap-1.5">
-            <HeartHandshake size={15} aria-hidden="true" />
-            {tr("I'm safe")}
-          </button>
-        </div>
-      )}
+      {urgentBanner}
       {safeOpen && <ImSafeSheet report={urgent.length === 1 ? urgent[0] : null} areaLabel={area?.label} onClose={() => setSafeOpen(false)} />}
-      {area && status === "ready" && (
-        <Link to="/area" className="bg-white border border-slate-200 rounded-[20px] px-3.5 py-3 flex items-center gap-3">
-          <span className="h-10 w-10 shrink-0 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center">
-            <BarChart3 size={20} aria-hidden="true" />
-          </span>
-          <span className="flex-1 min-w-0">
-            <span className="block text-sm font-semibold">{tr("This week in {0}", area.label.replace(/, Lagos$/, ""))}</span>
-            <span className="block text-xs text-slate-500">
-              {local.length
-                ? trn(local.length, "{0} report{1} · see hotspots and busy times", "{0} reports{1} · see hotspots and busy times", urgentWeek ? tr(" · {0} urgent", urgentWeek) : "")
-                : tr("No reports this week · see your area's summary")}
-            </span>
-          </span>
-          <ChevronRight size={18} className="text-slate-400 shrink-0" aria-hidden="true" />
-        </Link>
-      )}
+      {areaCard}
       {status === "loading" && <p className="text-sm text-slate-500 py-4 text-center">{tr("Loading reports…")}</p>}
       {status === "error" && <Message kind="error">{tr("Reports can't be loaded right now. Check your connection.")}</Message>}
       {status === "ready" && latest.length > 0 && (
@@ -279,23 +323,109 @@ function Home() {
           <ReportList reports={latest} area={area} />
         </>
       )}
-      {status === "ready" && latest.length === 0 && (
-        <section className="bg-white border border-slate-200 rounded-[20px] p-5 text-center space-y-2.5">
-          <span className="mx-auto h-14 w-14 rounded-full bg-green-50 text-green-600 flex items-center justify-center">
-            <ShieldCheck size={28} aria-hidden="true" />
-          </span>
-          <h1 className="text-lg font-bold">{tr("All quiet {0}", area ? tr("near you") : tr("right now"))}</h1>
-          <p className="text-sm text-slate-600">{area ? tr("No reports within {0} km of {1} in the past 7 days.", area.radiusKm, tr(area.label)) : tr("No reports in the past 7 days.")}</p>
-          <Link to="/reports" className="w-full h-12 rounded-2xl bg-blue-600 text-white font-semibold flex items-center justify-center">
-            {tr("View all reports on the platform")}
-          </Link>
-          {area && area.radiusKm < 25 && (
-            <button type="button" onClick={() => setArea({ ...area, radiusKm: 25 })} className="text-sm font-semibold text-blue-700">
-              {tr("Look further: within 25 km")}
-            </button>
-          )}
-        </section>
+      {quiet}
+    </div>
+  );
+}
+
+function Stat({ icon: Icon, value, label, tone }) {
+  return (
+    <div className="bg-white border border-slate-200 rounded-[18px] p-4">
+      <span className={`h-9 w-9 rounded-xl flex items-center justify-center ${tone}`}>
+        <Icon size={18} aria-hidden="true" />
+      </span>
+      <span className="block mt-3 text-[26px] font-bold tabular-nums leading-none">{value}</span>
+      <span className="block mt-1.5 text-[13px] text-slate-600">{label}</span>
+    </div>
+  );
+}
+
+// Desktop Home: a wide main column (summary tiles and the latest reports) and a side column
+// (emergency, weather, a live map and your area's week).
+function DesktopHome({ area, local, active, urgent, status, searching, setSearching, closeSearch, urgentBanner, areaCard, quiet, safeSheet }) {
+  const navigate = useNavigate();
+  const [shown, setShown] = useState(10);
+  const ongoing = active.filter((r) => !isOver(r)).length;
+  const news = local.filter(isNews).length;
+  const place = area ? tr(area.label).replace(/, Lagos$/, "") : "";
+  return (
+    <div className="max-w-[1320px] mx-auto px-8 pt-8 pb-nav">
+      <TipBanner />
+      <header className="flex items-center gap-4 mb-6">
+        <div className="flex-1 min-w-0">
+          <h1 className="text-[28px] font-bold leading-tight truncate">{area ? tr("What's happening in {0}", place) : tr("What's happening right now")}</h1>
+          <p className="mt-1 text-sm text-slate-600">{tr("Live reports from people and the news, updated as they come in.")}</p>
+        </div>
+        {!searching && (
+          <button
+            type="button"
+            onClick={() => setSearching(true)}
+            className="h-11 w-[320px] shrink-0 rounded-xl border border-slate-200 bg-white px-3.5 flex items-center gap-2.5 text-sm text-slate-500 hover:border-slate-300"
+          >
+            <Search size={18} aria-hidden="true" />
+            {tr("Search reports, places, news…")}
+          </button>
+        )}
+      </header>
+      {searching && (
+        <div className="mb-6 max-w-2xl">
+          <HomeSearch onClose={closeSearch} />
+        </div>
       )}
+      <div className="grid xl:grid-cols-[minmax(0,1fr)_380px] gap-6 xl:gap-7 items-start">
+        <main className="space-y-5 min-w-0">
+          {status === "ready" && (
+            <div className="grid grid-cols-4 gap-3">
+              <Stat icon={BarChart3} value={local.length} label={tr("Reports this week")} tone="bg-blue-50 text-blue-700" />
+              <Stat icon={TriangleAlert} value={urgent.length} label={tr("Urgent today")} tone="bg-orange-50 text-orange-700" />
+              <Stat icon={Eye} value={ongoing} label={tr("Still going on")} tone="bg-rose-50 text-rose-700" />
+              <Stat icon={Newspaper} value={news} label={tr("From the news")} tone="bg-indigo-50 text-indigo-700" />
+            </div>
+          )}
+          {urgentBanner}
+          {safeSheet}
+          {status === "loading" && <p className="text-sm text-slate-500 py-8 text-center">{tr("Loading reports…")}</p>}
+          {status === "error" && <Message kind="error">{tr("Reports can't be loaded right now. Check your connection.")}</Message>}
+          {status === "ready" && active.length > 0 && (
+            <section>
+              <div className="flex items-baseline justify-between mb-2.5">
+                <h2 className="text-lg font-bold">{area ? tr("Latest near you") : tr("Latest reports")}</h2>
+                <Link to="/reports" className="text-sm font-semibold text-blue-700">
+                  {tr("See all")}
+                </Link>
+              </div>
+              <ReportList reports={active.slice(0, shown)} area={area} />
+              {active.length > shown && (
+                <button type="button" onClick={() => setShown((n) => n + 10)} className="mt-3 w-full h-11 rounded-xl border border-slate-300 bg-white text-sm font-semibold hover:bg-slate-50">
+                  {tr("Show more ({0} left)", active.length - shown)}
+                </button>
+              )}
+            </section>
+          )}
+          {quiet}
+        </main>
+        <aside className="order-first xl:order-none grid grid-cols-2 gap-4 items-start xl:block xl:space-y-4 xl:sticky xl:top-6">
+          <WeatherCard area={area} />
+          <section className="bg-white border border-slate-200 rounded-[20px] overflow-hidden">
+            <div className="flex items-center justify-between px-4 pt-3 pb-2.5">
+              <h2 className="text-sm font-bold">{tr("On the map")}</h2>
+              <Link to="/nearby" className="text-[13px] font-semibold text-blue-700 inline-flex items-center gap-1">
+                <MapIcon size={14} aria-hidden="true" />
+                {tr("Open the map")}
+              </Link>
+            </div>
+            <div className="h-[220px] xl:h-[260px] bg-slate-100">
+              <Suspense fallback={null}>
+                <ReportsMap reports={local} center={area} radiusKm={area?.radiusKm} onSelect={(r) => navigate(`/report/${r.id}`)} zoomControl={false} />
+              </Suspense>
+            </div>
+          </section>
+          {areaCard && <div className="col-span-2">{areaCard}</div>}
+          <div className="col-span-2 empty:hidden">
+            <InstallStrip />
+          </div>
+        </aside>
+      </div>
     </div>
   );
 }
