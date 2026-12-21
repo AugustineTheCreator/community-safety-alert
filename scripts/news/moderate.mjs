@@ -1,4 +1,4 @@
-// Auto-moderation job: runs on GitHub Actions every 10 minutes (see .github/workflows/moderation.yml).
+// Auto-moderation on its own. It normally runs at the end of every news-runner run (run.mjs).
 //   node scripts/news/moderate.mjs          real run (needs FIREBASE_SERVICE_ACCOUNT)
 //   node scripts/news/moderate.mjs --dry    checks, prints, writes nothing
 // The logic is in moderate.js.
