@@ -441,5 +441,9 @@
 "the FCT": "FCT",
 "{0} State": "Steeti {0}",
 "Neighbourhoods": "Agbata obi",
-"Local government areas": "Ọchịchị ime obodo"
+"Local government areas": "Ọchịchị ime obodo",
+"Description and location can't be empty.": "Nkọwa na ebe enweghị ike ịbụ ihe efu.",
+"You don't have permission to change this report.": "Ị nweghị ikike ịgbanwe akụkọ a.",
+"Couldn't save changes. Check your connection and try again.": "Enweghị ike ichekwa mgbanwe. Lelee njikọ gị ma nwaa ọzọ.",
+"Edit report (admin)": "Dezie akụkọ (onye nchịkwa)"
 }
