@@ -1,6 +1,7 @@
 // Areas the person watches for alerts (also saved to their account when signed in, see
-// cloudPrefs.js), and when they last opened Alerts (this phone only).
-import { readJson, writeJson } from "./storage";
+// cloudPrefs.js), and when they last opened Alerts (also synced, so a badge read on one phone
+// clears on the others).
+import { readJson } from "./storage";
 import { savePref } from "./cloudPrefs";
 
 const WATCH_KEY = "csa.watch.v1";
@@ -21,6 +22,6 @@ export function getAlertsSeen() {
 }
 export function markAlertsSeen(ids) {
   const seen = { at: Date.now(), ids: ids.slice(0, 200) };
-  writeJson(SEEN_KEY, seen);
+  savePref("alertsSeen", seen);
   return seen;
 }

@@ -1,13 +1,14 @@
 // Tip banners: at most one per visit, can be turned off from the account page.
 import { TIP_BANNERS } from "../constants/safety";
 import { readJson, writeJson } from "./storage";
+import { savePref } from "./cloudPrefs";
 
 const OFF_KEY = "csa.tipsOff.v1";
 const SEEN_KEY = "csa.tipSeen.v1"; // { id: timestamp }
 let shownThisVisit = false;
 
 export const tipsEnabled = () => readJson(OFF_KEY, false) !== true;
-export const setTipsEnabled = (on) => writeJson(OFF_KEY, on ? null : true);
+export const setTipsEnabled = (on) => savePref("tipsOff", on ? null : true);
 
 // Picks the tip seen longest ago. Returns null if tips are off or one was already shown.
 export function nextTip({ isGuest }) {
