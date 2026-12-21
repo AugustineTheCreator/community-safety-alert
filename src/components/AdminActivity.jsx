@@ -22,6 +22,7 @@ const ACTIONS = {
   news: { verb: "changed the news runner", icon: Settings, tone: "bg-indigo-50 text-indigo-700" },
   push: { verb: "changed phone notifications", icon: Settings, tone: "bg-blue-50 text-blue-700" },
   languages: { verb: "changed the app's languages", icon: Settings, tone: "bg-teal-50 text-teal-700" },
+  moderation: { verb: "changed auto-moderation", icon: Settings, tone: "bg-orange-50 text-orange-700" },
   badge: { verb: "changed a badge", icon: Award, tone: "bg-violet-50 text-violet-700" },
   moderator: { verb: "changed a moderator", icon: ShieldCheck, tone: "bg-indigo-50 text-indigo-700" },
   suspend: { verb: "suspended someone", icon: UserRoundX, tone: "bg-rose-50 text-rose-700" },

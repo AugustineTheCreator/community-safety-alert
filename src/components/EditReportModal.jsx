@@ -8,6 +8,7 @@ import { inputClass } from "../lib/format";
 import { Message } from "./ui";
 import { useBackToClose } from "../lib/useBackToClose";
 import { tr } from "../i18n";
+import { firstProblem } from "../lib/moderationRules";
 
 // Edit a report. Owners can change the content; admins can also change status/visibility.
 export default function EditReportModal({ report, asAdmin = false, onClose, onSaved }) {
@@ -42,6 +43,11 @@ export default function EditReportModal({ report, asAdmin = false, onClose, onSa
     e.preventDefault();
     if (!description.trim() || !location.trim()) {
       setError(tr("Description and location can't be empty."));
+      return;
+    }
+    const problem = contentChanged ? firstProblem(description) : null;
+    if (problem) {
+      setError(tr(problem));
       return;
     }
     if (!contentChanged && !moderationChanged) {
