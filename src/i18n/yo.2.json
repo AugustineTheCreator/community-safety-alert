@@ -1,7 +1,4 @@
 {
-"{0} State": "Ìpínlẹ̀ {0}",
-"Neighbourhoods": "Àwọn àdúgbò",
-"Local government areas": "Àwọn ìjọba ìbílẹ̀",
 "Description and location can't be empty.": "Àpèjúwe àti ibi kò lè ṣófo.",
 "You don't have permission to change this report.": "O kò ní àṣẹ láti yí ìròyìn yìí padà.",
 "Couldn't save changes. Check your connection and try again.": "A kò lè fi àyípadà pamọ́. Ṣàyẹ̀wò ìsopọ̀ rẹ kí o sì tún gbìyànjú.",
@@ -440,5 +437,10 @@
 "Don't name people as suspects. Describe what you saw and let the police investigate.": "Má ṣe dárúkọ ènìyàn gẹ́gẹ́ bí afurasí. Ṣàpèjúwe ohun tí o rí kí ọlọ́pàá ṣe ìwádìí.",
 "That looks like spam. Describe what happened in a few words.": "Èyí dà bí ìpolówó ìyọlẹ́nu. Ṣàpèjúwe ohun tó ṣẹlẹ̀ ní ọ̀rọ̀ díẹ̀.",
 "Hidden automatically": "A fi pamọ́ fúnra rẹ̀",
-"Your report was hidden automatically because it breaks the reporting rules (for example a phone number, a link, an insult or naming a suspect). Tap Edit to fix it: it will be checked again within about 30 minutes.": "A fi ìròyìn rẹ pamọ́ fúnra rẹ̀ nítorí ó rú òfin ìròyìn ṣíṣe (bí nọ́mbà fóònù, ìtọ́kasí, èébú tàbí dídárúkọ afurasí). Tẹ Ṣàtúnṣe láti tún un ṣe: a ó tún ṣàyẹ̀wò rẹ̀ láàrin nǹkan bí ìṣẹ́jú 30."
+"Your report was hidden automatically because it breaks the reporting rules (for example a phone number, a link, an insult or naming a suspect). Tap Edit to fix it: it will be checked again within about 30 minutes.": "A fi ìròyìn rẹ pamọ́ fúnra rẹ̀ nítorí ó rú òfin ìròyìn ṣíṣe (bí nọ́mbà fóònù, ìtọ́kasí, èébú tàbí dídárúkọ afurasí). Tẹ Ṣàtúnṣe láti tún un ṣe: a ó tún ṣàyẹ̀wò rẹ̀ láàrin nǹkan bí ìṣẹ́jú 30.",
+"Your device could only make a rough guess of where you are (often from your internet connection, which can point to another city), so we didn't use it.": "Ẹ̀rọ rẹ lè ṣe àmọ̀ràn ibi tí o wà ní àìpé nìkan (nígbà púpọ̀ láti inú ìsopọ̀ íntánẹ́ẹ̀tì rẹ, èyí tí ó lè tọ́ka sí ìlú mìíràn), nítorí náà a kò lò ó.",
+"Pick your state and area below instead.": "Yan ìpínlẹ̀ àti agbègbè rẹ nísàlẹ̀ dípò.",
+"We couldn't pinpoint you": "A kò lè rí ibi tí o wà gan-an",
+"Search for the place or pick it on the map instead. We'll keep trying in the background.": "Wá ibẹ̀ tàbí yàn án lórí máàpù dípò. A ó máa gbìyànjú síi lẹ́yìn.",
+"On a phone, turning on precise location (or Wi-Fi) usually fixes this.": "Lórí fóònù, títan ibi-ìwà tó péye (tàbí Wi-Fi) sábà máa ń yanjú èyí."
 }
