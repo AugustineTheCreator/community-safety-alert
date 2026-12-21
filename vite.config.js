@@ -56,7 +56,7 @@ const BASE = '/community-safety-alert/'
 // caches the app itself so it opens fast and works offline. Reports come from Firestore's
 // own offline cache (see src/firebase.js); map tiles are cached as they're viewed.
 const pwa = VitePWA({
-  registerType: 'prompt', // ask before switching to a new version (see AppStatus.jsx)
+  registerType: 'prompt', // the app picks a safe moment to switch, without asking (src/lib/autoUpdate.js)
   injectRegister: false,
   includeAssets: ['icons/icon.svg'],
   manifest: {

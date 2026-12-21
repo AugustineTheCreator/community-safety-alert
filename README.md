@@ -67,7 +67,7 @@ Anyone can browse and send an emergency quick report. A free account lets people
 - **Past incidents on record**: older stories from the news are kept as a record, so areas show their history without raising false alarms.
 - **Safety**: emergency numbers, safety tips, how reporting works, and short "How does this work?" explainers.
 - **Quick report**: tap a category, your GPS point is attached, send. Guests can send one a day, shown as "Unverified guest".
-- **Installable**: install guide for Android and iPhone, offline cache and a "new version available" prompt.
+- **Installable**: install guide for Android and iPhone, offline cache, and new versions install by themselves.
 
 </details>
 
