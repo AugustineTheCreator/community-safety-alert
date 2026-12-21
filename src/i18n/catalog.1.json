@@ -1177,7 +1177,7 @@
   ]
  },
  {
-  "en": "Your report was hidden automatically because it breaks the reporting rules (for example a phone number, a link, an insult or naming a suspect). Tap Edit to fix it: it will be checked again within about 10 minutes.",
+  "en": "Your report was hidden automatically because it breaks the reporting rules (for example a phone number, a link, an insult or naming a suspect). Tap Edit to fix it: it will be checked again within about 30 minutes.",
   "where": [
    "pages/ReportDetailPage"
   ]
@@ -2812,6 +2812,12 @@
  },
  {
   "en": "Too many attempts. Please wait a few minutes and try again.",
+  "where": [
+   "auth/authContext"
+  ]
+ },
+ {
+  "en": "The sign-in window was closed before finishing.",
   "where": [
    "auth/authContext"
   ]

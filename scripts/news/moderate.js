@@ -1,4 +1,5 @@
-// Auto-moderation: checks people's new and edited reports soon after they're posted.
+// Auto-moderation: checks people's new and edited reports soon after they're posted. It runs at
+// the end of every news-runner run (every 30 minutes; run.mjs), or on its own with moderate.mjs.
 //   1. The same rules the app uses while people type (src/lib/moderationRules.js): phone numbers,
 //      links, insults, hate, naming suspects, spam. A report that breaks them (sent from an old
 //      version of the app, say) is hidden.
@@ -76,7 +77,7 @@ export async function moderateOnce({ store, fetchImpl = fetch, env = process.env
     if (!block.length) forAi.push(r);
   }
 
-  const provider = aiProvider(env);
+  const provider = aiProvider(env, store.getAiKey ? await store.getAiKey().catch(() => null) : null);
   if (provider) {
     for (let i = 0, calls = 0; i < forAi.length && calls < AI_MAX_CALLS; i += AI_BATCH, calls++) {
       const batch = forAi.slice(i, i + AI_BATCH);
@@ -138,6 +139,9 @@ export function firestoreModStore({ db, Timestamp }) {
     },
     async getState() {
       return (await db.doc("meta/moderation").get()).data();
+    },
+    async getAiKey() {
+      return (await db.doc("secrets/ai").get()).data() || null;
     },
     async saveState(s) {
       await db.doc("meta/moderation").set(s, { merge: true });
