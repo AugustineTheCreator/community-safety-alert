@@ -7,6 +7,8 @@ import { AUTO_CLOSE_KINDS, DEFAULT_AUTO_CLOSE, MAX_HOURS, MIN_HOURS, hoursText }
 import { MAX_AGE, PUBLISH_SCORE, saveNewsSettings, watchNewsSettings } from "../lib/newsRunner";
 import { timeAgo } from "../lib/format";
 import { isVapidKey, savePushKey, watchPushSettings, watchPushState } from "../lib/pushAdmin";
+import { saveLanguageSettings, watchLanguageSettings } from "../lib/languageSettings";
+import { LANGUAGES } from "../i18n";
 
 const PROVIDER_OPTIONS = [
   {
@@ -371,9 +373,71 @@ function PushSettings({ onNotice }) {
   );
 }
 
+// Languages: one switch for all of them, and one per language (e.g. to pause a Beta one).
+function LanguageSettings({ onNotice }) {
+  const { user } = useAuth();
+  const [s, setS] = useState(null);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => watchLanguageSettings(setS), []);
+
+  async function save(next, text) {
+    setSaving(true);
+    try {
+      await saveLanguageSettings(user, next, s);
+      onNotice({ kind: "success", text });
+    } catch (err) {
+      console.error(err);
+      onNotice({ kind: "error", text: "Couldn't change the languages. Publish the latest Firestore rules first." });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <section className={card}>
+      <h3 className="text-sm font-semibold text-gray-700">Languages</h3>
+      <p className="text-xs text-gray-600 mt-0.5 mb-2">
+        Lets people use the app in Pidgin, Yoruba, Hausa or Igbo. Turned off, everyone sees English and the language picker is hidden. People keep their choice and get it back when you turn it on again.
+        How many people use each language is in Stats → Languages.
+      </p>
+      {!s ? (
+        <p className="text-sm text-gray-500">Loading…</p>
+      ) : (
+        <>
+          <Toggle
+            checked={s.enabled}
+            disabled={saving}
+            onChange={(on) => save({ ...s, enabled: on }, on ? "Languages turned on." : "Languages turned off: the app is English only.")}
+            label={s.enabled ? "Languages are on" : "Languages are off (English only)"}
+            hint="Changes reach everyone within a few seconds."
+          />
+          {s.enabled && (
+            <div className="mt-1 pl-8 space-y-0.5">
+              {LANGUAGES.filter((l) => l.code !== "en").map((l) => {
+                const on = !s.off.includes(l.code);
+                return (
+                  <Toggle
+                    key={l.code}
+                    checked={on}
+                    disabled={saving}
+                    onChange={(v) => save({ ...s, off: v ? s.off.filter((c) => c !== l.code) : [...s.off, l.code] }, `${l.name} ${v ? "turned on" : "turned off"}.`)}
+                    label={`${l.name}${l.beta ? " (Beta)" : ""}`}
+                    hint={l.beta ? "Machine-made first version: native speakers can download the words and send corrections from the language picker." : null}
+                  />
+                );
+              })}
+            </div>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
 export default function AdminSettings({ onNotice }) {
   return (
     <div className="space-y-4 max-w-3xl">
+      <LanguageSettings onNotice={onNotice} />
       <PushSettings onNotice={onNotice} />
       <AutoCloseSettings onNotice={onNotice} />
       <NewsLimits onNotice={onNotice} />
