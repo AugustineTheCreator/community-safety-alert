@@ -1,5 +1,6 @@
 // Your account (opened from the avatar pill): profile, stats, my reports and settings.
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { PREFS_EVENT } from "../lib/cloudPrefs";
 import { Link, Navigate } from "react-router-dom";
 import { BadgeCheck, ChevronRight, Download, FileText, HeartHandshake, LogOut, MapPin, ShieldCheck, Sparkles, UserPlus } from "lucide-react";
 import ImSafeSheet from "../components/ImSafeSheet";
@@ -20,6 +21,7 @@ import { useReporterBadge } from "../lib/useReporterBadge";
 import { BADGES, TRUSTED_MIN_REPORTS, TRUSTED_MIN_VERIFIED, isAccurate } from "../lib/reputation";
 import { useSuspension } from "../lib/useSuspension";
 import { Message } from "../components/ui";
+import { HowLink } from "../components/Explainer";
 
 // Your badge, or how close you are to "Trusted reporter".
 function ReporterLevel({ uid, reports }) {
@@ -31,7 +33,9 @@ function ReporterLevel({ uid, reports }) {
       {badge ? (
         <>
           <ReporterBadge badge={badge} size="md" />
-          <p className="text-xs text-slate-600">Shown on your reports, even when you hide your name.</p>
+          <p className="text-xs text-slate-600">
+            Shown on your reports, even when you hide your name. <HowLink id="badges">What badges mean</HowLink>
+          </p>
         </>
       ) : (
         <>
@@ -40,7 +44,9 @@ function ReporterLevel({ uid, reports }) {
             {Math.min(reports.length, TRUSTED_MIN_REPORTS)} of {TRUSTED_MIN_REPORTS} reports · {Math.min(verified, TRUSTED_MIN_VERIFIED)} of {TRUSTED_MIN_VERIFIED} verified by moderators
             {falseOnes > 0 ? " · reports marked false stop the badge" : " · none marked false"}
           </p>
-          <p className="text-[11px] text-slate-500">Badges are updated by moderators from time to time.</p>
+          <p className="text-[11px] text-slate-500">
+            Badges are updated by moderators from time to time. <HowLink id="badges">What badges mean</HowLink>
+          </p>
         </>
       )}
     </div>
@@ -138,6 +144,11 @@ export default function AccountPage() {
   const [myPeople] = useMyPeople();
   const myPeopleCount = myPeople.length;
   const [tips, setTips] = useState(tipsEnabled);
+  useEffect(() => {
+    const on = (e) => e.detail?.field === "tipsOff" && setTips(tipsEnabled());
+    window.addEventListener(PREFS_EVENT, on);
+    return () => window.removeEventListener(PREFS_EVENT, on);
+  }, []);
 
   if (!ready) return <p className="text-center text-slate-500 py-16">Loading…</p>;
   if (!user || isGuest) return <Navigate to="/signin?next=%2Faccount" replace />;

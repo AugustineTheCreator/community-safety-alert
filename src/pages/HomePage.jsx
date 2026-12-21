@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { BarChart3, ChevronRight, Eye, HeartHandshake, Mail, Megaphone, Shield, ShieldCheck, TriangleAlert, UserCheck } from "lucide-react";
 import { getSeverity, getStatus } from "../constants/categories";
-import { hasBeenWelcomed, inArea, markWelcomed } from "../lib/area";
+import { getSavedArea, hasBeenWelcomed, inArea, markWelcomed } from "../lib/area";
 import { isOver } from "../lib/community";
 import { useVisibleReports } from "../lib/useVisibleReports";
 import { useAuth, authErrorMessage } from "../auth/authContext";
@@ -43,6 +43,21 @@ function Onboarding({ onDone }) {
   const finish = () => {
     markWelcomed();
     onDone();
+  };
+  // Already a member (e.g. a new phone): sign in, and their area comes with the account.
+  const signInFirst = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      await signInWithGoogle();
+      for (let i = 0; i < 15 && !getSavedArea(); i++) await new Promise((r) => setTimeout(r, 300));
+      if (getSavedArea()) finish();
+      else setStep(2);
+    } catch (err) {
+      setError(authErrorMessage(err));
+    } finally {
+      setBusy(false);
+    }
   };
   const afterArea = (a) => {
     if (a) setArea(a);
@@ -86,6 +101,16 @@ function Onboarding({ onDone }) {
           <button type="button" onClick={() => setStep(2)} className="w-full h-[54px] rounded-2xl bg-blue-600 text-white text-base font-semibold hover:bg-blue-700">
             Get started
           </button>
+          {error && <Message kind="error" onClose={() => setError("")}>{error}</Message>}
+          {isGuest && (
+            <button type="button" disabled={busy} onClick={signInFirst} className="w-full text-center text-sm text-slate-600 disabled:opacity-60">
+              {busy ? "Signing in…" : (
+                <>
+                  Already have an account? <span className="font-semibold text-blue-700 underline underline-offset-2">Sign in</span> and your area, alerts and people come with you.
+                </>
+              )}
+            </button>
+          )}
           <p className="text-center text-sm text-slate-600">
             In danger right now? <a href="tel:112" className="font-semibold text-red-700">Call 112</a>
           </p>
@@ -118,7 +143,7 @@ function Onboarding({ onDone }) {
             {[
               "Report incidents and confirm what others report",
               'Your reports show as "Verified member", and you can hide your name',
-              "Keep your reports and alert areas on any phone",
+              "Your reports, area, alert areas and people for \"I'm safe\" on every phone you use",
             ].map((t) => (
               <li key={t} className="flex gap-2.5 text-sm text-slate-700">
                 <ShieldCheck size={18} className="text-green-600 shrink-0 mt-px" aria-hidden="true" />

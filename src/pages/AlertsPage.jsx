@@ -13,7 +13,9 @@ import TabHeader from "../components/shell/TabHeader";
 import { useAuth } from "../auth/authContext";
 import ImSafeSheet from "../components/ImSafeSheet";
 import SafeExplainerSheet from "../components/SafeExplainer";
-import { disablePush, enablePush, isIos, pushLocal, pushStatus, setDailySummary, showTestNotification } from "../lib/push";
+import { dailyOn, disablePush, enablePush, isIos, pushStatus, setDailySummary, showTestNotification } from "../lib/push";
+import { PREFS_EVENT } from "../lib/cloudPrefs";
+import { HowLink } from "../components/Explainer";
 
 const NAMES = ["Home", "Work", "School", "Family", "Other"];
 
@@ -61,7 +63,13 @@ function PushCard({ watched }) {
   const [status, setStatus] = useState(pushStatus);
   const [busy, setBusy] = useState("");
   const [msg, setMsg] = useState(null);
-  const [daily, setDaily] = useState(() => pushLocal().daily === true);
+  const [daily, setDaily] = useState(dailyOn);
+  // Turned on or off on another phone signed in to the same account.
+  useEffect(() => {
+    const on = (e) => e.detail?.field === "dailySummary" && setDaily(dailyOn());
+    window.addEventListener(PREFS_EVENT, on);
+    return () => window.removeEventListener(PREFS_EVENT, on);
+  }, []);
   const text = PUSH_TEXT[status];
   async function run(kind, fn) {
     setBusy(kind);
@@ -85,7 +93,9 @@ function PushCard({ watched }) {
         </span>
         <div className="flex-1 min-w-0">
           <p className="text-sm font-semibold">{text.title}</p>
-          <p className="text-xs text-slate-500 leading-snug">{text.detail}</p>
+          <p className="text-xs text-slate-500 leading-snug">
+            {text.detail} <HowLink id="push">What you'll get</HowLink>
+          </p>
         </div>
       </div>
       {status === "off" && (
