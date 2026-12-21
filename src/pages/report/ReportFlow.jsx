@@ -17,6 +17,7 @@ import { Message } from "../../components/ui";
 import { useSuspension } from "../../lib/useSuspension";
 import { HowLink } from "../../components/Explainer";
 import { tr } from "../../i18n";
+import { firstProblem } from "../../lib/moderationRules";
 
 const STEPS = ["what", "where", "details"];
 
@@ -98,6 +99,9 @@ export default function ReportFlow() {
   }
 
   async function send() {
+    // The same checks the auto-moderation job uses: phone numbers, links, insults, naming suspects…
+    const problem = firstProblem(draft.description);
+    if (problem) return setError(tr(problem));
     setSending(true);
     setError("");
     try {
@@ -205,6 +209,11 @@ export default function ReportFlow() {
               placeholder={`e.g. ${tr(cat.help)}`}
               className="w-full rounded-2xl border border-slate-300 bg-white p-3.5 text-[15px] focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
+            {firstProblem(draft.description) && (
+              <p role="alert" className="mt-1.5 text-[13px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+                {tr(firstProblem(draft.description))}
+              </p>
+            )}
             <div className="flex justify-between gap-2 mt-1 text-xs text-slate-500">
               <span>{tr("Say what you saw. Who, what, how many.")}</span>
               <span className="shrink-0">

@@ -1,13 +1,4 @@
 {
-"Refresh": "Sabunta",
-"Couldn't get your location. Pick your state instead.": "Ba a iya gano inda kake ba. Zaɓi jiharka maimakon haka.",
-"Your location is saved only on this device.": "A wannan na'urar kawai aka ajiye inda kake.",
-"{0}or choose a place{1}": "{0}ko zaɓi wuri{1}",
-"State": "Jiha",
-"Select your state…": "Zaɓi jiharka…",
-"Area in {0}": "Yanki a {0}",
-"All of {0}": "Dukan {0}",
-"the FCT": "FCT",
 "{0} State": "Jihar {0}",
 "Neighbourhoods": "Unguwanni",
 "Local government areas": "Ƙananan hukumomi",
@@ -441,5 +432,13 @@
 "Everyone sees": "Kowa yana gani",
 "Verified member": "Membar da aka tabbatar",
 "Moderators see": "Masu sa ido suna gani",
-" +{0} more": " +{0} ƙari"
+" +{0} more": " +{0} ƙari",
+"Remove the phone number. Reports are public, so numbers can be misused. Tell people to call 112 instead.": "Cire lambar wayar. Kowa yana ganin rahotanni, don haka ana iya amfani da lambobi ba daidai ba. Ka gaya wa mutane su kira 112 maimakon haka.",
+"Remove the link or email address. Reports can't contain links.": "Cire hanyar haɗin ko adireshin imel. Rahotanni ba za su iya ƙunsar hanyar haɗi ba.",
+"Remove the insult or swear word. Describe what happened.": "Cire zagin ko kalmar batsa. Bayyana abin da ya faru.",
+"Reports can't attack a people or a faith.": "Rahotanni ba za su iya kai hari ga wata ƙabila ko addini ba.",
+"Don't name people as suspects. Describe what you saw and let the police investigate.": "Kada ka ambaci mutane a matsayin waɗanda ake zargi. Bayyana abin da ka gani ka bar 'yan sanda su bincika.",
+"That looks like spam. Describe what happened in a few words.": "Wannan yana kama da saƙon banza. Bayyana abin da ya faru da 'yan kalmomi.",
+"Hidden automatically": "An ɓoye shi kai tsaye",
+"Your report was hidden automatically because it breaks the reporting rules (for example a phone number, a link, an insult or naming a suspect). Tap Edit to fix it: it will be checked again within about 10 minutes.": "An ɓoye rahotonka kai tsaye saboda ya saɓa wa ƙa'idodin kai rahoto (misali lambar waya, hanyar haɗi, zagi ko ambaton wanda ake zargi). Taɓa Gyara don gyara shi: za a sake duba shi cikin kusan minti 10."
 }
