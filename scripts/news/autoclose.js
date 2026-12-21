@@ -1,8 +1,10 @@
-// Auto-close step, run with every news-runner run (every 30 minutes), even when the
-// news runner itself is switched off. Marks quiet reports as Resolved.
+// After every news-runner run (every 30 minutes, even when the runner itself is switched off):
+// 1. recheck older news reports against today's rules, 2. link news with people's reports,
+// 3. auto-close: mark quiet reports as Resolved.
 import { autoCloseSettings, dueForClose, hoursText, limitHours, closable } from "../../src/lib/autoCloseRule.js";
 
 import { recheckReason } from "./pipeline.js";
+import { linkOnce } from "./links.js";
 
 const HOUR = 3600 * 1000;
 
@@ -30,6 +32,12 @@ export async function autoCloseOnce({ store, now = Date.now(), log = console.log
     for (const { r, text } of rechecked) log(`Recheck: ${r.id} ${text}`);
   }
   const closedIds = new Set(rechecked.map((x) => x.r.id));
+  // Link news reports with people's reports about the same thing nearby.
+  try {
+    await linkOnce({ open: all.filter((r) => !closedIds.has(r.id)), linker: store.linkReports ? store : null, log });
+  } catch (err) {
+    console.error("Linking failed:", err);
+  }
   if (!settings.enabled) {
     await store.saveAutoCloseState({ lastRunAt: new Date(now), enabled: false, closed: 0 });
     return { enabled: false, closed: [] };

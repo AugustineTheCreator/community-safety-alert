@@ -115,6 +115,11 @@ const toNum = (s) => (/^\d+$/.test(s) ? Number(s) : NUM[s.toLowerCase()] || 0);
 
 export function casualties(text) {
   const out = { killed: 0, injured: 0, abducted: 0, missing: 0 };
+  // Ages, money and dates aren't counts of people: "injured 50-year-old man", "N5bn", "2026".
+  text = String(text)
+    .replace(/\b\d+[- ](?:years?|months?)[- ]old\b/gi, "aged")
+    .replace(/\b(?:N|₦)\d[\d.,]*\s*(?:bn|billion|m|million|k)?\b/gi, "money")
+    .replace(/\b(?:19|20)\d\d\b/g, "year");
   const re = /\b(\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|several|many|scores|dozens|hundreds|some)\b(?:\s+(?:other|more|persons?|people|passengers|residents|villagers|students|pupils|worshippers|travellers|farmers|soldiers|policemen|officers|women|children|men|family members|occupants|traders|others))?(?:\s+(?:were|have been|are|was|reportedly|allegedly))?\s+(killed|dead|died|die|feared dead|burnt to death|murdered|slaughtered|abducted|kidnapped|injured|wounded|hospitali[sz]ed)\b/gi;
   for (const m of text.matchAll(re)) {
     const n = toNum(m[1]);
@@ -126,7 +131,7 @@ export function casualties(text) {
   // "kills 3", "claims 4 lives", "has killed four people"
   for (const m of text.matchAll(/\b(?:kills?|killed|claims?|claimed)\s+(\d+|two|three|four|five|six|seven|eight|nine|ten|several|many|scores)(?:\s+(?:lives|people|persons|residents|villagers|passengers))?\b/gi)) out.killed = Math.max(out.killed, toNum(m[1]));
   // "abduct 5 travellers", "killed three villagers"
-  for (const m of text.matchAll(/\b(abduct(?:s|ed|ing)?|kidnap(?:s|ped|ping)?|kill(?:s|ed|ing)?|injur(?:es|ed|ing)?)\s+(?:at least\s+|about\s+|over\s+)?(\d+|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|several|many|scores|dozens)\b/gi)) {
+  for (const m of text.matchAll(/\b(abduct(?:s|ed|ing)?|kidnap(?:s|ped|ping)?|kill(?:s|ed|ing)?|injur(?:e|es|ed|ing))\s+(?:at least\s+|about\s+|over\s+)?(\d+|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|several|many|scores|dozens)\b/gi)) {
     const n = toNum(m[2]);
     const v = m[1].toLowerCase();
     if (/abduct|kidnap/.test(v)) out.abducted = Math.max(out.abducted, n);

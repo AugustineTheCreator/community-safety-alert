@@ -41,7 +41,7 @@ export default function ReportRow({ report, area }) {
           <CategoryIcon typeValue={cat.value} size={20} />
         </span>
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-1.5 min-w-0">
+          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
             <p className="text-sm font-semibold truncate">{cat.short}</p>
             {over ? (
               <span className="shrink-0 text-[11px] font-semibold rounded-full px-2 py-0.5 bg-slate-100 text-slate-600">Probably over</span>
@@ -53,6 +53,9 @@ export default function ReportRow({ report, area }) {
             )}
             {report.reporterKind === "news" && (
               <span className="shrink-0 text-[11px] font-semibold rounded-full px-2 py-0.5 bg-indigo-100 text-indigo-800">From the news</span>
+            )}
+            {report.reporterKind !== "news" && report.newsLinks?.length > 0 && (
+              <span className="shrink-0 text-[11px] font-semibold rounded-full px-2 py-0.5 bg-indigo-100 text-indigo-800">In the news</span>
             )}
           </div>
           <p className="mt-0.5 text-[13px] text-slate-700 line-clamp-2 break-words">{report.description}</p>

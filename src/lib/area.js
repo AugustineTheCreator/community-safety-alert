@@ -56,6 +56,24 @@ export function areaFromLagosArea(place) {
   };
 }
 
+// Whole words only: "Auchi" must not match "Bauchi", "Ife" must not match "Ifelodun".
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+export function nameIn(name, text) {
+  return new RegExp(`(?<![\\p{L}\\d])${esc(name.trim())}(?![\\p{L}\\d])`, "iu").test(text);
+}
+
+// An LGA: its centre, 20 km around, and its name matched in addresses.
+export function areaFromLga([name, state, lat, lng]) {
+  return {
+    label: `${name}, ${state === "Lagos" ? "Lagos" : state === "Abuja (FCT)" ? "FCT" : `${state} State`}`,
+    lat,
+    lng,
+    radiusKm: 20,
+    keys: [name],
+    kind: "place",
+  };
+}
+
 const hasGps = (r) => r.coords && Number.isFinite(r.coords.lat) && Number.isFinite(r.coords.lng);
 
 // Is this report inside the area? Within the radius (GPS reports), or its address
@@ -63,8 +81,8 @@ const hasGps = (r) => r.coords && Number.isFinite(r.coords.lat) && Number.isFini
 export function inArea(report, area) {
   if (!area) return true;
   if (hasGps(report) && distanceKm(area, report.coords) <= area.radiusKm) return true;
-  const text = `${report.location || ""} ${report.locationName || ""}`.toLowerCase();
-  return (area.keys || []).some((k) => k && text.includes(k.toLowerCase()));
+  const text = `${report.location || ""} ${report.locationName || ""}`;
+  return (area.keys || []).some((k) => k && nameIn(k, text));
 }
 
 // Distance is only meaningful from the person's own location, not from a city centre.

@@ -1,19 +1,35 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Loader2, LocateFixed } from "lucide-react";
 import { LAGOS_AREAS, STATES } from "../constants/places";
-import { areaFromGps, areaFromLagosArea, areaFromState } from "../lib/area";
+import { areaFromGps, areaFromLagosArea, areaFromLga, areaFromState } from "../lib/area";
 import { getMyPosition } from "../lib/geo";
 import { Message } from "./ui";
 
 const selectClass =
   "w-full px-3 py-3 border border-gray-300 rounded-lg bg-white text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500";
 
-// Choose "my area": current location, or a state (and, for Lagos, a neighbourhood).
+// All 774 LGAs, loaded only when the picker opens (src/constants/lgas.json).
+let lgaList = null;
+function useLgas() {
+  const [list, setList] = useState(lgaList);
+  useEffect(() => {
+    if (lgaList) return;
+    import("../constants/lgas.json").then((m) => {
+      lgaList = m.default;
+      setList(lgaList);
+    });
+  }, []);
+  return list || [];
+}
+
+// Choose "my area": current location, or a state and, optionally, an LGA (or a Lagos neighbourhood).
 export default function AreaPicker({ onChoose, submitLabel = "Save my area" }) {
   const [stateName, setStateName] = useState("");
   const [lagosArea, setLagosArea] = useState("");
   const [locating, setLocating] = useState(false);
   const [error, setError] = useState("");
+  const lgas = useLgas();
+  const stateLgas = lgas.filter((l) => l[1] === stateName);
 
   async function useLocation() {
     setLocating(true);
@@ -31,6 +47,10 @@ export default function AreaPicker({ onChoose, submitLabel = "Save my area" }) {
     e.preventDefault();
     const state = STATES.find((s) => s.name === stateName);
     if (!state) return;
+    if (lagosArea.startsWith("lga:")) {
+      const l = stateLgas.find((x) => `lga:${x[0]}` === lagosArea);
+      if (l) return onChoose(areaFromLga(l));
+    }
     const sub = state.name === "Lagos" && LAGOS_AREAS.find((a) => a.name === lagosArea);
     onChoose(sub ? areaFromLagosArea(sub) : areaFromState(state));
   }
@@ -71,14 +91,27 @@ export default function AreaPicker({ onChoose, submitLabel = "Save my area" }) {
             </option>
           ))}
         </select>
-        {stateName === "Lagos" && (
-          <select aria-label="Area in Lagos" value={lagosArea} onChange={(e) => setLagosArea(e.target.value)} className={selectClass}>
-            <option value="">All of Lagos</option>
-            {LAGOS_AREAS.map((a) => (
-              <option key={a.name} value={a.name}>
-                {a.name}
-              </option>
-            ))}
+        {stateName && (
+          <select aria-label={`Area in ${stateName}`} value={lagosArea} onChange={(e) => setLagosArea(e.target.value)} className={selectClass}>
+            <option value="">All of {stateName === "Abuja (FCT)" ? "the FCT" : `${stateName} State`}</option>
+            {stateName === "Lagos" && (
+              <optgroup label="Neighbourhoods">
+                {LAGOS_AREAS.map((a) => (
+                  <option key={a.name} value={a.name}>
+                    {a.name}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+            {stateLgas.length > 0 && (
+              <optgroup label="Local government areas">
+                {stateLgas.map((l) => (
+                  <option key={l[0]} value={`lga:${l[0]}`}>
+                    {l[0]}
+                  </option>
+                ))}
+              </optgroup>
+            )}
           </select>
         )}
         <button
