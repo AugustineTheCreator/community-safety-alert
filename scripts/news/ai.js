@@ -10,10 +10,14 @@ import { AI } from "./config.js";
 const KINDS = ["fire", "crime", "violence", "kidnapping", "accident", "disaster", "medical", "hazard", "suspicious", "other"];
 const PHASES = ["live", "outcome", "aftermath", "ongoing", "reaction", "stats"];
 
-export function aiProvider(env = process.env) {
+// The key comes from a GitHub secret (GEMINI_API_KEY / GROQ_API_KEY) or, more simply, from
+// Admin → Settings → AI, saved in secrets/ai (only the runner can read it).
+export function aiProvider(env = process.env, saved = null) {
   for (const [name, p] of Object.entries(AI.providers)) {
     if (env[p.env]) return { name, url: p.url, key: env[p.env], model: env.AI_MODEL || p.model };
   }
+  const p = saved?.key && AI.providers[saved.provider];
+  if (p) return { name: saved.provider, url: p.url, key: saved.key, model: saved.model || p.model };
   return null;
 }
 
