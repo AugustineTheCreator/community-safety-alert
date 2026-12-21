@@ -87,7 +87,7 @@ Anyone can browse and send an emergency quick report. A free account lets people
 
 - **Review queue** made for the phone: To review, Flagged, Auto-mod, Guests and All, with one-tap Verify / Hide / Mark false.
 - **Search, All reports, People** (badges, moderators, suspensions), **Stats** (growth, usage, languages) and a **Bin** to restore deleted reports.
-- **News**: the runner's switch (Publish / Log only / Off), last run, sources, what the AI reader changed, and a CSV of every story it read.
+- **News**: the runner's switch (Publish / Log only / Off), last run, sources, every AI decision with Right / Wrong buttons, controls to tune the AI, and CSV exports.
 - **Activity log**: every admin action is recorded automatically and can't be edited or deleted.
 - **Settings**: AI reader key, auto-moderation, languages, auto-close of old reports, phone notifications and the address lookup provider.
 
@@ -110,7 +110,7 @@ flowchart LR
     S[Nightly stats<br/>GitHub Actions] --> F
 ```
 
-**News runner** (`scripts/news`): reads RSS feeds from Nigerian outlets and Google News, works out what happened, where (down to the LGA) and whether it's still going on. Stories where the victim was already rescued or released become past records, not live alerts. Duplicates are merged into one report, and later stories add updates to it. With an AI key, an AI reader double-checks each likely story.
+**News runner** (`scripts/news`): reads RSS feeds from Nigerian outlets and Google News, works out what happened, where (down to the LGA) and whether it's still going on. Stories where the victim was already rescued or released become past records, not live alerts. Duplicates are merged into one report, and later stories add updates to it. With an AI key, an AI reader checks each likely story (is it real, is it over, what kind, where, do we already have it?) and looks through the headlines the rules threw out. Its use is spread over the day to stay inside the free limits. Admins see every decision it made in **Admin → News**, mark them right or wrong, and steer it with their own instructions.
 
 **Auto-moderation** (`scripts/news/moderate.js`, `src/lib/moderationRules.js`): the same rules run in the app before a report is sent and on the server afterwards. Clear abuse is hidden (and comes back if the reporter fixes it); doubtful reports are flagged for a moderator. Nothing is ever deleted automatically.
 
@@ -221,6 +221,7 @@ Other commands: `npm run build`, `npm run preview`, `npm run lint`. Try the news
 | `adminLog/{id}` | the admin activity log (append-only) |
 | `settings/{id}` | `news`, `moderation`, `languages`, `autoClose`, `push`, `geocoding`, `ai` |
 | `secrets/ai` | the AI key (write-only from the app) |
+| `aiTuning/settings`, `aiFeedback/{id}` | how admins steer the AI reader, and the decisions they marked right or wrong |
 | `meta`, `runnerRuns`, `daily`, `activity`, `visits` | job state, run history and usage stats |
 | `pushSubs`, `shares`, `newsFeedback`, `newsRequests` | phone notifications, share counts, and admin feedback and requests for the news runner |
 

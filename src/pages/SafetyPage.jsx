@@ -40,7 +40,7 @@ export default function SafetyPage() {
   const [langOpen, setLangOpen] = useLangSheetState();
 
   return (
-    <div className="max-w-lg lg:max-w-[1100px] mx-auto px-4 lg:px-8 pt-[calc(20px+env(safe-area-inset-top))] lg:pt-8 pb-nav space-y-3.5">
+    <div className="max-w-lg lg:max-w-page mx-auto px-4 lg:px-8 pt-[calc(20px+env(safe-area-inset-top))] lg:pt-8 pb-nav space-y-3.5">
       <TabHeader title={tr("Safety")} subtitle={tr("Tips, how reporting works, and your account")} />
       <div role="tablist" aria-label={tr("Sections")} className="grid grid-cols-3 bg-slate-200 rounded-full p-[3px] lg:max-w-md">
         {TABS.map((t) => (

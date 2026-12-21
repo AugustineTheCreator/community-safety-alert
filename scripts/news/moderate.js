@@ -10,7 +10,7 @@
 // the admin activity log as "Auto-moderation", and admins can unhide it as usual.
 // News reports are skipped (the news runner has its own checks).
 import { checkText } from "../../src/lib/moderationRules.js";
-import { aiProvider } from "./ai.js";
+import { aiProvider, createAi } from "./aiClient.js";
 
 export const MOD_VERSION = 1;
 export const MOD_DEFAULTS = { enabled: true, autoHide: true };
@@ -29,32 +29,14 @@ const ms = (t) => (t?.toMillis ? t.toMillis() : t instanceof Date ? t.getTime() 
 const isNews = (r) => r.reporterKind === "news";
 const needsCheck = (r) => !isNews(r) && !r.binnedAt && (!r.mod || r.mod.v !== MOD_VERSION || (ms(r.editedAt) && ms(r.editedAt) > ms(r.mod.at)));
 
-async function askAi(provider, reports, fetchImpl) {
+async function askAi(ai, reports) {
   const body = reports.map((r, i) => `#${i + 1} [${r.typeValue || "other"}, ${r.severity || "medium"}] ${r.locationName || r.location || ""}\n${String(r.description || "").slice(0, 600)}`).join("\n\n");
-  const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), 45000);
-  try {
-    const res = await fetchImpl(provider.url, {
-      method: "POST",
-      signal: ctl.signal,
-      headers: { "content-type": "application/json", authorization: `Bearer ${provider.key}` },
-      body: JSON.stringify({ model: provider.model, temperature: 0, response_format: { type: "json_object" }, messages: [{ role: "system", content: SYSTEM }, { role: "user", content: body }] }),
-    });
-    if (!res.ok) return { error: res.status === 429 ? "quota" : `HTTP ${res.status}` };
-    const j = await res.json();
-    const t = String(j?.choices?.[0]?.message?.content || "");
-    const m = t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1);
-    const parsed = JSON.parse(m);
-    return { answers: Array.isArray(parsed.reports) ? parsed.reports : [] };
-  } catch (err) {
-    return { error: err?.name === "AbortError" ? "timeout" : String(err?.message || err).slice(0, 80) };
-  } finally {
-    clearTimeout(timer);
-  }
+  const { data, error } = await ai.ask(SYSTEM, body, { maxOut: 1500 });
+  return error ? { error } : { answers: Array.isArray(data.reports) ? data.reports : [] };
 }
 
 // store: { getSettings, getState, saveState, recentReports(sinceMs), editedReports(sinceMs), apply(id, patch, logEntry) }
-export async function moderateOnce({ store, fetchImpl = fetch, env = process.env, now = Date.now(), dry = false, log = console.log }) {
+export async function moderateOnce({ store, fetchImpl = fetch, env = process.env, now = Date.now(), dry = false, log = console.log, aiWait }) {
   const settings = { ...MOD_DEFAULTS, ...((await store.getSettings()) || {}) };
   const stats = { checked: 0, ok: 0, review: 0, hidden: 0, unhidden: 0, ai: 0, aiErrors: 0, lastError: null };
   if (!settings.enabled) {
@@ -78,10 +60,12 @@ export async function moderateOnce({ store, fetchImpl = fetch, env = process.env
   }
 
   const provider = aiProvider(env, store.getAiKey ? await store.getAiKey().catch(() => null) : null);
-  if (provider) {
+  // The day's free allowance is shared with the news runner, which always leaves some for this.
+  const ai = provider && forAi.length ? createAi({ provider, usage: store.getAiUsage ? await store.getAiUsage().catch(() => null) : null, fetchImpl, log, ...(aiWait ? { wait: aiWait } : {}) }) : null;
+  if (ai) {
     for (let i = 0, calls = 0; i < forAi.length && calls < AI_MAX_CALLS; i += AI_BATCH, calls++) {
       const batch = forAi.slice(i, i + AI_BATCH);
-      const { answers, error } = await askAi(provider, batch, fetchImpl);
+      const { answers, error } = await askAi(ai, batch);
       if (error) {
         stats.aiErrors += 1;
         stats.lastError = error;
@@ -102,6 +86,8 @@ export async function moderateOnce({ store, fetchImpl = fetch, env = process.env
       }
     }
   }
+
+  if (ai && !dry && store.saveAiUsage) await store.saveAiUsage(ai.usage());
 
   for (const r of todo) {
     const res = results.get(r.id) || { verdict: "ok", reasons: [], by: provider ? "ai" : "rules" };
@@ -142,6 +128,12 @@ export function firestoreModStore({ db, Timestamp }) {
     },
     async getAiKey() {
       return (await db.doc("secrets/ai").get()).data() || null;
+    },
+    async getAiUsage() {
+      return (await db.doc("meta/aiUsage").get()).data() || null;
+    },
+    async saveAiUsage(u) {
+      await db.doc("meta/aiUsage").set(u);
     },
     async saveState(s) {
       await db.doc("meta/moderation").set(s, { merge: true });

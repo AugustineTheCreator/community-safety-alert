@@ -84,7 +84,7 @@ export default function EditReportModal({ report, asAdmin = false, onClose, onSa
 
   // Rendered into <body> so the dimmed background covers the whole screen.
   return createPortal(
-    <div className="fixed inset-0 z-[2000] bg-black/40 flex items-end sm:items-center justify-center p-0 sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && !saving && onClose()}>
+    <div className="fixed inset-0 z-[2000] bg-black/40 flex items-end sm:items-center justify-center p-0 sm:p-4 lg:pl-[280px]" onMouseDown={(e) => e.target === e.currentTarget && !saving && onClose()}>
       <form
         onSubmit={handleSave}
         role="dialog"

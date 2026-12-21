@@ -120,7 +120,7 @@ export default function AdminSearch({ onOpenPerson, onEditReport }) {
   const total = results ? Object.values(results).reduce((n, l) => n + l.length, 0) : 0;
 
   return (
-    <section className="space-y-3 max-w-3xl">
+    <section className="space-y-3">
       <div className="relative">
         <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true" />
         <input

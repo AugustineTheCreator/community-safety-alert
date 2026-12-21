@@ -48,8 +48,15 @@ body { -webkit-tap-highlight-color: transparent; }
 .anim-lift { animation: csa-lift 0.28s cubic-bezier(.4,0,1,1) forwards; }
 @keyframes csa-countdown { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 .tip-countdown { animation-name: csa-countdown; animation-timing-function: linear; animation-fill-mode: forwards; }
+/* Desktop: pop-ups are windows in the middle of the page, so they fade and grow a little. */
+@keyframes csa-pop { from { transform: scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes csa-pop-out { from { transform: none; opacity: 1; } to { transform: scale(.96); opacity: 0; } }
+@media (min-width: 1024px) {
+  .sheet-in { animation: csa-pop 0.18s ease-out; }
+  .sheet-out { animation: csa-pop-out 0.18s ease-in forwards; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .anim-drop, .anim-rise, .anim-fade, .anim-fade-out, .anim-sink, .anim-lift, .tip-countdown { animation: none; }
+  .anim-drop, .anim-rise, .anim-fade, .anim-fade-out, .anim-sink, .anim-lift, .tip-countdown, .sheet-in, .sheet-out { animation: none; }
 }
 
 /* We draw our own clear (✕) button in search boxes. */

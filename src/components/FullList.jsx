@@ -45,7 +45,7 @@ export function FullListPage({
 
   return createPortal(
     <div role="dialog" aria-modal="true" data-full-list="" aria-label={title} className={`fixed inset-0 lg:left-[264px] ${layer} bg-[#F4F6FA] overflow-y-auto overscroll-contain anim-fade`}>
-      <div className="max-w-3xl mx-auto px-4 pt-[calc(16px+env(safe-area-inset-top))] pb-[calc(32px+env(safe-area-inset-bottom))] space-y-3">
+      <div className="max-w-3xl lg:max-w-page mx-auto px-4 lg:px-8 pt-[calc(16px+env(safe-area-inset-top))] pb-[calc(32px+env(safe-area-inset-bottom))] space-y-3">
         <div className="sticky top-0 z-10 -mx-4 px-4 pt-1 pb-3 bg-[#F4F6FA]/95 backdrop-blur-sm">
           <div className="flex items-center gap-3">
             <button type="button" onClick={onClose} aria-label={tr("Back")} className="h-10 w-10 shrink-0 rounded-full bg-white border border-slate-200 flex items-center justify-center">

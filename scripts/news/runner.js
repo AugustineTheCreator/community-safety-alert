@@ -9,8 +9,9 @@ import { assess, classify, describeFrom, followUp, learnFrom, linkKey, normalize
 import { fetchFeeds, fetchGdelt, fetchGoogleSearch, googleArticleId, pool, readArticle } from "./fetch.js";
 import { mightBeIncident } from "./understand.js";
 import { loadGazetteer } from "./gazetteer.js";
-import { aiProvider, readWithAi } from "./ai.js";
-import { ARTICLE, MAX_AGE_HOURS, MERGE_HOURS, PUBLISH_SCORE, RUNNER_UID, SEEN_DAYS } from "./config.js";
+import { aiProvider, cleanTuning, correctionLines, readWithAi } from "./ai.js";
+import { createAi } from "./aiClient.js";
+import { AI, ARTICLE, MAX_AGE_HOURS, MERGE_HOURS, PUBLISH_SCORE, RUNNER_UID, SEEN_DAYS } from "./config.js";
 
 const HOUR = 3600 * 1000;
 const DAY = 24 * HOUR;
@@ -80,6 +81,47 @@ const sample = (r) => ({
   ...(r.aiChanged ? { aiChanged: r.aiChanged } : {}),
 });
 
+// ---- What the AI said and what came of it, for Admin → News → AI decisions ----
+
+const aiSaid = (h) => ({ ...h.raw, sure: h.sure, why: cut(h.why, 120), ...(h.unsure ? { unsure: true } : {}), ...(h.held ? { held: h.held } : {}), ...(h.same || h.sameStory ? { same: true } : {}) });
+const sideOf = (r) => ({ decision: r.decision, reason: cut(r.reason, 120), ...(r.category ? { category: r.category } : {}), ...(r.place ? { place: r.place.label } : {}) });
+
+function aiChanges(before, after) {
+  const out = [];
+  if (before.decision !== after.decision) out.push("decision");
+  const shown = (d) => ["publish", "record", "near"].includes(d);
+  if (shown(after.decision) && before.category && before.category !== after.category) out.push("kind");
+  if (shown(after.decision) && before.place && before.place.label !== after.place?.label) out.push("place");
+  return out;
+}
+const aiDecision = (before, after, changed, extra = {}) => ({
+  title: cut(after.title, 200),
+  url: after.url,
+  outlet: after.outlet || "",
+  rules: sideOf(before),
+  ai: aiSaid(after.ai),
+  final: sideOf(after),
+  changed,
+  ...(extra.missed ? { missed: true } : {}),
+});
+
+const maybe = async (fn) => (fn ? await fn().catch(() => null) : null);
+
+// Live news reports the AI hasn't read yet, newest first, with their article read again.
+async function recheckList(recent, fetchImpl, cache) {
+  const open = recent
+    .filter((r) => r.status === "unverified" && !r.binnedAt && !r.hidden && !r.autoClosedAt && !r.editedAt && !r.source?.requestedBy && !r.source?.aiChecked && r.source?.headline)
+    .sort((a, b) => (b.pubAt || 0) - (a.pubAt || 0))
+    .slice(0, AI.maxRecheck);
+  return pool(open, ARTICLE.concurrency, async (report) => ({
+    key: `report:${report.id}`,
+    title: report.source.headline,
+    summary: "",
+    article: await readArticle({ url: report.source.url }, fetchImpl, cache),
+    report,
+  }));
+}
+
 // The admin can tweak these two in the News tab (settings/news); out-of-range values are ignored.
 export function newsLimits(settings) {
   const score = Number(settings?.publishScore);
@@ -90,7 +132,7 @@ export function newsLimits(settings) {
   };
 }
 
-export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false, log = console.log, env = process.env, aiFetch = null }) {
+export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false, log = console.log, env = process.env, aiFetch = null, aiWait }) {
   const started = Date.now();
   const runId = new Date(now).toISOString().replace(/[:.]/g, "-");
   const settings = (await store.getSettings()) || {};
@@ -190,23 +232,53 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
 
   // The AI reader (ai.js, only with a key): the rules read every new story first; the ones that
   // look like they might matter are sent to the AI, most important first, and its verdict is a hint
-  // the rules use on the second, real pass below.
+  // the rules use on the second, real pass below. Headlines the rules threw out are scanned in the
+  // same request; one that looks like a missed incident is read in full.
+  const tuning = cleanTuning(await maybe(store.getAiTuning));
+  const provider = aiProvider(env, await maybe(store.getAiKey));
+  const ai = createAi({ provider, usage: provider ? await maybe(store.getAiUsage) : null, fetchImpl: aiFetch || fetchImpl, log, ...(aiWait ? { wait: aiWait } : {}) });
   const firstLook = [];
-  for (const { it, outlet } of items) {
-    const r = assess(it, outlet, ctx);
-    if (r.decision === "skip" || r.decision === "merge") continue;
-    const rank = r.decision === "publish" ? 0 : r.decision === "record" ? 1 : r.decision === "near" ? 2 : r.category ? 3 : mightBeIncident(r.title) ? 4 : 9;
-    if (rank < 9) {
+  const headlines = [];
+  const byKey = new Map();
+  if (provider) {
+    const story = (it, st, key) => ({ key, title: st.title, summary: st.summary, article: it.article });
+    for (const { it, outlet } of items) {
       const st = normalize(it, outlet);
-      firstLook.push({ rank, key: linkKey(r.url), title: st.title, summary: st.summary, article: it.article });
+      const key = linkKey(st.url);
+      if (byKey.has(key)) continue;
+      const r = assess(it, outlet, ctx);
+      const weakMerge = r.decision === "merge" && /kind and state/.test(r.reason);
+      if (r.decision === "skip" || (r.decision === "merge" && !weakMerge)) continue;
+      byKey.set(key, { it, outlet, st });
+      const rank = r.decision === "publish" ? 0 : r.decision === "record" ? 2 : r.decision === "near" ? 1 : weakMerge ? 3 : r.category ? 4 : mightBeIncident(r.title) ? 5 : 9;
+      if (rank < 9) firstLook.push({ rank, ...story(it, st, key) });
+      else if (/not about an incident|no Nigerian place/.test(r.reason || "")) headlines.push({ key, title: st.title });
     }
+    firstLook.sort((a, b) => a.rank - b.rank);
+    // Live reports posted without the AI (its free allowance had run out, or before it was added):
+    // checked once each.
+    if (mode === "publish") for (const r of await recheckList(recent, fetchImpl, googleCache)) firstLook.push({ rank: 6, ...r });
   }
-  firstLook.sort((a, b) => a.rank - b.rank);
-  const provider = aiProvider(env, store.getAiKey ? await store.getAiKey().catch(() => null) : null);
-  const { hints, stats: ai } = await readWithAi(firstLook, { fetchImpl: aiFetch || fetchImpl, env, provider });
-  if (ai.provider) log(`AI reader (${ai.provider}): ${ai.answered}/${ai.asked} answered in ${ai.calls} calls${ai.errors ? `, ${ai.errors} errors (${ai.lastError})` : ""}`);
+  const known = existing.filter((e) => !e.binned).sort((a, b) => (b.pubAt || 0) - (a.pubAt || 0)).slice(0, 14).map((e) => ({ id: e.id, text: `${e.typeValue}, ${e.label || e.placeName}, ${lagosDay(e.at)}: ${e.headlines[0] || ""}` }));
+  const aiOpts = { ai, known, tuning, corrections: provider ? correctionLines((await maybe(store.getAiFeedback)) || [], feedback) : [] };
+  const first = await readWithAi(firstLook, { ...aiOpts, headlines });
+  const hints = first.hints;
+  const aiStats = first.stats;
+  // Missed incidents: read the article, then ask again about the full story.
+  if (first.missed.length && aiStats.calls < AI.maxCallsPerRun) {
+    const found = first.missed.map((k) => ({ k, ...byKey.get(k) })).filter((x) => x.it);
+    await pool(found, ARTICLE.concurrency, async ({ it }) => (it.article ||= await readArticle(it, fetchImpl, googleCache)));
+    const second = await readWithAi(found.map(({ k, it, st }) => ({ key: k, title: st.title, summary: st.summary, article: it.article })), { ...aiOpts, maxCalls: 1 });
+    for (const [k, h] of second.hints) hints.set(k, h);
+    for (const k of ["asked", "answered", "calls", "errors"]) aiStats[k] += second.stats[k];
+    Object.assign(aiStats, { lastError: second.stats.lastError, quota: second.stats.quota });
+  }
+  const missedKeys = new Set(first.missed);
+  if (aiStats.provider) log(`AI reader (${aiStats.provider}): ${aiStats.answered}/${aiStats.asked} answered, ${aiStats.scanned} headlines scanned (${missedKeys.size} worth a look) in ${aiStats.calls} calls${aiStats.errors ? `, ${aiStats.errors} errors (${aiStats.lastError})` : ""}`);
+  const decisions = []; // every story the AI read: what the rules wanted, what it said, what happened
+  const postedAs = new Map(); // story key → report id, for stories the AI says are the same incident
 
-  const counts = { fetched: items.length, fresh: 0, published: 0, recorded: 0, merged: 0, updated: 0, near: 0, dropped: 0, articles: articlesRead, googleTried, googleResolved, requests: 0, aiAsked: ai.asked, aiAnswered: ai.answered, aiChanged: 0, aiErrors: ai.errors };
+  const counts = { fetched: items.length, fresh: 0, published: 0, recorded: 0, merged: 0, updated: 0, near: 0, dropped: 0, articles: articlesRead, googleTried, googleResolved, requests: 0, aiAsked: aiStats.asked, aiAnswered: aiStats.answered, aiScanned: aiStats.scanned, aiLeft: aiStats.left, aiChanged: 0, aiErrors: aiStats.errors, aiClosed: 0 };
   const published = [];
   const recorded = [];
   const merged = [];
@@ -216,15 +288,19 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
   const writes = [];
 
   for (const { it, outlet } of items) {
-    const hint = hints.get(linkKey(normalize(it, outlet).url));
+    const storyKey = linkKey(normalize(it, outlet).url);
+    let hint = hints.get(storyKey);
+    if (hint?.sameStory && postedAs.has(hint.sameStory)) hint = { ...hint, same: postedAs.get(hint.sameStory) };
     let r = assess(it, outlet, hint ? { ...ctx, hint } : ctx);
     if (r.decision === "skip") continue;
+    let decision = null;
     if (hint) {
-      const before = assess(it, outlet, ctx).decision;
-      if (before !== r.decision) {
-        counts.aiChanged += 1;
-        r = { ...r, aiChanged: before };
-      }
+      const before = assess(it, outlet, ctx);
+      const changed = aiChanges(before, r);
+      if (changed.length) counts.aiChanged += 1;
+      if (before.decision !== r.decision) r = { ...r, aiChanged: before.decision };
+      decision = aiDecision(before, { ...r, ai: hint }, changed, { missed: missedKeys.has(storyKey) });
+      decisions.push(decision);
     }
     counts.fresh += 1;
     const key = linkKey(r.url);
@@ -240,7 +316,12 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
       const docData = reportDoc({ ...r, outletId: outlet.id }, runId, now);
       docData.source.outletId = outlet.id;
       const id = mode === "publish" ? await store.newReportId() : `would-${counts.published}`;
-      if (mode === "publish") writes.push(() => store.addReport(id, docData));
+      if (hint) docData.source.aiChecked = true;
+      if (mode === "publish") {
+        writes.push(() => store.addReport(id, docData));
+        if (decision) decision.id = id;
+      }
+      postedAs.set(storyKey, id);
       existing.push({
         id,
         typeValue: r.category,
@@ -274,6 +355,8 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
       dropped.push(sample({ ...r, reason: "incident was binned by admins" }));
     } else if (r.decision === "merge") {
       const target = existing.find((e) => e.id === r.into);
+      postedAs.set(storyKey, r.into);
+      if (decision && !String(r.into).startsWith("would-")) decision.id = r.into;
       const live = mode === "publish" && !String(r.into).startsWith("would-");
       if (target && !target.outletNames.includes(r.outlet)) {
         target.outletNames.push(r.outlet);
@@ -317,6 +400,30 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
     }
   }
 
+  // Live reports the AI has now read (recheckList): close the clear mistakes, once each.
+  for (const f of firstLook) {
+    const hint = f.report && hints.get(f.key);
+    if (!hint) continue;
+    const verdict = hint.sure >= 0.85 ? (hint.notIncident ? "not an incident" : ["outcome", "aftermath"].includes(hint.phase) ? "already over" : null) : null;
+    decisions.push({
+      title: cut(f.title, 200),
+      url: f.report.source?.url || "",
+      outlet: f.report.source?.outlet || "",
+      recheck: true,
+      id: f.report.id,
+      rules: { decision: "publish", category: f.report.typeValue, place: f.report.locationName || "" },
+      ai: aiSaid(hint),
+      final: { decision: verdict ? "closed" : "publish", category: f.report.typeValue, place: f.report.locationName || "" },
+      changed: verdict ? ["decision"] : [],
+    });
+    if (verdict) {
+      counts.aiChanged += 1;
+      counts.aiClosed += 1;
+      log(`AI CLOSE ${f.report.id} (${verdict}: ${hint.why}): ${f.title}`);
+    }
+    if (mode === "publish" && store.finishAiCheck) writes.push(() => store.finishAiCheck(f.report.id, verdict ? `Closed by the news runner after the AI read the story: ${verdict} (${hint.why || "no reason given"}). Reopen it if this is wrong.` : null));
+  }
+
   // "Publish anyway" requests from admins (near misses they want posted).
   const requests = mode === "publish" ? (await store.pendingRequests()) || [] : [];
   for (const q of requests) {
@@ -356,7 +463,8 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
     mode,
     ms: Date.now() - started,
     counts,
-    ...(ai.provider ? { ai: { provider: ai.provider, calls: ai.calls, errors: ai.errors, lastError: ai.lastError, quota: ai.quota } } : {}),
+    ...(aiStats.provider ? { ai: { provider: aiStats.provider, calls: aiStats.calls, errors: aiStats.errors, lastError: aiStats.lastError, quota: aiStats.quota, corrections: aiOpts.corrections.length } } : {}),
+    ...(decisions.length ? { aiDecisions: decisions.slice(0, 60) } : {}),
     feeds: feedStatus,
     published: published.slice(0, 40),
     recorded: recorded.slice(0, 40),
@@ -378,6 +486,7 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
     day.updated = (day.updated || 0) + counts.updated;
     days[d] = day;
     for (const k of Object.keys(days)) if (k < lagosDay(now - 30 * DAY)) delete days[k];
+    if (provider && store.saveAiUsage) await store.saveAiUsage(ai.usage());
     await store.saveRun(runId, run);
     await store.saveState({
       lastRunAt: new Date(now),
@@ -410,6 +519,27 @@ export function firestoreStoreFrom({ db, FieldValue, Timestamp }) {
     // The AI key admins saved in Admin → Settings (nobody else can read secrets/ai).
     async getAiKey() {
       return (await db.doc("secrets/ai").get()).data() || null;
+    },
+    // How admins steer the AI, and the decisions they marked right or wrong (Admin → News).
+    async getAiTuning() {
+      return (await db.doc("aiTuning/settings").get()).data() || null;
+    },
+    async getAiFeedback() {
+      const snap = await db.collection("aiFeedback").orderBy("at", "desc").limit(60).get();
+      return snap.docs.map((d) => d.data());
+    },
+    async getAiUsage() {
+      return (await db.doc("meta/aiUsage").get()).data() || null;
+    },
+    async saveAiUsage(u) {
+      await db.doc("meta/aiUsage").set(u);
+    },
+    // The AI has read a live report's story: noted, and closed with a note if it was a mistake.
+    async finishAiCheck(id, closeText) {
+      const b = db.batch();
+      b.update(db.doc(`incidents/${id}`), { "source.aiChecked": true, ...(closeText ? { status: "resolved", autoClosedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() } : {}) });
+      if (closeText) b.set(db.collection(`incidents/${id}/updates`).doc(), { text: closeText.slice(0, 280), kind: "status", uid: "auto-close", createdAt: FieldValue.serverTimestamp() });
+      await b.commit();
     },
     async getState() {
       return (await db.doc("meta/newsRunner").get()).data();
@@ -524,6 +654,15 @@ export function memoryStore(seed = {}) {
     data: s,
     getSettings: async () => s.settings,
     getAiKey: async () => s.aiKey || null,
+    getAiTuning: async () => s.aiTuning || null,
+    getAiFeedback: async () => s.aiFeedback || [],
+    getAiUsage: async () => s.aiUsage || null,
+    saveAiUsage: async (u) => void (s.aiUsage = u),
+    finishAiCheck: async (id, text) => {
+      const r = s.reports.find((x) => x.id === id);
+      r.source.aiChecked = true;
+      if (text) Object.assign(r, { status: "resolved", autoClosedAt: true, closeText: text });
+    },
     getState: async () => s.state,
     saveState: async (x) => void (s.state = x),
     getSeen: async () => ({ ...s.seen }),

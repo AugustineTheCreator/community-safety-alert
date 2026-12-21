@@ -566,7 +566,7 @@ export function assess(raw, outlet, ctx) {
   if (hint?.notIncident) return { ...base, decision: "drop", reason: `AI: not an incident (${hint.why || "not a report of one"})`, ai: hint, ...(cls.value ? { category: cls.value } : {}) };
   if (hint?.phase) u.phase = hint.phase;
   if (hint?.counts) for (const [k, v] of Object.entries(hint.counts)) if (Number.isFinite(v) && v > (u.counts[k] || 0)) u.counts[k] = v;
-  if (!ctx.force && u.not && !hint?.incident && !(cls.value && cls.strongHit && !/sport|politics|life event/.test(u.not))) {
+  if (!ctx.force && u.not && !(hint?.incident && !hint.noAdd) && !(cls.value && cls.strongHit && !/sport|politics|life event/.test(u.not))) {
     return { ...base, decision: "drop", reason: `not an incident (${u.not})`, ...(cls.value ? { category: cls.value } : {}) };
   }
   if (!cls.value && u.kind) cls = { value: u.kind, label: u.kind, score: u.score, matched: u.signals, cancelled: [], strongHit: u.score >= 4, understood: true };
@@ -577,8 +577,8 @@ export function assess(raw, outlet, ctx) {
       if (cls.score < 3) return { ...base, decision: "drop", reason: `learned: "${hits[0]}" was not an incident before`, category: cls.value };
     }
   }
-  if (!cls.value && hint?.incident && hint.kind) cls = { value: hint.kind, label: hint.kind, score: 4, matched: ["AI"], cancelled: [], strongHit: true, understood: true };
-  if (hint?.incident && hint.kind && cls.value !== hint.kind && hint.sure >= 0.85) cls = { ...cls, value: hint.kind, label: hint.kind, relabelled: true };
+  if (!cls.value && hint?.incident && hint.kind && !hint.noAdd) cls = { value: hint.kind, label: hint.kind, score: 4, matched: ["AI"], cancelled: [], strongHit: true, understood: true };
+  if (hint?.incident && hint.kind && !hint.keepKind && cls.value && cls.value !== hint.kind && hint.sure >= 0.85) cls = { ...cls, value: hint.kind, label: hint.kind, relabelled: true };
   if (!cls.value && ctx.force && ctx.forceCategory) cls = { value: ctx.forceCategory, label: ctx.forceCategory, score: 3, matched: [] };
   if (!cls.value) {
     return { ...base, decision: "drop", reason: cls.cancelled?.length ? `not an incident (${cls.cancelled[0]})` : "not about an incident" };
@@ -590,12 +590,20 @@ export function assess(raw, outlet, ctx) {
   const blocked = learn?.blockedPlaces;
   let place = findPlace(text, ctx.gazetteer, blocked);
   // The AI names the place from the whole article ("Ijebu-Ode, Ogun"): look it up the same way.
-  if (hint?.place && (!place || place.precision === "state")) {
-    const fromAi = findPlace(`in ${hint.place}${hint.state && !hint.place.includes(hint.state) ? `, ${hint.state} State` : ""}`, ctx.gazetteer, blocked);
-    if (fromAi && (!place || (fromAi.state === place.state && fromAi.precision !== "state"))) place = { ...fromAi, fromAi: true };
+  // It also replaces a place the rules picked wrongly (where a victim came from, where an official
+  // spoke), but only when it's very sure and the story really names the AI's place.
+  if (hint?.incident && (hint.place || hint.state)) {
+    const named = [hint.place, hint.state && !hint.place.includes(hint.state) && `${hint.state} State`].filter(Boolean).join(", ");
+    const fromAi = findPlace(`in ${named}`, ctx.gazetteer, blocked);
+    const all = `${text} ${article}`.toLowerCase();
+    const inStory = fromAi && [hint.place.split(",")[0], fromAi.name].some((n) => n && n.length > 2 && all.includes(n.toLowerCase()));
+    const better = fromAi && place && (fromAi.state !== place.state || (fromAi.precision !== "state" && fromAi.name !== place.name));
+    if (fromAi && !place) place = { ...fromAi, fromAi: true };
+    else if (better && fromAi.state === place.state && place.precision === "state") place = { ...fromAi, fromAi: true };
+    else if (better && inStory && hint.sure >= 0.85) place = { ...fromAi, fromAi: true };
   }
   // The article often names the exact place when the headline only names the state.
-  if (article && (!place || place.precision === "state")) {
+  if (article && (!place || (place.precision === "state" && !place.fromAi))) {
     // The first paragraphs first: later ones often mention other places (where victims came from,
     // earlier attacks, the governor's hometown…).
     for (const chunk of [firstPara, article]) {
@@ -622,7 +630,13 @@ export function assess(raw, outlet, ctx) {
   const outcome = hint?.phase === "live" && hint.sure >= 0.75 ? null : detectOutcome(article ? `${text} ${article.slice(0, 700)}` : text, cls.value);
   const placeKey = `${place.state}|${place.name}`.toLowerCase();
   const candidate = { ...story, typeValue: cls.value, placeKey, at: when.at || story.publishedAt || now, pubAt: story.publishedAt || now };
-  const dup = ctx.force ? null : findDuplicate(candidate, ctx.existing || []);
+  let dup = ctx.force ? null : findDuplicate(candidate, ctx.existing || []);
+  // The AI compared it with recent reports: the same incident told differently, or two separate
+  // ones that only share a kind and a state.
+  if (!ctx.force && hint?.same && dup?.report.id !== hint.same) {
+    const r = (ctx.existing || []).find((e) => e.id === hint.same);
+    if (r && sameKind(r.typeValue, cls.value)) dup = { report: r, why: "AI: the same incident" };
+  } else if (dup && /kind and state/.test(dup.why) && hint?.notSame?.has(dup.report.id) && hint.sure >= 0.85) dup = null;
   const trackRecord = ctx.trackRecord?.[story.outletId] ?? 0.7;
   const score = confidence({ score: cls.score, precision: place.precision, at: when.at, outlets: dup ? (dup.report.outlets || 1) + 1 : 1, trackRecord }, now, maxAge);
   const out = {
@@ -660,7 +674,7 @@ export function assess(raw, outlet, ctx) {
   if (outcome || u.phase === "outcome") return recordAs(`already over (${outcome || "victims back or fire out"}): on record`);
   if (isAftermath(story.title) || u.phase === "aftermath" || /burial/.test(kind?.reason || "")) return recordAs("arrest, court or burial story: on record");
   if (stale) return recordAs(`old (${stale}): on record`);
-  const aiLive = hint?.incident && hint.phase === "live" && hint.sure >= 0.85;
+  const aiLive = hint?.incident && !hint.noAdd && hint.phase === "live" && hint.sure >= 0.85;
   if ((kind?.decision === "near" && !aiLive) || u.phase === "reaction") {
     // A reaction that names what happened ("mourns man killed in Sekona attack") is on record;
     // one that doesn't waits for an admin.
@@ -672,6 +686,8 @@ export function assess(raw, outlet, ctx) {
   if (!aiLive && /\b(?:alleges?|alleged(?! to)|claims?)\b(?!\s+(?:\w+\s+)?lives?\b)(?!\s+the lives\b)/i.test(story.title) && score >= publishAt)
     return { ...out, decision: "near", reason: "a claim by one side; check before publishing" };
   if (score >= publishAt) return { ...out, decision: "publish", reason: `score ${score}` };
+  // Just short on points, but the AI read it and is sure, and we know the exact place.
+  if (aiLive && place.precision !== "state" && score >= publishAt - 10) return { ...out, decision: "publish", reason: `score ${score}, AI sure it's a live incident` };
   if (score >= Math.min(NEAR_MISS_SCORE, publishAt - 10)) return { ...out, decision: "near", reason: `score ${score} (needs ${publishAt})` };
   return { ...out, decision: "drop", reason: `low score ${score}` };
 }

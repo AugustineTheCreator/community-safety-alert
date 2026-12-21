@@ -349,7 +349,7 @@ function DesktopHome({ area, local, active, urgent, status, searching, setSearch
   const news = local.filter(isNews).length;
   const place = area ? tr(area.label).replace(/, Lagos$/, "") : "";
   return (
-    <div className="max-w-[1320px] mx-auto px-8 pt-8 pb-nav">
+    <div className="max-w-page mx-auto px-8 pt-8 pb-nav">
       <TipBanner />
       <header className="flex items-center gap-4 mb-6">
         <div className="flex-1 min-w-0">
