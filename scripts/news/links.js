@@ -4,7 +4,7 @@
 // same kind of thing (or a related kind), close together, and within 36 hours of each other.
 // The person's report then shows "Also in the news" with the outlets; the news report shows
 // "People nearby reported this too". Nothing is merged or hidden: both reports stay, linked.
-import { distanceKm } from "../../src/lib/geo.js";
+import { distanceKm } from "../../src/lib/distance.js";
 
 const HOUR = 3600 * 1000;
 export const LINK_HOURS = 36;

@@ -1,6 +1,7 @@
 // Reports the news runner published ("From the news"). Their place comes from the story's
 // words, so it is often only a town or a state: shown on maps as a circle, not a pin point.
 import { getCategory } from "../constants/categories";
+import { tr } from "../i18n";
 
 export const isNews = (r) => r?.reporterKind === "news";
 
@@ -13,7 +14,7 @@ export function approxRadiusKm(r) {
 
 export function approxLabel(r) {
   const p = r.source?.precision;
-  return p === "state" ? "Somewhere in this state" : p === "town" ? "Somewhere in or near this town" : "";
+  return p === "state" ? tr("Somewhere in this state") : p === "town" ? tr("Somewhere in or near this town") : "";
 }
 
 // The zoom that shows the whole circle on a small map.

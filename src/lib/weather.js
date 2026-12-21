@@ -2,6 +2,7 @@
 // the card shows "Weather data by Open-Meteo"). Cached per area for 30 minutes,
 // so one phone makes at most ~2 requests an hour.
 import { readJson, writeJson } from "./storage";
+import { tr } from "../i18n";
 
 const CACHE_KEY = "csa.weather.v1";
 const TTL_MS = 30 * 60 * 1000;
@@ -25,9 +26,9 @@ const isHeavy = (c) => c === 65 || c === 82 || c >= 95;
 
 function hourLabel(iso) {
   const h = Number(iso.slice(11, 13));
-  if (h === 0) return "midnight";
-  if (h === 12) return "noon";
-  return h < 12 ? `${h} am` : `${h - 12} pm`;
+  if (h === 0) return tr("midnight");
+  if (h === 12) return tr("noon");
+  return h < 12 ? tr("{0} am", h) : tr("{0} pm", h - 12);
 }
 
 // Turns the forecast into one headline and an optional advice line.
@@ -50,20 +51,20 @@ export function summarise(data) {
   let advice = "";
   let level = "normal"; // normal | watch | warning
   if (isRain(now)) {
-    headline = `${temp}° · ${describeCode(now).text} now`;
-    advice = isHeavy(now) ? "Flood-prone roads may be blocked. Avoid driving through water." : "Roads may be slippery. Drive carefully.";
+    headline = `${temp}° · ${tr("{0} now", tr(describeCode(now).text))}`;
+    advice = isHeavy(now) ? tr("Flood-prone roads may be blocked. Avoid driving through water.") : tr("Roads may be slippery. Drive carefully.");
     level = isHeavy(now) ? "warning" : "watch";
   } else if (heavyAt !== undefined) {
-    headline = `${temp}° · ${storm ? "Storms" : "Heavy rain"} from ${hourLabel(times[heavyAt])}`;
-    advice = "Flood-prone roads may be blocked later. Plan your trip early.";
+    headline = `${temp}° · ${tr(storm ? "Storms from {0}" : "Heavy rain from {0}", hourLabel(times[heavyAt]))}`;
+    advice = tr("Flood-prone roads may be blocked later. Plan your trip early.");
     level = "warning";
   } else if (rainAt !== undefined) {
-    headline = `${temp}° · Rain likely from ${hourLabel(times[rainAt])}`;
-    advice = "Carry an umbrella and allow extra travel time.";
+    headline = `${temp}° · ${tr("Rain likely from {0}", hourLabel(times[rainAt]))}`;
+    advice = tr("Carry an umbrella and allow extra travel time.");
     level = "watch";
   } else {
-    headline = `${temp}° · ${describeCode(now).text}`;
-    advice = data.current.temperature_2m >= 34 ? "Very hot. Drink water and avoid the midday sun." : "No rain expected in the next 12 hours.";
+    headline = `${temp}° · ${tr(describeCode(now).text)}`;
+    advice = data.current.temperature_2m >= 34 ? tr("Very hot. Drink water and avoid the midday sun.") : tr("No rain expected in the next 12 hours.");
     level = data.current.temperature_2m >= 34 ? "watch" : "normal";
   }
   return { temp, code: now, icon: describeCode(isRain(now) ? now : heavyAt !== undefined ? codes[heavyAt] : rainAt !== undefined ? codes[rainAt] : now).icon, headline, advice, level };

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { RefreshCw, WifiOff } from "lucide-react";
 import { useRegisterSW } from "virtual:pwa-register/react";
+import { tr } from "../i18n";
 
 // "You're offline" bar + "New version available" prompt, shown on every page.
 export default function AppStatus() {
@@ -31,7 +32,7 @@ export default function AppStatus() {
       {!online && (
         <div role="status" className="bg-slate-800 text-white text-sm px-4 py-2 pt-[calc(8px+env(safe-area-inset-top))] flex items-center justify-center gap-2">
           <WifiOff size={16} aria-hidden="true" />
-          You're offline. Showing the reports saved on this device.
+          {tr("You're offline. Showing the reports saved on this device.")}
         </div>
       )}
       {needRefresh && (
@@ -39,18 +40,14 @@ export default function AppStatus() {
           role="status"
           className="fixed top-3 left-1/2 -translate-x-1/2 z-[1100] w-[calc(100%-2rem)] max-w-md rounded-2xl bg-gray-900 text-white shadow-xl px-4 py-3 flex items-center justify-between gap-3"
         >
-          <span className="text-sm">A new version of the app is available.</span>
+          <span className="text-sm">{tr("A new version of the app is available.")}</span>
           <span className="flex items-center gap-2 shrink-0">
             <button type="button" onClick={() => setNeedRefresh(false)} className="text-sm text-white/70 hover:text-white">
-              Later
+              {tr("Later")}
             </button>
-            <button
-              type="button"
-              onClick={() => updateServiceWorker(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-500 text-sm font-semibold hover:bg-blue-400"
-            >
+            <button type="button" onClick={() => updateServiceWorker(true)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-500 text-sm font-semibold hover:bg-blue-400">
               <RefreshCw size={15} aria-hidden="true" />
-              Refresh
+              {tr("Refresh")}
             </button>
           </span>
         </div>

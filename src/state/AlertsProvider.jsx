@@ -11,6 +11,7 @@ import { useAppState } from "./appState";
 import { AlertsContext } from "../lib/alertsContext";
 import { useVisibleReports } from "../lib/useVisibleReports";
 import { getAlertsSeen, getWatched, markAlertsSeen, saveWatched } from "../lib/watch";
+import { tr, trn } from "../i18n";
 import { PREFS_EVENT, startPrefsSync, stopPrefsSync } from "../lib/cloudPrefs";
 import { inArea } from "../lib/area";
 import { distanceKm, formatDistance } from "../lib/geo";
@@ -137,13 +138,13 @@ export default function AlertsProvider({ children }) {
       if (!w) continue;
       const cat = getCategory(r.typeValue);
       const near =
-        w.kind === "gps" && r.coords ? `${formatDistance(distanceKm(w, r.coords)).replace(" away", "")} from ${w.name}` : `in ${w.name}`;
+        w.kind === "gps" && r.coords ? tr("{0} from {1}", formatDistance(distanceKm(w, r.coords), { bare: true }), tr(w.name)) : tr("in {0}", tr(w.name));
       out.push({
         id: `r-${r.id}`,
         kind: "report",
         severity: getSeverity(r.severity).value,
-        title: `${cat.short} reported ${near}`,
-        detail: `${getSeverity(r.severity).label} · ${placeLabel(r)}`,
+        title: tr("{0} reported {1}", tr(cat.short), near),
+        detail: `${tr(getSeverity(r.severity).label)} · ${placeLabel(r)}`,
         at: ms(r.createdAt),
         to: `/report/${r.id}`,
         typeValue: cat.value,
@@ -156,8 +157,8 @@ export default function AlertsProvider({ children }) {
         out.push({
           id: `w-${w.id}-${new Date().toDateString()}-${s.headline}`,
           kind: "weather",
-          title: `${s.headline.replace(/^\d+° · /, "")} at ${w.name}`,
-          detail: `Weather · ${w.label}`,
+          title: tr("{0} at {1}", s.headline.replace(/^\d+° · /, ""), tr(w.name)),
+          detail: tr("Weather · {0}", tr(w.label)),
           // Weather counts as new once per day.
           at: new Date(new Date().toDateString()).getTime() + 1,
           to: "/",
@@ -167,13 +168,13 @@ export default function AlertsProvider({ children }) {
     // 3. My reports.
     for (const r of myReports.list) {
       const cat = getCategory(r.typeValue);
-      const what = `${cat.short}, ${placeLabel(r)}`;
+      const what = `${tr(cat.short)}, ${placeLabel(r)}`;
       const status = getStatus(r.status).value;
       if (status !== "unverified" && r.updatedAt && now - ms(r.updatedAt) < 7 * 24 * HOUR) {
         out.push({
           id: `s-${r.id}-${status}`,
           kind: "mine",
-          title: status === "verified" ? "Your report was verified" : status === "resolved" ? "Your report was marked resolved" : "Your report was marked false",
+          title: status === "verified" ? tr("Your report was verified") : status === "resolved" ? tr("Your report was marked resolved") : tr("Your report was marked false"),
           detail: what,
           at: ms(r.updatedAt),
           to: `/report/${r.id}`,
@@ -184,7 +185,7 @@ export default function AlertsProvider({ children }) {
         out.push({
           id: `c-${r.id}-${n}`,
           kind: "mine",
-          title: `${n} ${n === 1 ? "person" : "people"} confirmed your report`,
+          title: trn(n, "{0} person confirmed your report", "{0} people confirmed your report"),
           detail: what,
           at: ms(r.updatedAt || r.createdAt),
           to: `/report/${r.id}`,
@@ -195,8 +196,8 @@ export default function AlertsProvider({ children }) {
         out.push({
           id: `o-${r.id}-${o}`,
           kind: "mine",
-          title: `${o} ${o === 1 ? "person says" : "people say"} your report is over`,
-          detail: `${what} · tap to confirm it's ended`,
+          title: trn(o, "{0} person says your report is over", "{0} people say your report is over"),
+          detail: tr("{0} · tap to confirm it's ended", what),
           at: ms(r.updatedAt || r.createdAt),
           to: `/report/${r.id}`,
         });

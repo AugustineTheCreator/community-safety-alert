@@ -13,6 +13,7 @@ import { SEARCH_PAUSE_MS, searchPlaces } from "../../lib/placeSearch";
 import { LAGOS, pickPinIcon } from "../../lib/mapIcons";
 import { MAX_LOCATION } from "../../lib/reports";
 import { Message } from "../ui";
+import { tr } from "../../i18n";
 
 function FollowPoint({ point }) {
   const map = useMap();
@@ -58,22 +59,19 @@ export default function LocationPicker({ value, onChange, near }) {
     }
     let cancelled = false;
     setSearching(true);
-    const timer = setTimeout(
-      async () => {
-        try {
-          const { provider: p, results: r } = await searchPlaces(q, near);
-          if (cancelled) return;
-          setProvider(p);
-          setResults(r);
-        } catch (err) {
-          console.warn("Place search failed:", err);
-          if (!cancelled) setResults([]);
-        } finally {
-          if (!cancelled) setSearching(false);
-        }
-      },
-      SEARCH_PAUSE_MS[provider] || SEARCH_PAUSE_MS.osm
-    );
+    const timer = setTimeout(async () => {
+      try {
+        const { provider: p, results: r } = await searchPlaces(q, near);
+        if (cancelled) return;
+        setProvider(p);
+        setResults(r);
+      } catch (err) {
+        console.warn("Place search failed:", err);
+        if (!cancelled) setResults([]);
+      } finally {
+        if (!cancelled) setSearching(false);
+      }
+    }, SEARCH_PAUSE_MS[provider] || SEARCH_PAUSE_MS.osm);
     return () => {
       cancelled = true;
       clearTimeout(timer);
@@ -140,7 +138,7 @@ export default function LocationPicker({ value, onChange, near }) {
         setSlow(false);
         setLocating(false);
         setImproving(false);
-        if (!shown) setError(`${message} You can search for the place or pick it on the map instead.`);
+        if (!shown) setError(tr("{0} You can search for the place or pick it on the map instead.", message));
       },
     });
     // locate() stops itself after 45 s; show that we're done improving then.
@@ -178,7 +176,11 @@ export default function LocationPicker({ value, onChange, near }) {
   }
 
   const sourceLabel =
-    { gps: accuracy ? `GPS · about ${accuracy < 1000 ? `${accuracy} m` : `${(accuracy / 1000).toFixed(1)} km`}${improving ? " · getting more exact…" : ""}` : "GPS", search: "from search", map: "pin set" }[value.source] || "";
+    {
+      gps: accuracy ? `GPS · about ${accuracy < 1000 ? `${accuracy} m` : `${(accuracy / 1000).toFixed(1)} km`}${improving ? " · getting more exact…" : ""}` : "GPS",
+      search: "from search",
+      map: "pin set",
+    }[value.source] || "";
   const center = value.coords ? [value.coords.lat, value.coords.lng] : near ? [near.lat, near.lng] : LAGOS;
 
   return (
@@ -190,32 +192,31 @@ export default function LocationPicker({ value, onChange, near }) {
         className="w-full h-[52px] rounded-2xl bg-blue-600 text-white font-semibold flex items-center justify-center gap-2 hover:bg-blue-700 disabled:opacity-60"
       >
         {locating ? <Loader2 size={19} className="animate-spin" aria-hidden="true" /> : <LocateFixed size={19} aria-hidden="true" />}
-        {locating ? "Finding you…" : "Use my current location"}
+        {locating ? tr("Finding you…") : tr("Use my current location")}
       </button>
       {slow && !error && (
         <div className="rounded-2xl border border-blue-200 bg-blue-50 px-3.5 py-3 text-[13px] text-blue-900" role="status">
-          <p className="font-semibold">Still looking for you…</p>
-          <p className="mt-0.5">This can take a while indoors. Keep this open, or search or pick the place below while we keep trying.</p>
+          <p className="font-semibold">{tr("Still looking for you…")}</p>
+          <p className="mt-0.5">{tr("This can take a while indoors. Keep this open, or search or pick the place below while we keep trying.")}</p>
         </div>
       )}
-      {error && <Message kind="error" onClose={() => setError("")}>{error}</Message>}
+      {error && (
+        <Message kind="error" onClose={() => setError("")}>
+          {tr(error)}
+        </Message>
+      )}
       {recent && (
-        <button
-          type="button"
-          onClick={() => takeLast(recent)}
-          className="w-full rounded-2xl border border-slate-200 bg-white px-3.5 py-3 flex items-center gap-3 text-left hover:bg-slate-50"
-        >
+        <button type="button" onClick={() => takeLast(recent)} className="w-full rounded-2xl border border-slate-200 bg-white px-3.5 py-3 flex items-center gap-3 text-left hover:bg-slate-50">
           <History size={18} className="text-blue-600 shrink-0" aria-hidden="true" />
           <span className="min-w-0">
-            <span className="block text-sm font-semibold">Use where you were {timeAgo({ toMillis: () => recent.at }).toLowerCase()}</span>
-            <span className="block text-xs text-slate-500">Your phone's last known location. Adjust the pin if you've moved.</span>
+            <span className="block text-sm font-semibold">{tr("Use where you were {0}", timeAgo({ toMillis: () => recent.at }).toLowerCase())}</span>
+            <span className="block text-xs text-slate-500">{tr("Your phone's last known location. Adjust the pin if you've moved.")}</span>
           </span>
         </button>
       )}
-
       <div>
         <label htmlFor="place-search" className="block text-sm font-semibold mb-1.5">
-          Or search for a place
+          {tr("Or search for a place")}
         </label>
         <div className="relative">
           <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true" />
@@ -224,7 +225,7 @@ export default function LocationPicker({ value, onChange, near }) {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Street, landmark, bus stop…"
+            placeholder={tr("Street, landmark, bus stop…")}
             autoComplete="off"
             role="combobox"
             aria-expanded={query.trim().length >= 3}
@@ -232,23 +233,28 @@ export default function LocationPicker({ value, onChange, near }) {
             className="w-full h-[50px] rounded-2xl border border-slate-300 bg-white pl-10 pr-10 text-[15px] focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
           {query && (
-            <button type="button" onClick={() => setQuery("")} aria-label="Clear search" className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8 flex items-center justify-center text-slate-400">
+            <button
+              type="button"
+              onClick={() => setQuery("")}
+              aria-label={tr("Clear search")}
+              className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8 flex items-center justify-center text-slate-400"
+            >
               <X size={16} aria-hidden="true" />
             </button>
           )}
         </div>
         {query.trim().length >= 3 && (
           <ul id="place-results" role="listbox" className="mt-1.5 bg-white border border-slate-200 rounded-2xl overflow-hidden divide-y divide-slate-100 shadow-sm">
-            {searching && results.length === 0 && <li className="px-3.5 py-3 text-sm text-slate-500">Searching…</li>}
-            {provider === "off" && <li className="px-3.5 py-3 text-sm text-slate-600">Place search is switched off right now. Use your location or pick on the map.</li>}
-            {!searching && provider !== "off" && results.length === 0 && <li className="px-3.5 py-3 text-sm text-slate-500">No places found. Try a nearby landmark, or pick on the map.</li>}
+            {searching && results.length === 0 && <li className="px-3.5 py-3 text-sm text-slate-500">{tr("Searching…")}</li>}
+            {provider === "off" && <li className="px-3.5 py-3 text-sm text-slate-600">{tr("Place search is switched off right now. Use your location or pick on the map.")}</li>}
+            {!searching && provider !== "off" && results.length === 0 && <li className="px-3.5 py-3 text-sm text-slate-500">{tr("No places found. Try a nearby landmark, or pick on the map.")}</li>}
             {results.map((r) => (
               <li key={r.id} role="option" aria-selected="false">
                 <button type="button" onClick={() => choose(r)} className="w-full text-left px-3.5 py-2.5 flex gap-2.5 hover:bg-slate-50">
                   <MapPin size={18} className="text-slate-400 shrink-0 mt-0.5" aria-hidden="true" />
                   <span className="min-w-0">
-                    <span className="block text-sm font-semibold truncate">{r.title}</span>
-                    {r.detail && <span className="block text-xs text-slate-500 truncate">{r.detail}</span>}
+                    <span className="block text-sm font-semibold truncate">{tr(r.title)}</span>
+                    {r.detail && <span className="block text-xs text-slate-500 truncate">{tr(r.detail)}</span>}
                   </span>
                 </button>
               </li>
@@ -257,8 +263,8 @@ export default function LocationPicker({ value, onChange, near }) {
               <button type="button" onClick={pickOnMap} className="w-full text-left px-3.5 py-2.5 flex gap-2.5 hover:bg-slate-50">
                 <MapPinned size={18} className="text-blue-600 shrink-0 mt-0.5" aria-hidden="true" />
                 <span>
-                  <span className="block text-sm font-semibold text-blue-700">Can't find it? Pick on the map</span>
-                  <span className="block text-xs text-slate-500">Drag the pin to the exact spot</span>
+                  <span className="block text-sm font-semibold text-blue-700">{tr("Can't find it? Pick on the map")}</span>
+                  <span className="block text-xs text-slate-500">{tr("Drag the pin to the exact spot")}</span>
                 </span>
               </button>
             </li>
@@ -267,19 +273,15 @@ export default function LocationPicker({ value, onChange, near }) {
         {!showMap && query.trim().length < 3 && (
           <button type="button" onClick={pickOnMap} className="mt-2 text-sm font-semibold text-blue-700 inline-flex items-center gap-1.5">
             <MapPinned size={16} aria-hidden="true" />
-            Pick on the map instead
+            {tr("Pick on the map instead")}
           </button>
         )}
       </div>
-
       {showMap && (
         <div className="space-y-2">
           <div className="relative h-[220px] rounded-2xl overflow-hidden border border-slate-200 bg-slate-100">
             <MapContainer center={center} zoom={16} scrollWheelZoom={false} className="h-full w-full" attributionControl>
-              <TileLayer
-                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-              />
+              <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
               <FollowPoint point={value.coords} />
               <TapToMove
                 onMove={(c) => {
@@ -302,43 +304,46 @@ export default function LocationPicker({ value, onChange, near }) {
               )}
             </MapContainer>
             <span className="absolute left-1/2 -translate-x-1/2 top-2 z-[500] glass rounded-full px-3 py-1 text-xs font-semibold pointer-events-none">
-              Drag the pin or tap the map to adjust
+              {tr("Drag the pin or tap the map to adjust")}
             </span>
           </div>
-
           {value.coords && (
             <div className="bg-white border border-slate-200 rounded-2xl px-3.5 py-3">
               {looking ? (
                 <p className="text-sm text-slate-500 inline-flex items-center gap-2">
-                  <Loader2 size={15} className="animate-spin" aria-hidden="true" /> Finding the address…
+                  <Loader2 size={15} className="animate-spin" aria-hidden="true" /> {tr("Finding the address…")}
                 </p>
               ) : value.location && value.locationName ? (
                 <>
                   <p className="text-sm font-semibold">{value.locationName}</p>
-                  <p className="text-xs text-slate-500">{value.location} · {sourceLabel}</p>
+                  <p className="text-xs text-slate-500">
+                    {value.location} · {sourceLabel}
+                  </p>
                 </>
               ) : (
                 <>
                   <label htmlFor="place-name" className="block text-sm font-semibold mb-1">
-                    Name the place <span className="text-red-600">*</span>
+                    {tr("Name the place {0}", <span className="text-red-600">*</span>)}
                   </label>
-                  <p className="text-xs text-slate-500 mb-1.5">We couldn't find an address for this pin. Add a street, landmark or bus stop.</p>
+                  <p className="text-xs text-slate-500 mb-1.5">{tr("We couldn't find an address for this pin. Add a street, landmark or bus stop.")}</p>
                   <input
                     id="place-name"
                     value={value.location}
                     maxLength={MAX_LOCATION}
                     onChange={(e) => onChange({ ...value, location: e.target.value, locationName: "" })}
-                    placeholder="e.g. Ikeja Along bus stop"
+                    placeholder={tr("e.g. Ikeja Along bus stop")}
                     className="w-full h-11 rounded-xl border border-slate-300 px-3 text-[15px] focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </>
               )}
               {(provider === "osm" || value.addressSource === "osm") && (
                 <p className="mt-1 text-[11px] text-slate-400">
-                  Place data ©{" "}
-                  <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="underline">
-                    OpenStreetMap contributors
-                  </a>
+                  {tr(
+                    "Place data © {0}",
+                    <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="underline">
+                      {tr("OpenStreetMap contributors")}
+                    </a>,
+                  )}
                 </p>
               )}
             </div>

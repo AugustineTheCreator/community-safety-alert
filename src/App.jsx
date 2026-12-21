@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { BrowserRouter as Router, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import "./lib/install"; // start listening for the browser's install offer early
 import AuthProvider from "./auth/AuthProvider";
@@ -9,7 +9,10 @@ import BottomNav from "./components/shell/BottomNav";
 import HomePage from "./pages/HomePage";
 import { useAuth } from "./auth/authContext";
 import { useAppState } from "./state/appState";
-import { recordActivity } from "./lib/activity";
+import { noteLanguage, recordActivity } from "./lib/activity";
+import { currentLanguage, onLanguageChange, setLanguage, tr } from "./i18n";
+import { PREFS_EVENT } from "./lib/cloudPrefs";
+import { followLanguageSettings } from "./lib/languageSettings";
 
 // Loaded when first visited, so the home screen opens fast on slow networks.
 const NearbyPage = lazy(() => import("./pages/NearbyPage"));
@@ -35,6 +38,10 @@ function ActivityRecorder() {
   const uid = user?.uid;
   const anon = user?.isAnonymous;
   const areaKey = area ? `${area.kind}:${area.label}` : "";
+  const lang = currentLanguage();
+  useEffect(() => {
+    if (uid) noteLanguage(uid);
+  }, [uid, lang]);
   useEffect(() => {
     if (uid) recordActivity({ uid, isAnonymous: anon }, area);
     // area is read once per day; areaKey just lets a first-time visitor's choice count.
@@ -50,7 +57,7 @@ function Shell() {
     <div className="min-h-screen bg-canvas text-ink font-sans">
       <AppStatus />
       <ActivityRecorder />
-      <Suspense fallback={<p className="text-center text-slate-500 py-16">Loading…</p>}>
+      <Suspense fallback={<p className="text-center text-slate-500 py-16">{tr("Loading…")}</p>}>
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/nearby" element={<NearbyPage />} />
@@ -75,13 +82,38 @@ function Shell() {
   );
 }
 
+// The chosen language. Changing it redraws the app; a change made on another phone signed in to
+// the same account arrives through the account settings.
+function useLanguage() {
+  const [lang, setLang] = useState(currentLanguage);
+  const [, setSwitch] = useState(0);
+  useEffect(() => {
+    const off = onLanguageChange(setLang);
+    // The admins' languages switch (redraws so the pickers appear or disappear).
+    const stopSwitch = followLanguageSettings(() => setSwitch((n) => n + 1));
+    const fromAccount = (e) => {
+      if (e.detail?.field !== "language") return;
+      const code = e.detail.value || "en";
+      if (code !== currentLanguage()) setLanguage(code, { save: false });
+    };
+    window.addEventListener(PREFS_EVENT, fromAccount);
+    return () => {
+      off();
+      stopSwitch();
+      window.removeEventListener(PREFS_EVENT, fromAccount);
+    };
+  }, []);
+  return lang;
+}
+
 export default function App() {
+  const lang = useLanguage();
   return (
     // basename = Vite's `base` ("/community-safety-alert/"), so routes work on GitHub Pages
     <Router basename={import.meta.env.BASE_URL}>
       <AuthProvider>
         <AppStateProvider>
-          <AlertsProvider>
+          <AlertsProvider key={lang}>
             <Shell />
           </AlertsProvider>
         </AppStateProvider>

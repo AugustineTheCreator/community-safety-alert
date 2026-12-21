@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { useBackToClose } from "../../lib/useBackToClose";
+import { tr } from "../../i18n";
 
 const CLOSE_MS = 220;
 // The page colour (#F4F6FA) seen through the dimmed backdrop, so the phone's status bar
@@ -63,17 +64,12 @@ export default function Sheet({ title, onClose, children, labelledBy }) {
         }`}
       >
         <span aria-hidden="true" className="block w-10 h-[5px] rounded-full bg-slate-300 mx-auto mb-3" />
-        <button
-          type="button"
-          onClick={close}
-          aria-label="Close"
-          className="absolute right-3 top-3 h-9 w-9 rounded-full flex items-center justify-center text-slate-500 hover:bg-slate-100"
-        >
+        <button type="button" onClick={close} aria-label={tr("Close")} className="absolute right-3 top-3 h-9 w-9 rounded-full flex items-center justify-center text-slate-500 hover:bg-slate-100">
           <X size={20} aria-hidden="true" />
         </button>
         {children}
       </section>
     </div>,
-    document.body
+    document.body,
   );
 }

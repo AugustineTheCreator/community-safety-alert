@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { X, TriangleAlert } from "lucide-react";
 import { getCategory, getSeverity, getStatus } from "../constants/categories";
+import { tr } from "../i18n";
 
 export function CategoryIcon({ typeValue, size = 16, className = "" }) {
   const Icon = getCategory(typeValue).icon;
@@ -10,12 +11,9 @@ export function CategoryIcon({ typeValue, size = 16, className = "" }) {
 export function CategoryBadge({ typeValue }) {
   const meta = getCategory(typeValue);
   return (
-    <span
-      className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full text-white whitespace-nowrap"
-      style={{ background: meta.colorHex }}
-    >
+    <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full text-white whitespace-nowrap" style={{ background: meta.colorHex }}>
       <CategoryIcon typeValue={meta.value} size={14} />
-      {meta.label}
+      {tr(meta.label)}
     </span>
   );
 }
@@ -28,7 +26,7 @@ export function SeverityBadge({ severity, showAll = false }) {
   return (
     <span className={`inline-flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded-full border whitespace-nowrap ${meta.className}`}>
       {meta.rank >= 3 && <TriangleAlert size={12} strokeWidth={2.5} aria-hidden="true" />}
-      {meta.label}
+      {tr(meta.label)}
     </span>
   );
 }
@@ -37,30 +35,20 @@ export function StatusBadge({ status, showUnverified = false }) {
   const meta = getStatus(status);
   if (meta.value === "unverified" && !showUnverified) return null;
   return (
-    <span
-      className={`inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full border whitespace-nowrap ${meta.className}`}
-    >
+    <span className={`inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full border whitespace-nowrap ${meta.className}`}>
       <meta.icon size={13} strokeWidth={2.25} aria-hidden="true" />
-      {meta.label}
+      {tr(meta.label)}
     </span>
   );
 }
 
 export function Message({ kind = "info", children, onClose }) {
-  const styles =
-    kind === "error"
-      ? "border-red-200 bg-red-50 text-red-800"
-      : kind === "success"
-      ? "border-green-200 bg-green-50 text-green-800"
-      : "border-blue-200 bg-blue-50 text-blue-800";
+  const styles = kind === "error" ? "border-red-200 bg-red-50 text-red-800" : kind === "success" ? "border-green-200 bg-green-50 text-green-800" : "border-blue-200 bg-blue-50 text-blue-800";
   return (
-    <div
-      role={kind === "error" ? "alert" : "status"}
-      className={`flex items-start justify-between gap-3 rounded-xl border px-4 py-3 text-sm ${styles}`}
-    >
+    <div role={kind === "error" ? "alert" : "status"} className={`flex items-start justify-between gap-3 rounded-xl border px-4 py-3 text-sm ${styles}`}>
       <div>{children}</div>
       {onClose && (
-        <button type="button" onClick={onClose} aria-label="Dismiss" className="opacity-70 hover:opacity-100">
+        <button type="button" onClick={onClose} aria-label={tr("Dismiss")} className="opacity-70 hover:opacity-100">
           <X size={16} aria-hidden="true" />
         </button>
       )}
@@ -81,7 +69,7 @@ export function ConfirmDeleteButton({ onConfirm, label = "Delete", confirmLabel 
         onClick={() => setArmed(true)}
         className="px-3 py-1.5 rounded-lg border border-red-200 text-red-700 text-sm font-medium hover:bg-red-50 disabled:opacity-50"
       >
-        {label}
+        {tr(label)}
       </button>
     );
   }
@@ -103,13 +91,8 @@ export function ConfirmDeleteButton({ onConfirm, label = "Delete", confirmLabel 
       >
         {busy ? busyLabel : confirmLabel}
       </button>
-      <button
-        type="button"
-        disabled={busy}
-        onClick={() => setArmed(false)}
-        className="px-3 py-1.5 rounded-lg border border-gray-300 text-sm hover:bg-gray-50"
-      >
-        Cancel
+      <button type="button" disabled={busy} onClick={() => setArmed(false)} className="px-3 py-1.5 rounded-lg border border-gray-300 text-sm hover:bg-gray-50">
+        {tr("Cancel")}
       </button>
     </span>
   );

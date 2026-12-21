@@ -5,12 +5,24 @@ import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { useBackToClose } from "../lib/useBackToClose";
 import { matchScore, tokens } from "../lib/search";
+import { tr } from "../i18n";
 
 const PAGE = 40;
 
 // layer: above the bottom bar (900), under the selection bar (960) and pop-up sheets (1000).
 // A list opened from inside a sheet passes a higher layer.
-export function FullListPage({ title, subtitle, items, renderItem, searchFields, onClose, listClass = "divide-y divide-slate-100", wrapClass = "bg-white rounded-2xl border border-slate-200 px-4", actions = null, layer = "z-[940]" }) {
+export function FullListPage({
+  title,
+  subtitle,
+  items,
+  renderItem,
+  searchFields,
+  onClose,
+  listClass = "divide-y divide-slate-100",
+  wrapClass = "bg-white rounded-2xl border border-slate-200 px-4",
+  actions = null,
+  layer = "z-[940]",
+}) {
   const [q, setQ] = useState("");
   const [shown, setShown] = useState(PAGE);
   useBackToClose(onClose);
@@ -36,13 +48,13 @@ export function FullListPage({ title, subtitle, items, renderItem, searchFields,
       <div className="max-w-3xl mx-auto px-4 pt-[calc(16px+env(safe-area-inset-top))] pb-[calc(32px+env(safe-area-inset-bottom))] space-y-3">
         <div className="sticky top-0 z-10 -mx-4 px-4 pt-1 pb-3 bg-[#F4F6FA]/95 backdrop-blur-sm">
           <div className="flex items-center gap-3">
-            <button type="button" onClick={onClose} aria-label="Back" className="h-10 w-10 shrink-0 rounded-full bg-white border border-slate-200 flex items-center justify-center">
+            <button type="button" onClick={onClose} aria-label={tr("Back")} className="h-10 w-10 shrink-0 rounded-full bg-white border border-slate-200 flex items-center justify-center">
               <ChevronLeft size={20} aria-hidden="true" />
             </button>
             <div className="min-w-0 flex-1">
-              <h2 className="text-lg font-bold leading-tight truncate">{title}</h2>
+              <h2 className="text-lg font-bold leading-tight truncate">{tr(title)}</h2>
               <p className="text-xs text-slate-500 truncate">
-                {list.length === items.length ? `${items.length} in total` : `${list.length} of ${items.length}`}
+                {list.length === items.length ? tr("{0} in total", items.length) : tr("{0} of {1}", list.length, items.length)}
                 {subtitle ? ` · ${subtitle}` : ""}
               </p>
             </div>
@@ -58,15 +70,15 @@ export function FullListPage({ title, subtitle, items, renderItem, searchFields,
                   setQ(e.target.value);
                   setShown(PAGE);
                 }}
-                placeholder={`Search ${title.toLowerCase()}`}
-                aria-label={`Search ${title}`}
+                placeholder={tr("Search {0}", title.toLowerCase())}
+                aria-label={tr("Search {0}", title)}
                 className="w-full h-11 rounded-xl border border-slate-200 bg-white pl-10 pr-3 text-[15px] focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
           )}
         </div>
         {list.length === 0 ? (
-          <p className="text-sm text-slate-500 text-center py-10">Nothing matches.</p>
+          <p className="text-sm text-slate-500 text-center py-10">{tr("Nothing matches.")}</p>
         ) : (
           <div className={wrapClass}>
             <ul className={listClass}>{list.slice(0, shown).map((x, i) => renderItem(x, i))}</ul>
@@ -74,18 +86,22 @@ export function FullListPage({ title, subtitle, items, renderItem, searchFields,
         )}
         {list.length > shown && (
           <button type="button" onClick={() => setShown((n) => n + PAGE)} className="w-full h-11 rounded-xl border border-slate-300 bg-white text-sm font-semibold">
-            Show more ({list.length - shown} left)
+            {tr("Show more ({0} left)", list.length - shown)}
           </button>
         )}
       </div>
     </div>,
-    document.body
+    document.body,
   );
 }
 
 export function SeeAllButton({ count, onClick, label = "See all" }) {
   return (
-    <button type="button" onClick={onClick} className="mt-2 w-full h-10 rounded-xl bg-slate-50 hover:bg-slate-100 text-[13px] font-semibold text-blue-700 inline-flex items-center justify-center gap-1">
+    <button
+      type="button"
+      onClick={onClick}
+      className="mt-2 w-full h-10 rounded-xl bg-slate-50 hover:bg-slate-100 text-[13px] font-semibold text-blue-700 inline-flex items-center justify-center gap-1"
+    >
       {label} {count}
       <ChevronRight size={15} aria-hidden="true" />
     </button>
@@ -122,7 +138,7 @@ export function ShowMoreButton({ more, onClick }) {
   if (!more) return null;
   return (
     <button type="button" onClick={onClick} className="w-full h-11 rounded-xl border border-slate-300 bg-white text-sm font-semibold hover:bg-slate-50">
-      Show more ({more} left)
+      {tr("Show more ({0} left)", more)}
     </button>
   );
 }

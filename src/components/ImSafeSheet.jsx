@@ -2,12 +2,13 @@
 // of people you tell (saved to the account when signed in, so it's on every phone). Opened from an urgent report, Home or Alerts; from
 // Account it opens just to manage the list (manageOnly).
 import { useState } from "react";
-import { Check, ChevronDown, Cloud, Copy, Info, MessageSquareText, Plus, Share2, Smartphone, Trash2, UserPlus } from "lucide-react";
+import { Check, Cloud, Copy, MessageSquareText, Plus, Share2, Smartphone, Trash2, UserPlus } from "lucide-react";
 import Sheet from "./shell/Sheet";
 import { MAX_PEOPLE, normalizePhone, prettyPhone, safeMessage, smsTo, useMyPeople, whatsappTo } from "../lib/myPeople";
 import { useAuth } from "../auth/authContext";
-import { SafeExplainerList, SafeFlowPicture } from "./SafeExplainer";
+import SafeExplainerSheet from "./SafeExplainer";
 import { canNativeShare, nativeShare } from "../lib/share";
+import { tr } from "../i18n";
 
 function WhatsAppIcon() {
   return (
@@ -34,27 +35,27 @@ function AddPerson({ onAdd, onCancel }) {
       <input
         value={name}
         onChange={(e) => setName(e.target.value)}
-        placeholder="Name (e.g. Mum)"
-        aria-label="Name"
+        placeholder={tr("Name (e.g. Mum)")}
+        aria-label={tr("Name")}
         autoFocus
         className="w-full h-11 rounded-xl border border-slate-200 bg-white px-3 text-[15px] focus:outline-none focus:ring-2 focus:ring-blue-500"
       />
       <input
         value={phone}
         onChange={(e) => setPhone(e.target.value)}
-        placeholder="Phone (e.g. 0803 123 4567)"
-        aria-label="Phone number"
+        placeholder={tr("Phone (e.g. 0803 123 4567)")}
+        aria-label={tr("Phone number")}
         inputMode="tel"
         autoComplete="tel"
         className="w-full h-11 rounded-xl border border-slate-200 bg-white px-3 text-[15px] focus:outline-none focus:ring-2 focus:ring-blue-500"
       />
-      {bad && <p className="text-xs text-rose-700">That doesn't look like a phone number. Numbers outside Nigeria need their + code.</p>}
+      {bad && <p className="text-xs text-rose-700">{tr("That doesn't look like a phone number. Numbers outside Nigeria need their + code.")}</p>}
       <div className="flex gap-2">
         <button type="submit" disabled={!name.trim() || !digits} className="h-10 px-4 rounded-xl bg-blue-600 text-white text-sm font-semibold disabled:opacity-50">
-          Save
+          {tr("Save")}
         </button>
         <button type="button" onClick={onCancel} className="h-10 px-3 rounded-xl text-sm font-semibold text-slate-600">
-          Cancel
+          {tr("Cancel")}
         </button>
       </div>
     </form>
@@ -66,8 +67,7 @@ export default function ImSafeSheet({ report = null, areaLabel = "", counted = n
   const [people, update] = useMyPeople();
   const [text, setText] = useState(() => safeMessage(report, areaLabel));
   const [adding, setAdding] = useState(() => manageOnly && people.length === 0);
-  // First time (nobody saved yet): show how it works straight away.
-  const [howOpen, setHowOpen] = useState(() => people.length === 0);
+  const [howOpen, setHowOpen] = useState(false); // the "How does this work?" pop-up
   const [sent, setSent] = useState({});
   const [copied, setCopied] = useState(false);
 
@@ -77,53 +77,34 @@ export default function ImSafeSheet({ report = null, areaLabel = "", counted = n
   return (
     <Sheet labelledBy="safe-title" onClose={onClose}>
       <h2 id="safe-title" className="text-xl font-bold pr-8">
-        {manageOnly ? "My people" : "Tell your people you're safe"}
+        {manageOnly ? tr("My people") : tr("Tell your people you're safe")}
       </h2>
       <p className="mt-1 text-sm text-slate-600">
-        {manageOnly ? "The people you tell when you're safe." : "Send it with one tap. Edit the message if you like."}
-      </p>
-
-      <div className="mt-2.5 rounded-2xl border border-green-200 bg-green-50/60">
-        <button
-          type="button"
-          onClick={() => setHowOpen((v) => !v)}
-          aria-expanded={howOpen}
-          className="w-full px-3 py-2 flex items-center gap-2 text-left text-[13px] font-semibold text-green-900"
-        >
-          <Info size={16} className="text-green-700 shrink-0" aria-hidden="true" />
-          <span className="flex-1">How “I'm safe” works</span>
-          <ChevronDown size={16} className={`text-green-700 transition-transform ${howOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+        {manageOnly ? tr("The people you tell when you're safe.") : tr("Send it with one tap. Edit the message if you like.")}{" "}
+        <button type="button" onClick={() => setHowOpen(true)} className="font-semibold text-green-800 underline underline-offset-2 whitespace-nowrap">
+          {tr("How does this work?")}
         </button>
-        {howOpen && (
-          <div className="px-3 pb-3 space-y-3">
-            <SafeFlowPicture />
-            <SafeExplainerList />
-          </div>
-        )}
-      </div>
-
+      </p>
       {counted !== null && (
         <div className="mt-3 flex items-center gap-2 rounded-xl bg-green-50 border border-green-200 px-3 py-2 text-[13px] text-green-800">
           <Check size={16} aria-hidden="true" />
-          <span className="flex-1">You're counted as safe on this report.</span>
+          <span className="flex-1">{tr("You're counted as safe on this report.")}</span>
           {onUndo && (
             <button type="button" onClick={onUndo} className="font-semibold underline underline-offset-2">
-              Undo
+              {tr("Undo")}
             </button>
           )}
         </div>
       )}
-
       {!manageOnly && (
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value.slice(0, 600))}
           rows={4}
-          aria-label="Message"
+          aria-label={tr("Message")}
           className="mt-3 w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[15px] leading-snug focus:outline-none focus:ring-2 focus:ring-blue-500"
         />
       )}
-
       <div className="mt-3 space-y-2">
         {people.length > 0 && (
           <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white">
@@ -132,21 +113,33 @@ export default function ImSafeSheet({ report = null, areaLabel = "", counted = n
                 <span className="h-9 w-9 shrink-0 rounded-full bg-blue-100 text-blue-800 font-bold flex items-center justify-center">{p.name[0].toUpperCase()}</span>
                 <span className="flex-1 min-w-0">
                   <span className="block text-sm font-semibold truncate">{p.name}</span>
-                  <span className="block text-xs text-slate-500">{sent[p.id] ? `Opened ${sent[p.id]}` : prettyPhone(p.phone)}</span>
+                  <span className="block text-xs text-slate-500">{sent[p.id] ? tr("Opened {0}", sent[p.id]) : prettyPhone(p.phone)}</span>
                 </span>
                 {manageOnly ? (
-                  <button type="button" onClick={() => update(people.filter((x) => x.id !== p.id))} aria-label={`Remove ${p.name}`} className="h-9 w-9 rounded-full flex items-center justify-center text-slate-500 hover:bg-slate-100">
+                  <button
+                    type="button"
+                    onClick={() => update(people.filter((x) => x.id !== p.id))}
+                    aria-label={tr("Remove {0}", p.name)}
+                    className="h-9 w-9 rounded-full flex items-center justify-center text-slate-500 hover:bg-slate-100"
+                  >
                     <Trash2 size={16} aria-hidden="true" />
                   </button>
                 ) : (
                   <>
-                    <a href={whatsappTo(p.phone, text)} target="_blank" rel="noreferrer" onClick={() => mark(p.id, "WhatsApp")} className={`${btn} bg-[#25D366] text-white`} aria-label={`WhatsApp ${p.name}`}>
+                    <a
+                      href={whatsappTo(p.phone, text)}
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={() => mark(p.id, "WhatsApp")}
+                      className={`${btn} bg-[#25D366] text-white`}
+                      aria-label={tr("WhatsApp {0}", p.name)}
+                    >
                       <WhatsAppIcon />
-                      <span className="hidden min-[380px]:inline">WhatsApp</span>
+                      <span className="hidden min-[380px]:inline">{tr("WhatsApp")}</span>
                     </a>
-                    <a href={smsTo(p.phone, text)} onClick={() => mark(p.id, "SMS")} className={`${btn} border border-slate-200 bg-white text-slate-700`} aria-label={`Text ${p.name}`}>
+                    <a href={smsTo(p.phone, text)} onClick={() => mark(p.id, "SMS")} className={`${btn} border border-slate-200 bg-white text-slate-700`} aria-label={tr("Text {0}", p.name)}>
                       <MessageSquareText size={15} aria-hidden="true" />
-                      SMS
+                      {tr("SMS")}
                     </a>
                   </>
                 )}
@@ -164,20 +157,27 @@ export default function ImSafeSheet({ report = null, areaLabel = "", counted = n
           />
         ) : (
           people.length < MAX_PEOPLE && (
-            <button type="button" onClick={() => setAdding(true)} className="w-full h-11 rounded-xl border border-dashed border-slate-300 text-sm font-semibold text-slate-700 inline-flex items-center justify-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setAdding(true)}
+              className="w-full h-11 rounded-xl border border-dashed border-slate-300 text-sm font-semibold text-slate-700 inline-flex items-center justify-center gap-1.5"
+            >
               {people.length ? <Plus size={16} aria-hidden="true" /> : <UserPlus size={16} aria-hidden="true" />}
-              {people.length ? "Add someone" : "Add the people you'd tell"}
+              {people.length ? tr("Add someone") : tr("Add the people you'd tell")}
             </button>
           )
         )}
       </div>
-
       {!manageOnly && (
         <div className="mt-3 grid grid-cols-2 gap-2">
           {canNativeShare() && (
-            <button type="button" onClick={() => nativeShare({ title: "I'm safe", text }).catch(() => {})} className="h-11 rounded-xl bg-slate-900 text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => nativeShare({ title: "I'm safe", text }).catch(() => {})}
+              className="h-11 rounded-xl bg-slate-900 text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5"
+            >
               <Share2 size={16} aria-hidden="true" />
-              Other apps
+              {tr("Other apps")}
             </button>
           )}
           <button
@@ -193,19 +193,22 @@ export default function ImSafeSheet({ report = null, areaLabel = "", counted = n
             className={`h-11 rounded-xl border border-slate-200 bg-white text-sm font-semibold inline-flex items-center justify-center gap-1.5 ${canNativeShare() ? "" : "col-span-2"}`}
           >
             {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
-            {copied ? "Copied" : "Copy message"}
+            {copied ? tr("Copied") : tr("Copy message")}
           </button>
         </div>
       )}
       <p className="mt-3 text-xs text-slate-500 flex gap-1.5">
         {isGuest ? <Smartphone size={14} className="shrink-0 mt-px" aria-hidden="true" /> : <Cloud size={14} className="shrink-0 mt-px" aria-hidden="true" />}
         <span>
-          {isGuest
-            ? "As a guest, names and numbers stay on this phone only. Sign in to have them on every phone you use."
-            : "Saved privately to your account, so they're on every phone you sign in on. Only you can see them."}{" "}
-          The app never sends anything for you; your WhatsApp or SMS app opens with the message ready.
+          {tr(
+            "{0} The app never sends anything for you; your WhatsApp or SMS app opens with the message ready.",
+            isGuest
+              ? tr("As a guest, names and numbers stay on this phone only. Sign in to have them on every phone you use.")
+              : tr("Saved privately to your account, so they're on every phone you sign in on. Only you can see them."),
+          )}
         </span>
       </p>
+      {howOpen && <SafeExplainerSheet onClose={() => setHowOpen(false)} />}
     </Sheet>
   );
 }

@@ -6,15 +6,22 @@ import { useState } from "react";
 import { Award, BadgeCheck, Bell, ChevronDown, EyeOff, Flag, Info, MapPin, Minus, TrendingDown, TrendingUp, UserRound } from "lucide-react";
 import { EXPLAINERS } from "../constants/explainers";
 import Sheet from "./shell/Sheet";
+import { tr } from "../i18n";
 
-const DOT = { blue: "bg-blue-100 text-blue-700", violet: "bg-violet-100 text-violet-700", slate: "bg-slate-200 text-slate-700", amber: "bg-amber-100 text-amber-800", green: "bg-green-100 text-green-700" };
+const DOT = {
+  blue: "bg-blue-100 text-blue-700",
+  violet: "bg-violet-100 text-violet-700",
+  slate: "bg-slate-200 text-slate-700",
+  amber: "bg-amber-100 text-amber-800",
+  green: "bg-green-100 text-green-700",
+};
 const ICON = { level: TrendingUp, badges: Award, push: Bell, buttons: Flag, approx: MapPin, hideName: EyeOff };
 
 function Frame({ label, children, caption }) {
   return (
     <figure aria-label={label} className="rounded-2xl bg-slate-50 border border-slate-200 p-3">
       <div aria-hidden="true">{children}</div>
-      {caption && <figcaption className="mt-2 text-center text-[11px] text-slate-500">{caption}</figcaption>}
+      {caption && <figcaption className="mt-2 text-center text-[11px] text-slate-500">{tr(caption)}</figcaption>}
     </figure>
   );
 }
@@ -26,12 +33,12 @@ function LevelPicture() {
     { label: "Busier than usual", icon: TrendingUp, tone: "bg-orange-50 border-orange-200 text-orange-800", bars: [5, 4, 6, 5, 9] },
   ];
   return (
-    <Frame label="Picture: three weeks compared with the usual weeks" caption="Grey bars: usual weeks · coloured bar: this week">
+    <Frame label={tr("Picture: three weeks compared with the usual weeks")} caption={tr("Grey bars: usual weeks · coloured bar: this week")}>
       <div className="space-y-1.5">
         {rows.map((r) => (
           <div key={r.label} className={`flex items-center gap-2 rounded-xl border px-2.5 py-1.5 ${r.tone}`}>
             <r.icon size={15} className="shrink-0" />
-            <span className="flex-1 text-[12px] font-semibold">{r.label}</span>
+            <span className="flex-1 text-[12px] font-semibold">{tr(r.label)}</span>
             <span className="flex items-end gap-[3px] h-6">
               {r.bars.map((h, i) => (
                 <span key={i} className={`w-2 rounded-sm ${i === r.bars.length - 1 ? "bg-current" : "bg-slate-300"}`} style={{ height: `${h * 2.4}px` }} />
@@ -46,13 +53,13 @@ function LevelPicture() {
 
 function BadgesPicture() {
   return (
-    <Frame label="Picture: the two reporter badges" caption="Shown next to the member's name on their reports">
+    <Frame label={tr("Picture: the two reporter badges")} caption={tr("Shown next to the member's name on their reports")}>
       <div className="flex flex-wrap justify-center gap-2">
         <span className="inline-flex items-center gap-1 rounded-full h-[26px] px-2.5 text-xs font-semibold bg-blue-100 text-blue-800">
-          <BadgeCheck size={14} /> Trusted reporter
+          <BadgeCheck size={14} /> {tr("Trusted reporter")}
         </span>
         <span className="inline-flex items-center gap-1 rounded-full h-[26px] px-2.5 text-xs font-semibold bg-violet-100 text-violet-800">
-          <Award size={14} /> Top reporter this month
+          <Award size={14} /> {tr("Top reporter this month")}
         </span>
       </div>
       <div className="mt-2.5 grid grid-cols-3 gap-1.5 text-center">
@@ -73,16 +80,16 @@ function BadgesPicture() {
 
 function PushPicture() {
   return (
-    <Frame label="Picture: a notification on a phone's lock screen" caption="High and Critical only · up to 3 at once · never your own">
+    <Frame label={tr("Picture: a notification on a phone's lock screen")} caption={tr("High and Critical only · up to 3 at once · never your own")}>
       <div className="rounded-2xl bg-slate-800 p-2.5">
         <div className="rounded-xl bg-white/95 px-3 py-2 flex gap-2.5">
           <span className="h-8 w-8 shrink-0 rounded-lg bg-blue-600 text-white flex items-center justify-center">
             <Bell size={16} />
           </span>
           <div className="min-w-0">
-            <p className="text-[11px] text-slate-500">Community Safety Alert · now</p>
-            <p className="text-[13px] font-semibold text-slate-900 leading-tight">High: Fire near Ikeja</p>
-            <p className="text-[12px] text-slate-600 truncate">Fire at a shop on Allen Avenue · Allen Avenue, Ikeja</p>
+            <p className="text-[11px] text-slate-500">{tr("Community Safety Alert · now")}</p>
+            <p className="text-[13px] font-semibold text-slate-900 leading-tight">{tr("High: Fire near Ikeja")}</p>
+            <p className="text-[12px] text-slate-600 truncate">{tr("Fire at a shop on Allen Avenue · Allen Avenue, Ikeja")}</p>
           </div>
         </div>
       </div>
@@ -92,21 +99,21 @@ function PushPicture() {
 
 function ButtonsPicture() {
   return (
-    <Frame label="Picture: the three buttons and what each does">
+    <Frame label={tr("Picture: the three buttons and what each does")}>
       <div className="grid grid-cols-3 gap-1.5 text-center">
         <div>
-          <span className="block h-9 leading-9 rounded-xl border bg-blue-50 border-blue-200 text-blue-700 text-[11px] font-semibold">Yes, still there</span>
-          <p className="mt-1 text-[10px] text-slate-500 leading-tight">counted as confirmed</p>
+          <span className="block h-9 leading-9 rounded-xl border bg-blue-50 border-blue-200 text-blue-700 text-[11px] font-semibold">{tr("Yes, still there")}</span>
+          <p className="mt-1 text-[10px] text-slate-500 leading-tight">{tr("counted as confirmed")}</p>
         </div>
         <div>
-          <span className="block h-9 leading-9 rounded-xl border bg-white border-slate-200 text-slate-700 text-[11px] font-semibold">It's over</span>
-          <p className="mt-1 text-[10px] text-slate-500 leading-tight">2 people: it fades</p>
+          <span className="block h-9 leading-9 rounded-xl border bg-white border-slate-200 text-slate-700 text-[11px] font-semibold">{tr("It's over")}</span>
+          <p className="mt-1 text-[10px] text-slate-500 leading-tight">{tr("2 people: it fades")}</p>
         </div>
         <div>
           <span className="flex h-9 items-center justify-center gap-1 rounded-xl text-slate-500 text-[11px] font-semibold">
-            <Flag size={12} /> Seems false
+            <Flag size={12} /> {tr("Seems false")}
           </span>
-          <p className="mt-1 text-[10px] text-slate-500 leading-tight">moderators check</p>
+          <p className="mt-1 text-[10px] text-slate-500 leading-tight">{tr("moderators check")}</p>
         </div>
       </div>
     </Frame>
@@ -115,7 +122,7 @@ function ButtonsPicture() {
 
 function ApproxPicture() {
   return (
-    <Frame label="Picture: an exact pin next to an approximate dashed circle">
+    <Frame label={tr("Picture: an exact pin next to an approximate dashed circle")}>
       <div className="grid grid-cols-2 gap-2">
         {[false, true].map((approx) => (
           <div key={String(approx)} className="rounded-xl bg-[#E8F0E3] h-24 relative overflow-hidden">
@@ -126,7 +133,7 @@ function ApproxPicture() {
             ) : (
               <MapPin size={28} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-full text-red-600 fill-red-200" />
             )}
-            <span className="absolute bottom-1 inset-x-1 text-center text-[10px] font-semibold text-slate-700 bg-white/85 rounded-md">{approx ? "Approximate area" : "Exact spot"}</span>
+            <span className="absolute bottom-1 inset-x-1 text-center text-[10px] font-semibold text-slate-700 bg-white/85 rounded-md">{approx ? tr("Approximate area") : tr("Exact spot")}</span>
           </div>
         ))}
       </div>
@@ -136,7 +143,7 @@ function ApproxPicture() {
 
 function HideNamePicture() {
   return (
-    <Frame label="Picture: what the public sees and what moderators see">
+    <Frame label={tr("Picture: what the public sees and what moderators see")}>
       <div className="grid grid-cols-2 gap-2">
         {[
           ["Everyone sees", "Verified member", false],
@@ -170,8 +177,8 @@ export function ExplainerBody({ id }) {
           <li key={s.title} className="flex gap-3">
             <span className={`h-7 w-7 shrink-0 rounded-full text-sm font-bold flex items-center justify-center ${DOT[e.tone] || DOT.slate}`}>{i + 1}</span>
             <div>
-              <p className="text-sm font-semibold">{s.title}</p>
-              <p className="text-[13px] text-slate-600 leading-snug">{s.text}</p>
+              <p className="text-sm font-semibold">{tr(s.title)}</p>
+              <p className="text-[13px] text-slate-600 leading-snug">{tr(s.text)}</p>
             </div>
           </li>
         ))}
@@ -184,18 +191,18 @@ export default function ExplainerSheet({ id, onClose }) {
   const e = EXPLAINERS[id];
   const Icon = ICON[id] || Info;
   return (
-    <Sheet title={e.title} onClose={onClose}>
+    <Sheet title={tr(e.title)} onClose={onClose}>
       <div className="space-y-4 pt-1">
         <div className="pr-10">
           <h2 className="text-lg font-bold flex items-start gap-2 leading-snug">
             <Icon size={20} className="text-blue-600 shrink-0 mt-0.5" aria-hidden="true" />
-            {e.title}
+            {tr(e.title)}
           </h2>
-          <p className="mt-1 text-sm text-slate-600">{e.summary}</p>
+          <p className="mt-1 text-sm text-slate-600">{tr(e.summary)}</p>
         </div>
         <ExplainerBody id={id} />
         <button type="button" onClick={onClose} className="w-full h-12 rounded-2xl bg-slate-900 text-white font-semibold">
-          Got it
+          {tr("Got it")}
         </button>
       </div>
     </Sheet>
@@ -235,8 +242,8 @@ export function ExplainerSection({ id }) {
           <Icon size={18} aria-hidden="true" />
         </span>
         <span className="flex-1 min-w-0">
-          <span className="block text-[15px] font-bold leading-snug">{e.title}</span>
-          <span className="block text-[13px] text-slate-600 leading-snug">{e.summary}</span>
+          <span className="block text-[15px] font-bold leading-snug">{tr(e.title)}</span>
+          <span className="block text-[13px] text-slate-600 leading-snug">{tr(e.summary)}</span>
         </span>
         <ChevronDown size={18} className={`text-slate-400 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
       </button>

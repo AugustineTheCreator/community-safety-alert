@@ -8,6 +8,7 @@
 //   version    which version of the app
 //   state      the state of the area they chose in the app (never their GPS position)
 //   place      the area they picked from the list, if they picked one
+//   lang       the app language they used (en, pcm, yo, ha, ig); updated if they switch that day
 // Nothing about what the person does in the app is recorded. Written once a day per device
 // (a guest who signs in the same day updates "member"); firestore.rules check the shape.
 import { doc, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
@@ -15,6 +16,7 @@ import { db } from "../firebase";
 import { STATES } from "../constants/places";
 import { distanceKm } from "./geo";
 import { launchSource } from "./source";
+import { currentLanguage } from "../i18n";
 
 const KEY = "csa.activity.v1";
 export const APP_VERSION = typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "dev"; // eslint-disable-line no-undef
@@ -101,9 +103,10 @@ export function recordActivity(user, area) {
           version: APP_VERSION.slice(0, 20),
           state,
           place,
+          lang: currentLanguage(),
         });
       }
-      writeMark({ uid: user.uid, day, member });
+      writeMark({ uid: user.uid, day, member, lang: mark?.day === day && mark?.uid === user.uid && mark.lang ? mark.lang : currentLanguage() });
     } catch (err) {
       // Already recorded today on another device, or the rules aren't published yet.
       if (err?.code === "permission-denied") writeMark({ uid: user.uid, day, member });
@@ -113,4 +116,13 @@ export function recordActivity(user, area) {
     }
   })();
   return inFlight;
+}
+
+// They switched language after today's visit was recorded: note the new one.
+export function noteLanguage(uid) {
+  const mark = readMark();
+  const lang = currentLanguage();
+  if (!uid || !mark || mark.uid !== uid || mark.day !== nigeriaDay() || (mark.lang || "en") === lang) return;
+  writeMark({ ...mark, lang });
+  updateDoc(doc(db, "activity", `${mark.day}_${uid}`), { lang }).catch(() => {});
 }

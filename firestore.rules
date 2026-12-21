@@ -270,7 +270,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['action','reportId','summary','details','adminUid','adminName','at','targetUid'])
         && request.resource.data.keys().hasAll(['action','adminUid','at'])
         && request.resource.data.action in ['status','hide','unhide','edit','delete','geocoding',
-                                            'badge','moderator','suspend','unsuspend','move','bin','restore','news','push']
+                                            'badge','moderator','suspend','unsuspend','move','bin','restore','news','push','languages']
         // Moderators can only log the report reviews they're allowed to do.
         && (isAdmin() || request.resource.data.action in ['status','hide','unhide'])
         && (request.resource.data.get('targetUid', null) == null || request.resource.data.targetUid is string)
@@ -292,7 +292,7 @@ service cloud.firestore {
       }
       allow read: if isAdmin();
       allow create: if signedIn()
-        && request.resource.data.keys().hasOnly(['uid','day','at','member','device','os','installed','source','version','state','place'])
+        && request.resource.data.keys().hasOnly(['uid','day','at','member','device','os','installed','source','version','state','place','lang'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.day is string
         && request.resource.data.day.matches('^20[0-9][0-9]-[01][0-9]-[0-3][0-9]$')
@@ -307,11 +307,12 @@ service cloud.firestore {
         && request.resource.data.source in ['share','invite','app','shortcut','direct']
         && request.resource.data.version is string && request.resource.data.version.size() <= 20
         && (request.resource.data.state == null || shortText(request.resource.data.state))
-        && (request.resource.data.place == null || shortText(request.resource.data.place));
-      // A guest who signs in the same day.
+        && (request.resource.data.place == null || shortText(request.resource.data.place))
+        && (!('lang' in request.resource.data) || request.resource.data.lang in ['en','pcm','yo','ha','ig']);
+      // A guest who signs in the same day, or someone who switched the app's language.
       allow update: if signedIn() && resource.data.uid == request.auth.uid
-        && changed().hasOnly(['member'])
-        && request.resource.data.member == true && isMember();
+        && ((changed().hasOnly(['member']) && request.resource.data.member == true && isMember())
+            || (changed().hasOnly(['lang']) && request.resource.data.lang in ['en','pcm','yo','ha','ig']));
       allow delete: if false;
     }
 
@@ -350,7 +351,11 @@ service cloud.firestore {
       allow read: if true;
       allow write: if isAdmin()
         && request.resource.data.updatedAt == request.time
-        && ((id == 'geocoding'
+        && ((id == 'languages'
+             && request.resource.data.keys().hasOnly(['enabled','off','updatedAt'])
+             && request.resource.data.enabled is bool
+             && request.resource.data.off is list && request.resource.data.off.size() <= 4)
+          || (id == 'geocoding'
              && request.resource.data.keys().hasOnly(['provider','updatedAt'])
              && request.resource.data.provider in ['osm','google','off'])
           || (id == 'news'

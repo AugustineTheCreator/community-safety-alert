@@ -16,6 +16,7 @@ import LocationPicker from "../../components/report/LocationPicker";
 import StepHeader from "../../components/report/StepHeader";
 import { Message } from "../../components/ui";
 import { useSuspension } from "../../lib/useSuspension";
+import { tr } from "../../i18n";
 
 export default function QuickReportPage() {
   const { user, isGuest } = useAuth();
@@ -42,7 +43,15 @@ export default function QuickReportPage() {
         try {
           const r = await reverseGeocode(pos.lat, pos.lng);
           if (!cancelled)
-            setLoc({ coords: { lat: pos.lat, lng: pos.lng }, location: r.address.slice(0, 300), locationName: r.locationName, area: r.area || null, source: "gps", addressSource: r.provider, last: Boolean(pos.last) });
+            setLoc({
+              coords: { lat: pos.lat, lng: pos.lng },
+              location: r.address.slice(0, 300),
+              locationName: r.locationName,
+              area: r.area || null,
+              source: "gps",
+              addressSource: r.provider,
+              last: Boolean(pos.last),
+            });
         } catch {
           if (!cancelled) setLocState("editing"); // needs a place name
         }
@@ -65,19 +74,14 @@ export default function QuickReportPage() {
     setSending(true);
     setError("");
     try {
-      const id = await submitReport(
-        user,
-        { typeValue, severity, description: detail, location: loc.location, locationName: loc.locationName, area: loc.area, coords: loc.coords },
-        { quick: true }
-      );
+      const id = await submitReport(user, { typeValue, severity, description: detail, location: loc.location, locationName: loc.locationName, area: loc.area, coords: loc.coords }, { quick: true });
       navigate(`/sent/${id}`, { replace: true, state: { guest: isGuest, place: loc.locationName || loc.location } });
     } catch (err) {
       console.error("Quick report failed:", err);
-      if (err instanceof RateLimitError && err.guest)
-        setError(`Guests can send one quick report a day. Sign in to report again now, or try ${waitText(err.secondsLeft)}.`);
-      else if (err instanceof RateLimitError) setError(`Please wait a moment: one report per minute. Try ${waitText(err.secondsLeft)}.`);
-      else if (err instanceof MissingLocationError) setError("We need the place on the map to send this.");
-      else setError("Couldn't send the report. Check your connection and try again.");
+      if (err instanceof RateLimitError && err.guest) setError(tr("Guests can send one quick report a day. Sign in to report again now, or try {0}.", waitText(err.secondsLeft)));
+      else if (err instanceof RateLimitError) setError(tr("Please wait a moment: one report per minute. Try {0}.", waitText(err.secondsLeft)));
+      else if (err instanceof MissingLocationError) setError(tr("We need the place on the map to send this."));
+      else setError(tr("Couldn't send the report. Check your connection and try again."));
       setSending(false);
     }
   }
@@ -87,12 +91,12 @@ export default function QuickReportPage() {
   if (suspension) {
     return (
       <div className="max-w-lg mx-auto px-4 pt-[calc(20px+env(safe-area-inset-top))] pb-10 space-y-4">
-        <StepHeader title="Quick report" onBack={() => navigate("/")} />
+        <StepHeader title={tr("Quick report")} onBack={() => navigate("/")} />
         <Message kind="error">
-          Your account is suspended, so you can't send reports right now.{suspension.reason ? ` Reason: ${suspension.reason}` : ""} If someone is in danger, call 112.
+          {tr("Your account is suspended, so you can't send reports right now.{0} If someone is in danger, call 112.", suspension.reason ? tr(" Reason: {0}", suspension.reason) : "")}
         </Message>
         <a href="tel:112" className="w-full h-14 rounded-[18px] bg-red-600 text-white text-base font-bold flex items-center justify-center">
-          Call 112
+          {tr("Call 112")}
         </a>
       </div>
     );
@@ -100,16 +104,14 @@ export default function QuickReportPage() {
 
   return (
     <div className="max-w-lg mx-auto px-4 pt-[calc(20px+env(safe-area-inset-top))] pb-[calc(150px+env(safe-area-inset-bottom))] space-y-4">
-      <StepHeader title="Quick report" onBack={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate("/"))} />
-      <p className="-mt-2 text-sm text-slate-600">Tap what's happening. Your location is attached.</p>
-
+      <StepHeader title={tr("Quick report")} onBack={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate("/"))} />
+      <p className="-mt-2 text-sm text-slate-600">{tr("Tap what's happening. Your location is attached.")}</p>
       <CategoryGrid value={typeValue} onChange={choose} columns={3} disabled={sending} />
       {typeValue && <SeverityChips value={severity} onChange={setSeverity} disabled={sending} />}
-
       {locState === "finding" && (
         <div className="bg-white border border-slate-200 rounded-2xl px-3.5 py-3 text-sm text-slate-600 inline-flex items-center gap-2 w-full">
           <Loader2 size={16} className="animate-spin" aria-hidden="true" />
-          Finding your location… this can take a few seconds indoors.
+          {tr("Finding your location… this can take a few seconds indoors.")}
         </div>
       )}
       {locState === "found" && (
@@ -118,47 +120,46 @@ export default function QuickReportPage() {
             <MapPin size={18} aria-hidden="true" />
           </span>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold">{loc.last ? "Your last known location" : "Location found"}</p>
-            <p className="text-xs text-slate-500 truncate">{loc.locationName ? `${loc.locationName} · GPS` : "Looking up the address…"}</p>
+            <p className="text-sm font-semibold">{loc.last ? tr("Your last known location") : tr("Location found")}</p>
+            <p className="text-xs text-slate-500 truncate">{loc.locationName ? tr("{0} · GPS", loc.locationName) : tr("Looking up the address…")}</p>
           </div>
           <button type="button" onClick={() => setLocState("editing")} className="text-[13px] font-semibold text-blue-700">
-            Change
+            {tr("Change")}
           </button>
         </div>
       )}
       {(locState === "failed" || locState === "editing") && (
         <div className="space-y-2">
-          {locState === "failed" && (
-            <Message kind="info">We couldn't get your GPS position. Search for the place or pick it on the map: a report needs its location.</Message>
-          )}
+          {locState === "failed" && <Message kind="info">{tr("We couldn't get your GPS position. Search for the place or pick it on the map: a report needs its location.")}</Message>}
           <LocationPicker value={loc} onChange={setLoc} near={area} />
         </div>
       )}
-
       <div>
         <label htmlFor="quick-detail" className="block text-sm font-semibold mb-1.5">
-          Add a detail <span className="font-normal text-slate-500">(optional)</span>
+          {tr("Add a detail {0}", <span className="font-normal text-slate-500">{tr("(optional)")}</span>)}
         </label>
         <input
           id="quick-detail"
           value={detail}
           maxLength={300}
           onChange={(e) => setDetail(e.target.value)}
-          placeholder="e.g. two people hurt, road blocked"
+          placeholder={tr("e.g. two people hurt, road blocked")}
           className="w-full h-12 rounded-2xl border border-slate-300 bg-white px-3.5 text-[15px] focus:outline-none focus:ring-2 focus:ring-blue-500"
         />
       </div>
-
       {isGuest && (
         <p className="text-xs text-slate-500">
-          You're not signed in, so this is sent as an <b>unverified guest</b> report (one a day).{" "}
+          {tr("You're not signed in, so this is sent as an {0} report (one a day).", <b>{tr("unverified guest")}</b>)}{" "}
           <button type="button" onClick={() => openSignIn("report", "/new")} className="font-semibold text-blue-700">
-            Sign in instead
+            {tr("Sign in instead")}
           </button>
         </p>
       )}
-      {error && <Message kind="error" onClose={() => setError("")}>{error}</Message>}
-
+      {error && (
+        <Message kind="error" onClose={() => setError("")}>
+          {tr(error)}
+        </Message>
+      )}
       <div className="fixed-layer fixed inset-x-0 bottom-0 z-[800] glass border-x-0 border-b-0 px-4 pt-3 pb-[calc(14px+env(safe-area-inset-bottom))]">
         <div className="max-w-lg mx-auto space-y-2">
           <button
@@ -168,11 +169,11 @@ export default function QuickReportPage() {
             className="w-full h-14 rounded-[18px] bg-red-600 text-white text-base font-bold flex items-center justify-center gap-2 hover:bg-red-700 disabled:opacity-50"
           >
             {sending && <Loader2 size={20} className="animate-spin" aria-hidden="true" />}
-            {sending ? "Sending…" : "Send report now"}
+            {sending ? tr("Sending…") : tr("Send report now")}
           </button>
           <a href="tel:112" className="flex items-center justify-center gap-1.5 text-[13px] font-semibold text-red-700">
             <Phone size={14} aria-hidden="true" />
-            Life in danger? Call 112 first.
+            {tr("Life in danger? Call 112 first.")}
           </a>
         </div>
       </div>

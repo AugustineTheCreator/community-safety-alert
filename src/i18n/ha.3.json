@@ -1,0 +1,12 @@
+{
+"Password (at least 6 characters)": "Kalmar sirri (aƙalla haruffa 6)",
+"Password": "Kalmar sirri",
+"Forgot password?": "Ka manta kalmar sirri?",
+"Please enter your password.": "Don Allah ka shigar da kalmar sirrinka.",
+"Use a password with at least 6 characters.": "Yi amfani da kalmar sirri mai aƙalla haruffa 6.",
+"Email or password is incorrect.": "Imel ko kalmar sirri ba daidai ba ne.",
+"The sign-in window was closed before finishing.": "An rufe tagar shiga kafin a gama.",
+"Your browser blocked the sign-in window. Allow pop-ups for this site and try again.": "Burauzarka ta toshe tagar shiga. Ba da izinin pop-up ga wannan shafin ka sake gwadawa.",
+"This sign-in method isn't enabled yet.": "Ba a kunna wannan hanyar shiga ba tukuna.",
+"This website isn't authorized for sign-in yet.": "Ba a ba wannan shafin izinin shiga ba tukuna."
+}

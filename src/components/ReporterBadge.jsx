@@ -1,5 +1,6 @@
 import { Award, BadgeCheck } from "lucide-react";
 import { BADGES } from "../lib/reputation";
+import { tr } from "../i18n";
 
 // Small chip: "Trusted reporter" or "Top reporter this month".
 export default function ReporterBadge({ badge, size = "sm" }) {
@@ -10,7 +11,7 @@ export default function ReporterBadge({ badge, size = "sm" }) {
   return (
     <span className={`inline-flex items-center gap-1 rounded-full font-semibold ${box} ${b.className}`}>
       <Icon size={size === "md" ? 14 : 12} aria-hidden="true" />
-      {b.label}
+      {tr(b.label)}
     </span>
   );
 }

@@ -5,9 +5,9 @@ import { authErrorMessage, useAuth } from "../auth/authContext";
 import PageHeader from "../components/shell/PageHeader";
 import GoogleButton from "../components/shell/GoogleButton";
 import { Message } from "../components/ui";
+import { tr } from "../i18n";
 
-const input =
-  "w-full h-12 rounded-xl border border-slate-300 bg-white px-3.5 text-[15px] focus:outline-none focus:ring-2 focus:ring-blue-500";
+const input = "w-full h-12 rounded-xl border border-slate-300 bg-white px-3.5 text-[15px] focus:outline-none focus:ring-2 focus:ring-blue-500";
 
 // Only allow going back to a page inside this app.
 const safeNext = (n) => (n && n.startsWith("/") && !n.startsWith("//") ? n : "/");
@@ -44,7 +44,7 @@ export default function SignInPage() {
   const submit = (e) => {
     e.preventDefault();
     if (mode === "signup") {
-      if (!name.trim()) return setMsg({ kind: "error", text: "Please add your name. It's how members recognise each other (you can hide it on any report)." });
+      if (!name.trim()) return setMsg({ kind: "error", text: tr("Please add your name. It's how members recognise each other (you can hide it on any report).") });
       return run(() => signUpWithEmail(name, email, password));
     }
     if (mode === "reset") return run(() => resetPassword(email), "If an account exists for that email, a reset link is on its way.");
@@ -55,73 +55,70 @@ export default function SignInPage() {
 
   return (
     <div className="max-w-md mx-auto px-4 pt-[calc(20px+env(safe-area-inset-top))] pb-10 space-y-5">
-      <PageHeader title={title} subtitle={mode === "signup" ? "Takes about 10 seconds" : undefined} />
-      {msg && <Message kind={msg.kind} onClose={() => setMsg(null)}>{msg.text}</Message>}
-
+      <PageHeader title={title} subtitle={mode === "signup" ? tr("Takes about 10 seconds") : undefined} />
+      {msg && (
+        <Message kind={msg.kind} onClose={() => setMsg(null)}>
+          {tr(msg.text)}
+        </Message>
+      )}
       {mode !== "reset" && (
         <>
           <GoogleButton disabled={busy} onClick={() => run(signInWithGoogle)} />
           <div className="flex items-center gap-3 text-xs text-slate-400">
-            <span className="h-px bg-slate-200 flex-1" /> or with email <span className="h-px bg-slate-200 flex-1" />
+            {tr("{0} or with email {1}", <span className="h-px bg-slate-200 flex-1" />, <span className="h-px bg-slate-200 flex-1" />)}
           </div>
         </>
       )}
-
       <form onSubmit={submit} className="space-y-3" noValidate>
         {mode === "signup" && (
-          <input className={input} placeholder="Your name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={60} aria-label="Your name" />
+          <input className={input} placeholder={tr("Your name")} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={60} aria-label={tr("Your name")} />
         )}
-        <input className={input} type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" aria-label="Email" required />
+        <input className={input} type="email" placeholder={tr("Email")} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" aria-label={tr("Email")} required />
         {mode !== "reset" && (
           <input
             className={input}
             type="password"
-            placeholder={mode === "signup" ? "Password (at least 6 characters)" : "Password"}
+            placeholder={mode === "signup" ? tr("Password (at least 6 characters)") : tr("Password")}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             autoComplete={mode === "signup" ? "new-password" : "current-password"}
-            aria-label="Password"
+            aria-label={tr("Password")}
             required
           />
         )}
         <button type="submit" disabled={busy} className="w-full h-[52px] rounded-2xl bg-blue-600 text-white font-semibold hover:bg-blue-700 disabled:opacity-60">
-          {busy ? "Please wait…" : mode === "signup" ? "Create account" : mode === "reset" ? "Send reset link" : "Sign in"}
+          {busy ? tr("Please wait…") : mode === "signup" ? tr("Create account") : mode === "reset" ? tr("Send reset link") : tr("Sign in")}
         </button>
       </form>
-
       <div className="text-center text-sm space-y-2">
         {mode === "signin" && (
           <>
             <p>
-              New here?{" "}
+              {tr("New here?")}{" "}
               <button type="button" onClick={() => setMode("signup")} className="font-semibold text-blue-700">
-                Create an account
+                {tr("Create an account")}
               </button>
             </p>
             <button type="button" onClick={() => setMode("reset")} className="text-slate-500">
-              Forgot password?
+              {tr("Forgot password?")}
             </button>
           </>
         )}
         {mode === "signup" && (
           <p>
-            Have an account?{" "}
+            {tr("Have an account?")}{" "}
             <button type="button" onClick={() => setMode("signin")} className="font-semibold text-blue-700">
-              Sign in
+              {tr("Sign in")}
             </button>
           </p>
         )}
         {mode === "reset" && (
           <button type="button" onClick={() => setMode("signin")} className="font-semibold text-blue-700">
-            Back to sign in
+            {tr("Back to sign in")}
           </button>
         )}
       </div>
-      {isGuest && (
-        <p className="text-xs text-slate-500 text-center">
-          Anything you reported as a guest on this phone moves to your new account when you sign up here or continue with Google.
-        </p>
-      )}
+      {isGuest && <p className="text-xs text-slate-500 text-center">{tr("Anything you reported as a guest on this phone moves to your new account when you sign up here or continue with Google.")}</p>}
     </div>
   );
 }

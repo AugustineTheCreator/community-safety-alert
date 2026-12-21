@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { PREFS_EVENT } from "../lib/cloudPrefs";
 import { Link, Navigate } from "react-router-dom";
-import { BadgeCheck, ChevronRight, Download, FileText, HeartHandshake, LogOut, MapPin, ShieldCheck, Sparkles, UserPlus } from "lucide-react";
+import { Languages, BadgeCheck, ChevronRight, Download, FileText, HeartHandshake, LogOut, MapPin, ShieldCheck, Sparkles, UserPlus } from "lucide-react";
 import ImSafeSheet from "../components/ImSafeSheet";
 import { useMyPeople } from "../lib/myPeople";
 import { useAuth } from "../auth/authContext";
@@ -14,7 +14,7 @@ import PageHeader from "../components/shell/PageHeader";
 import { Avatar } from "../components/shell/TopPills";
 import { InstallSheet } from "../components/InstallPrompt";
 import ShareSheet from "../components/ShareSheet";
-import { APP_SHARE_TEXT, INVITE_TEMPLATES, appUrl } from "../lib/share";
+import { INVITE_TEMPLATES, appShareText, appUrl } from "../lib/share";
 import { ReportList } from "../components/ReportRow";
 import ReporterBadge from "../components/ReporterBadge";
 import { useReporterBadge } from "../lib/useReporterBadge";
@@ -22,6 +22,9 @@ import { BADGES, TRUSTED_MIN_REPORTS, TRUSTED_MIN_VERIFIED, isAccurate } from ".
 import { useSuspension } from "../lib/useSuspension";
 import { Message } from "../components/ui";
 import { HowLink } from "../components/Explainer";
+import { availableLanguages, languageInfo, tr } from "../i18n";
+import LanguageSheet from "../components/LanguageSheet";
+import { useLangSheetState } from "../lib/useLangSheet";
 
 // Your badge, or how close you are to "Trusted reporter".
 function ReporterLevel({ uid, reports }) {
@@ -33,20 +36,22 @@ function ReporterLevel({ uid, reports }) {
       {badge ? (
         <>
           <ReporterBadge badge={badge} size="md" />
-          <p className="text-xs text-slate-600">
-            Shown on your reports, even when you hide your name. <HowLink id="badges">What badges mean</HowLink>
-          </p>
+          <p className="text-xs text-slate-600">{tr("Shown on your reports, even when you hide your name. {0}", <HowLink id="badges">{tr("What badges mean")}</HowLink>)}</p>
         </>
       ) : (
         <>
-          <p className="text-[13px] font-semibold">Become a {BADGES.trusted.label.toLowerCase()}</p>
+          <p className="text-[13px] font-semibold">{tr("Become a {0}", BADGES.trusted.label.toLowerCase())}</p>
           <p className="text-xs text-slate-600">
-            {Math.min(reports.length, TRUSTED_MIN_REPORTS)} of {TRUSTED_MIN_REPORTS} reports · {Math.min(verified, TRUSTED_MIN_VERIFIED)} of {TRUSTED_MIN_VERIFIED} verified by moderators
-            {falseOnes > 0 ? " · reports marked false stop the badge" : " · none marked false"}
+            {tr(
+              "{0} of {1} reports · {2} of {3} verified by moderators{4}",
+              Math.min(reports.length, TRUSTED_MIN_REPORTS),
+              TRUSTED_MIN_REPORTS,
+              Math.min(verified, TRUSTED_MIN_VERIFIED),
+              TRUSTED_MIN_VERIFIED,
+              falseOnes > 0 ? tr(" · reports marked false stop the badge") : tr(" · none marked false"),
+            )}
           </p>
-          <p className="text-[11px] text-slate-500">
-            Badges are updated by moderators from time to time. <HowLink id="badges">What badges mean</HowLink>
-          </p>
+          <p className="text-[11px] text-slate-500">{tr("Badges are updated by moderators from time to time. {0}", <HowLink id="badges">{tr("What badges mean")}</HowLink>)}</p>
         </>
       )}
     </div>
@@ -64,7 +69,7 @@ function NameEditor({ user }) {
   if (!editing) {
     return (
       <p className="font-semibold text-ink flex flex-wrap items-center gap-x-2">
-        <span className="truncate">{user.displayName || <span className="text-slate-500 font-normal">No name set</span>}</span>
+        <span className="truncate">{user.displayName || <span className="text-slate-500 font-normal">{tr("No name set")}</span>}</span>
         <button
           type="button"
           onClick={() => {
@@ -74,7 +79,7 @@ function NameEditor({ user }) {
           }}
           className="text-xs font-medium text-blue-700 hover:underline"
         >
-          {user.displayName ? "Edit name" : "Add your name"}
+          {user.displayName ? tr("Edit name") : tr("Add your name")}
         </button>
       </p>
     );
@@ -92,7 +97,7 @@ function NameEditor({ user }) {
           setEditing(false);
         } catch (err) {
           console.error(err);
-          setError("Couldn't save your name. Please try again.");
+          setError(tr("Couldn't save your name. Please try again."));
         } finally {
           setBusy(false);
         }
@@ -103,15 +108,15 @@ function NameEditor({ user }) {
         value={value}
         maxLength={60}
         onChange={(e) => setValue(e.target.value)}
-        placeholder="Your name"
-        aria-label="Your name"
+        placeholder={tr("Your name")}
+        aria-label={tr("Your name")}
         className="border border-slate-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
       />
       <button type="submit" disabled={busy} className="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 disabled:opacity-60">
-        {busy ? "Saving…" : "Save"}
+        {busy ? tr("Saving…") : tr("Save")}
       </button>
       <button type="button" disabled={busy} onClick={() => setEditing(false)} className="px-3 py-1.5 rounded-lg border border-slate-300 text-sm hover:bg-slate-50">
-        Cancel
+        {tr("Cancel")}
       </button>
       {error && <span className="text-xs text-red-700 w-full">{error}</span>}
     </form>
@@ -122,14 +127,23 @@ function Row({ icon: Icon, label, value, onClick, to, children }) {
   const inner = (
     <>
       <Icon size={20} className="text-slate-500 shrink-0" aria-hidden="true" />
-      <span className="flex-1 text-[15px] font-medium">{label}</span>
+      <span className="flex-1 text-[15px] font-medium">{tr(label)}</span>
       {value !== undefined && <span className="text-sm text-slate-500 truncate max-w-[45%]">{value}</span>}
       {children || <ChevronRight size={18} className="text-slate-400 shrink-0" aria-hidden="true" />}
     </>
   );
   const cls = "w-full flex items-center gap-3 px-3.5 h-14 text-left hover:bg-slate-50";
-  if (to) return <Link to={to} className={cls}>{inner}</Link>;
-  return <button type="button" onClick={onClick} className={cls}>{inner}</button>;
+  if (to)
+    return (
+      <Link to={to} className={cls}>
+        {inner}
+      </Link>
+    );
+  return (
+    <button type="button" onClick={onClick} className={cls}>
+      {inner}
+    </button>
+  );
 }
 
 export default function AccountPage() {
@@ -141,6 +155,7 @@ export default function AccountPage() {
   const [install, setInstall] = useState(false);
   const [inviting, setInviting] = useState(false);
   const [peopleOpen, setPeopleOpen] = useState(false);
+  const [langOpen, setLangOpen] = useLangSheetState();
   const [myPeople] = useMyPeople();
   const myPeopleCount = myPeople.length;
   const [tips, setTips] = useState(tipsEnabled);
@@ -150,7 +165,7 @@ export default function AccountPage() {
     return () => window.removeEventListener(PREFS_EVENT, on);
   }, []);
 
-  if (!ready) return <p className="text-center text-slate-500 py-16">Loading…</p>;
+  if (!ready) return <p className="text-center text-slate-500 py-16">{tr("Loading…")}</p>;
   if (!user || isGuest) return <Navigate to="/signin?next=%2Faccount" replace />;
 
   const reports = myReports.list;
@@ -159,8 +174,7 @@ export default function AccountPage() {
 
   return (
     <div className="max-w-lg mx-auto px-4 pt-[calc(20px+env(safe-area-inset-top))] pb-10 space-y-3.5">
-      <PageHeader title="Your account" />
-
+      <PageHeader title={tr("Your account")} />
       <section className="bg-white border border-slate-200 rounded-[20px] p-4 space-y-3.5">
         <div className="flex items-center gap-3">
           <Avatar user={user} size={56} />
@@ -169,7 +183,7 @@ export default function AccountPage() {
             <p className="text-sm text-slate-500 truncate">{user.email}</p>
             <p className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-green-700">
               <BadgeCheck size={14} aria-hidden="true" />
-              Verified member{isAdmin ? " · Admin" : isModerator ? " · Moderator" : ""}
+              {tr("Verified member{0}", isAdmin ? tr(" · Admin") : isModerator ? tr(" · Moderator") : "")}
             </p>
           </div>
         </div>
@@ -181,29 +195,30 @@ export default function AccountPage() {
           ].map(([v, l]) => (
             <div key={l} className="rounded-xl bg-slate-50 py-2.5 px-1">
               <p className="text-lg font-bold">{v}</p>
-              <p className="text-[11px] text-slate-500 leading-tight">{l}</p>
+              <p className="text-[11px] text-slate-500 leading-tight">{tr(l)}</p>
             </div>
           ))}
         </div>
         <ReporterLevel uid={user.uid} reports={reports} />
       </section>
-
       {suspension && (
         <Message kind="error">
-          Your account is suspended: you can still view reports and call for help, but you can't report, confirm or flag right now.
-          {suspension.reason ? ` Reason: ${suspension.reason}` : ""}
+          {tr(
+            "Your account is suspended: you can still view reports and call for help, but you can't report, confirm or flag right now.{0}",
+            suspension.reason ? tr(" Reason: {0}", suspension.reason) : "",
+          )}
         </Message>
       )}
-
       <section className="bg-white border border-slate-200 rounded-[20px] overflow-hidden divide-y divide-slate-100">
-        <Row icon={FileText} label="My reports" value={String(reports.length)} onClick={() => setShowReports((s) => !s)} />
-        <Row icon={MapPin} label="My area" value={area ? area.label : "Not set"} onClick={openAreaPicker} />
-        <Row icon={Download} label="Install the app" onClick={() => setInstall(true)} />
-        <Row icon={HeartHandshake} label="My people" value={myPeopleCount ? `${myPeopleCount} saved` : "For “I'm safe”"} onClick={() => setPeopleOpen(true)} />
-        <Row icon={UserPlus} label="Invite people" value="Share the app" onClick={() => setInviting(true)} />
+        <Row icon={FileText} label={tr("My reports")} value={String(reports.length)} onClick={() => setShowReports((s) => !s)} />
+        <Row icon={MapPin} label={tr("My area")} value={area ? tr(area.label) : tr("Not set")} onClick={openAreaPicker} />
+        {availableLanguages().length > 1 && <Row icon={Languages} label={tr("Language")} value={`${languageInfo().native}${languageInfo().beta ? " · Beta" : ""}`} onClick={() => setLangOpen(true)} />}
+        <Row icon={Download} label={tr("Install the app")} onClick={() => setInstall(true)} />
+        <Row icon={HeartHandshake} label={tr("My people")} value={myPeopleCount ? tr("{0} saved", myPeopleCount) : tr("For “I'm safe”")} onClick={() => setPeopleOpen(true)} />
+        <Row icon={UserPlus} label={tr("Invite people")} value={tr("Share the app")} onClick={() => setInviting(true)} />
         <label className="w-full flex items-center gap-3 px-3.5 h-14 cursor-pointer">
           <Sparkles size={20} className="text-slate-500 shrink-0" aria-hidden="true" />
-          <span className="flex-1 text-[15px] font-medium">Safety tip banners</span>
+          <span className="flex-1 text-[15px] font-medium">{tr("Safety tip banners")}</span>
           <input
             type="checkbox"
             className="sr-only peer"
@@ -213,45 +228,40 @@ export default function AccountPage() {
               setTips(e.target.checked);
             }}
           />
-          <span aria-hidden="true" className="h-7 w-12 shrink-0 rounded-full bg-slate-300 peer-checked:bg-blue-600 relative transition after:absolute after:top-0.5 after:left-0.5 after:h-6 after:w-6 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-5" />
+          <span
+            aria-hidden="true"
+            className="h-7 w-12 shrink-0 rounded-full bg-slate-300 peer-checked:bg-blue-600 relative transition after:absolute after:top-0.5 after:left-0.5 after:h-6 after:w-6 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-5"
+          />
         </label>
-        {isStaff && <Row icon={ShieldCheck} label={isAdmin ? "Admin dashboard" : "Moderator dashboard"} value={isAdmin ? "Admins only" : "Moderators"} to="/admin" />}
+        {isStaff && <Row icon={ShieldCheck} label={isAdmin ? tr("Admin dashboard") : tr("Moderator dashboard")} value={isAdmin ? tr("Admins only") : tr("Moderators")} to="/admin" />}
       </section>
-
       {showReports && (
         <section className="space-y-2">
-          <h2 className="text-base font-bold">My reports</h2>
-          {myReports.status === "loading" && <p className="text-sm text-slate-500">Loading…</p>}
-          {myReports.status === "ready" && reports.length === 0 && <p className="text-sm text-slate-600">You haven't reported anything yet.</p>}
+          <h2 className="text-base font-bold">{tr("My reports")}</h2>
+          {myReports.status === "loading" && <p className="text-sm text-slate-500">{tr("Loading…")}</p>}
+          {myReports.status === "ready" && reports.length === 0 && <p className="text-sm text-slate-600">{tr("You haven't reported anything yet.")}</p>}
           {reports.length > 0 && <ReportList reports={reports} area={null} />}
-          <p className="text-xs text-slate-500">Open a report to edit it, add an update, say it's over, or delete it.</p>
+          <p className="text-xs text-slate-500">{tr("Open a report to edit it, add an update, say it's over, or delete it.")}</p>
         </section>
       )}
-
       <button type="button" onClick={logOut} className="w-full h-[52px] rounded-2xl border border-slate-300 bg-white font-semibold text-red-700 flex items-center justify-center gap-2">
         <LogOut size={18} aria-hidden="true" />
-        Sign out
+        {tr("Sign out")}
       </button>
       <details className="bg-white border border-slate-200 rounded-[20px] px-4 py-3 text-[13px] text-slate-600">
-        <summary className="font-semibold text-slate-800 cursor-pointer">What the app keeps about you</summary>
+        <summary className="font-semibold text-slate-800 cursor-pointer">{tr("What the app keeps about you")}</summary>
         <ul className="mt-2 space-y-1.5 list-disc pl-5 leading-relaxed">
-          <li>Your reports, updates and votes, and your name and email from signing in.</li>
-          <li>Once a day: that you opened the app, the kind of device (phone or computer, Android or iPhone), whether you use the installed app, and the state of the area you chose.</li>
-          <li>Which app you shared a report to, if you share one.</li>
-          <li>Never your exact location, contacts or browsing. Only the app's admins can see these, to run the app and plan for growth.</li>
+          <li>{tr("Your reports, updates and votes, and your name and email from signing in.")}</li>
+          <li>{tr("Once a day: that you opened the app, the kind of device (phone or computer, Android or iPhone), whether you use the installed app, and the state of the area you chose.")}</li>
+          <li>{tr("Which app you shared a report to, if you share one.")}</li>
+          <li>{tr("Never your exact location, contacts or browsing. Only the app's admins can see these, to run the app and plan for growth.")}</li>
         </ul>
       </details>
-      <p className="text-center text-[11px] text-slate-400 break-all">
-        User ID (an admin may ask for it): <span className="select-all font-mono">{user.uid}</span>
-      </p>
+      <p className="text-center text-[11px] text-slate-400 break-all">{tr("User ID (an admin may ask for it): {0}", <span className="select-all font-mono">{user.uid}</span>)}</p>
       {install && <InstallSheet onClose={() => setInstall(false)} />}
-      {peopleOpen && (
-        <ImSafeSheet
-          manageOnly
-          onClose={() => setPeopleOpen(false)}
-        />
-      )}
-      {inviting && <ShareSheet text={APP_SHARE_TEXT} url={appUrl()} templates={INVITE_TEMPLATES} title="Invite people" onClose={() => setInviting(false)} />}
+      {langOpen && <LanguageSheet onClose={() => setLangOpen(false)} />}
+      {peopleOpen && <ImSafeSheet manageOnly onClose={() => setPeopleOpen(false)} />}
+      {inviting && <ShareSheet text={appShareText()} url={appUrl()} templates={INVITE_TEMPLATES} title={tr("Invite people")} onClose={() => setInviting(false)} />}
     </div>
   );
 }

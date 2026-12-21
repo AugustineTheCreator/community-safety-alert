@@ -29,6 +29,7 @@ import { useReporterBadge } from "../lib/useReporterBadge";
 import { useSuspension } from "../lib/useSuspension";
 import { ConfirmDeleteButton, Message } from "../components/ui";
 import { HowLink } from "../components/Explainer";
+import { tr, trn } from "../i18n";
 
 const STATUS_PILL = {
   verified: "bg-green-100 text-green-800",
@@ -57,7 +58,7 @@ function Timeline({ report, updates }) {
         <li key={u.id} className="flex gap-2.5">
           <span className={`h-2.5 w-2.5 rounded-full mt-1.5 shrink-0 ${dot[u.kind] || dot.created}`} aria-hidden="true" />
           <div className="min-w-0">
-            <p className="text-[13px] break-words">{u.text}</p>
+            <p className="text-[13px] break-words">{tr(u.text)}</p>
             <p className="text-xs text-slate-500">{[who[u.kind], timeAgo(u.createdAt)].filter(Boolean).join(" · ")}</p>
           </div>
         </li>
@@ -93,9 +94,9 @@ export default function ReportDetailPage() {
             setState("ready");
           } else setState("missing");
         },
-        () => setState("missing")
+        () => setState("missing"),
       ),
-    [id]
+    [id],
   );
   useEffect(() => (state === "ready" ? watchUpdates(id, setUpdates) : undefined), [id, state]);
 
@@ -116,16 +117,16 @@ export default function ReportDetailPage() {
     }
   }, [mine, isGuest, report?.reporterKind, id]);
 
-  if (state === "loading") return <p className="text-center text-slate-500 py-16">Loading report…</p>;
+  if (state === "loading") return <p className="text-center text-slate-500 py-16">{tr("Loading report…")}</p>;
   // Reports in the Bin are only shown to admins.
   if (state === "missing" || (isBinned(report) && !isAdmin))
     return (
       <div className="max-w-lg mx-auto px-4 text-center py-16 space-y-3">
         <SearchX size={48} strokeWidth={1.75} className="mx-auto text-slate-400" aria-hidden="true" />
-        <h1 className="text-xl font-bold">This report isn't available</h1>
-        <p className="text-sm text-slate-600">It may have been removed or hidden by moderators.</p>
+        <h1 className="text-xl font-bold">{tr("This report isn't available")}</h1>
+        <p className="text-sm text-slate-600">{tr("It may have been removed or hidden by moderators.")}</p>
         <Link to="/reports" className="inline-flex h-11 px-5 rounded-xl bg-blue-600 text-white font-semibold items-center">
-          See all reports
+          {tr("See all reports")}
         </Link>
       </div>
     );
@@ -144,7 +145,7 @@ export default function ReportDetailPage() {
       return;
     }
     if (suspension) {
-      setNotice({ kind: "error", text: "Your account is suspended, so you can't confirm or flag reports right now." });
+      setNotice({ kind: "error", text: tr("Your account is suspended, so you can't confirm or flag reports right now.") });
       return;
     }
     setBusy(type);
@@ -153,7 +154,7 @@ export default function ReportDetailPage() {
       await setVote(type, id, user.uid, on);
     } catch (err) {
       console.error(err);
-      setNotice({ kind: "error", text: "Couldn't save that. Check your connection and try again." });
+      setNotice({ kind: "error", text: tr("Couldn't save that. Check your connection and try again.") });
     } finally {
       setBusy(null);
     }
@@ -184,7 +185,7 @@ export default function ReportDetailPage() {
       setNewUpdate("");
     } catch (err) {
       console.error(err);
-      setNotice({ kind: "error", text: "Couldn't add the update. Try again." });
+      setNotice({ kind: "error", text: tr("Couldn't add the update. Try again.") });
     } finally {
       setBusy(null);
     }
@@ -205,9 +206,14 @@ export default function ReportDetailPage() {
             <Marker position={[coords.lat, coords.lng]} icon={markerIconFor(report.typeValue, report.severity, { faded: over })} />
           </MapContainer>
         ) : (
-          <div className="h-full flex items-center justify-center text-sm text-slate-500">No map point for this older report</div>
+          <div className="h-full flex items-center justify-center text-sm text-slate-500">{tr("No map point for this older report")}</div>
         )}
-        <button type="button" onClick={back} aria-label="Back" className="absolute z-[500] left-4 top-[calc(16px+env(safe-area-inset-top))] h-10 w-10 rounded-full bg-white/90 flex items-center justify-center shadow">
+        <button
+          type="button"
+          onClick={back}
+          aria-label={tr("Back")}
+          className="absolute z-[500] left-4 top-[calc(16px+env(safe-area-inset-top))] h-10 w-10 rounded-full bg-white/90 flex items-center justify-center shadow"
+        >
           <ChevronLeft size={20} aria-hidden="true" />
         </button>
         {coords && (
@@ -218,83 +224,89 @@ export default function ReportDetailPage() {
             className="absolute z-[500] right-4 bottom-3 h-[34px] px-3 rounded-full bg-white/95 text-[13px] font-semibold text-blue-700 flex items-center gap-1.5 shadow"
           >
             <Navigation size={15} aria-hidden="true" />
-            Directions
+            {tr("Directions")}
           </a>
         )}
       </div>
-
       <div className="px-4 pt-3.5 space-y-3">
         <div className="flex flex-wrap gap-1.5">
           <span className="h-[26px] px-2.5 rounded-full text-white text-xs font-semibold inline-flex items-center" style={{ background: cat.colorHex }}>
-            {cat.short}
+            {tr(cat.short)}
           </span>
           <SeverityPill severity={report.severity} showLow size="md" />
-          {STATUS_PILL[status] && <span className={`h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center ${STATUS_PILL[status]}`}>{getStatus(status).label}</span>}
-          {over && status !== "resolved" && status !== "false" && <span className="h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center bg-slate-200 text-slate-700">Probably over</span>}
-          {report.reporterKind === "guest" && <span className="h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center bg-amber-100 text-amber-800">Unverified guest</span>}
-          {isNews(report) && <span className="h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center bg-indigo-100 text-indigo-800">From the news</span>}
-          {isRecord(report) && <span className="h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center bg-slate-800 text-white">Past incident · on record</span>}
-          {!isNews(report) && report.newsLinks?.length > 0 && <span className="h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center bg-indigo-100 text-indigo-800">Also in the news</span>}
-          {report.hidden && !binned && <span className="h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center bg-yellow-100 text-yellow-800">Hidden by moderators</span>}
+          {STATUS_PILL[status] && <span className={`h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center ${STATUS_PILL[status]}`}>{tr(getStatus(status).label)}</span>}
+          {over && status !== "resolved" && status !== "false" && (
+            <span className="h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center bg-slate-200 text-slate-700">{tr("Probably over")}</span>
+          )}
+          {report.reporterKind === "guest" && <span className="h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center bg-amber-100 text-amber-800">{tr("Unverified guest")}</span>}
+          {isNews(report) && <span className="h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center bg-indigo-100 text-indigo-800">{tr("From the news")}</span>}
+          {isRecord(report) && <span className="h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center bg-slate-800 text-white">{tr("Past incident · on record")}</span>}
+          {!isNews(report) && report.newsLinks?.length > 0 && (
+            <span className="h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center bg-indigo-100 text-indigo-800">{tr("Also in the news")}</span>
+          )}
+          {report.hidden && !binned && <span className="h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center bg-yellow-100 text-yellow-800">{tr("Hidden by moderators")}</span>}
         </div>
         <div>
           <h1 className="text-[19px] font-bold leading-snug break-words">{report.description}</h1>
-          <p className="mt-1.5 text-[13px] text-slate-600">
-            {placeLabel(report)} · {timeAgo(report.createdAt)} · by {mine ? "you" : reporterLabel(report)}
-          </p>
+          <p className="mt-1.5 text-[13px] text-slate-600">{tr("{0} · {1} · by {2}", placeLabel(report), timeAgo(report.createdAt), mine ? tr("you") : reporterLabel(report))}</p>
           {report.location && report.location !== report.locationName && <p className="text-xs text-slate-500 mt-0.5 break-words">{report.location}</p>}
-          {approxLabel(report) && (
-            <p className="text-xs text-slate-500 mt-0.5">
-              Approximate area: {approxLabel(report).toLowerCase()} · <HowLink id="approx">Why?</HowLink>
-            </p>
-          )}
+          {approxLabel(report) && <p className="text-xs text-slate-500 mt-0.5">{tr("Approximate area: {0} · {1}", approxLabel(report), <HowLink id="approx">{tr("Why?")}</HowLink>)}</p>}
           {badge && (
             <div className="mt-2 flex items-center gap-2">
               <ReporterBadge badge={badge} />
-              <HowLink id="badges" className="text-xs text-slate-500">What's this?</HowLink>
+              <HowLink id="badges" className="text-xs text-slate-500">
+                {tr("What's this?")}
+              </HowLink>
             </div>
           )}
         </div>
-
-        {notice && <Message kind={notice.kind} onClose={() => setNotice(null)}>{notice.text}</Message>}
-
+        {notice && (
+          <Message kind={notice.kind} onClose={() => setNotice(null)}>
+            {tr(notice.text)}
+          </Message>
+        )}
         {tally && (
-          <div className="bg-white border border-slate-200 rounded-[18px] p-3.5" aria-label="Kidnapping count">
-            <p className="text-sm font-semibold mb-2">Where things stand</p>
+          <div className="bg-white border border-slate-200 rounded-[18px] p-3.5" aria-label={tr("Kidnapping count")}>
+            <p className="text-sm font-semibold mb-2">{tr("Where things stand")}</p>
             <div className="grid grid-cols-3 gap-2 text-center">
               <div className="rounded-xl bg-rose-50 py-2">
                 <p className="text-xl font-bold tabular-nums text-rose-800">{tally.taken || "–"}</p>
-                <p className="text-[11px] text-rose-800/80">abducted</p>
+                <p className="text-[11px] text-rose-800/80">{tr("abducted")}</p>
               </div>
               <div className="rounded-xl bg-green-50 py-2">
                 <p className="text-xl font-bold tabular-nums text-green-800">{tally.back}</p>
-                <p className="text-[11px] text-green-800/80">{tally.rescued >= tally.released + tally.escaped ? "rescued" : tally.released ? "released" : "escaped"}</p>
+                <p className="text-[11px] text-green-800/80">{tally.rescued >= tally.released + tally.escaped ? tr("rescued") : tally.released ? tr("released") : tr("escaped")}</p>
               </div>
               <div className={`rounded-xl py-2 ${tally.held ? "bg-amber-50" : "bg-slate-50"}`}>
                 <p className={`text-xl font-bold tabular-nums ${tally.held ? "text-amber-800" : "text-slate-700"}`}>{tally.held ?? "?"}</p>
-                <p className={`text-[11px] ${tally.held ? "text-amber-800/80" : "text-slate-500"}`}>still held</p>
+                <p className={`text-[11px] ${tally.held ? "text-amber-800/80" : "text-slate-500"}`}>{tr("still held")}</p>
               </div>
             </div>
             <p className="mt-2 text-xs text-slate-500">
-              {tally.held === null ? "The news hasn't said how many were taken." : tally.held ? "Numbers from the news, updated as new stories come in." : "Everyone taken is accounted for, according to the news."}
-              {tally.killed ? ` ${tally.killed} killed.` : ""}
+              {tally.held === null
+                ? tr("The news hasn't said how many were taken.")
+                : tally.held
+                  ? tr("Numbers from the news, updated as new stories come in.")
+                  : tr("Everyone taken is accounted for, according to the news.")}
+              {tally.killed ? tr(" {0} killed.", tally.killed) : ""}
             </p>
           </div>
         )}
-
         {isNews(report) && (
           <div className="bg-indigo-50 border border-indigo-100 rounded-[18px] p-3.5 space-y-2">
             <p className="text-sm font-semibold text-indigo-900 flex items-center gap-1.5">
               <Newspaper size={16} aria-hidden="true" />
-              From the news
+              {tr("From the news")}
             </p>
             <p className="text-[13px] text-indigo-900/80">
-              {isRecord(report)
-                ? `Kept on record for reference and statistics, not as a live alert. ${RECORD_TEXT[report.source.record.phase] || RECORD_TEXT.live} `
-                : "The app found this in news reports and posted it automatically. "}
-              The place and details come from the story and may not be exact.{" "}
+              {tr(
+                "{0}The place and details come from the story and may not be exact.",
+                isRecord(report)
+                  ? tr("Kept on record for reference and statistics, not as a live alert. {0} ", tr(RECORD_TEXT[report.source.record.phase] || RECORD_TEXT.live))
+                  : tr("The app found this in news reports and posted it automatically. "),
+              )}{" "}
               <button type="button" onClick={() => setNewsInfo(true)} className="font-semibold text-indigo-700 underline underline-offset-2">
-                How does this work?
+                {tr("How does this work?")}
               </button>
             </p>
             <ul className="space-y-1.5">
@@ -312,14 +324,13 @@ export default function ReportDetailPage() {
             </ul>
           </div>
         )}
-
         {!isNews(report) && report.newsLinks?.length > 0 && (
           <div className="bg-indigo-50 border border-indigo-100 rounded-[18px] p-3.5 space-y-2">
             <p className="text-sm font-semibold text-indigo-900 flex items-center gap-1.5">
               <Newspaper size={16} aria-hidden="true" />
-              Also in the news
+              {tr("Also in the news")}
             </p>
-            <p className="text-[13px] text-indigo-900/80">News outlets reported something like this nearby, around the same time. It may be the same incident.</p>
+            <p className="text-[13px] text-indigo-900/80">{tr("News outlets reported something like this nearby, around the same time. It may be the same incident.")}</p>
             <ul className="space-y-1.5">
               {report.newsLinks.map((l) => (
                 <li key={l.id} className="bg-white rounded-xl border border-indigo-100 px-3 py-2 flex items-start gap-2">
@@ -327,11 +338,11 @@ export default function ReportDetailPage() {
                     <span className="block text-xs font-semibold text-indigo-700">{l.outlet}</span>
                     {l.headline && <span className="block text-[13px] text-slate-800 line-clamp-2">{l.headline}</span>}
                     <Link to={`/report/${l.id}`} className="text-xs font-semibold text-indigo-700">
-                      See the news report
+                      {tr("See the news report")}
                     </Link>
                   </span>
                   {l.url && (
-                    <a href={l.url} target="_blank" rel="noreferrer" aria-label={`Read on ${l.outlet}`} className="shrink-0 mt-0.5 text-indigo-500">
+                    <a href={l.url} target="_blank" rel="noreferrer" aria-label={tr("Read on {0}", l.outlet)} className="shrink-0 mt-0.5 text-indigo-500">
                       <ExternalLink size={15} aria-hidden="true" />
                     </a>
                   )}
@@ -340,18 +351,17 @@ export default function ReportDetailPage() {
             </ul>
           </div>
         )}
-
         {isNews(report) && report.peopleLinks?.length > 0 && (
           <div className="bg-white border border-slate-200 rounded-[18px] p-3.5 space-y-2">
             <p className="text-sm font-semibold text-slate-900 flex items-center gap-1.5">
               <Users size={16} aria-hidden="true" />
-              People nearby reported this too
+              {tr("People nearby reported this too")}
             </p>
             <ul className="space-y-1.5">
               {report.peopleLinks.map((id, i) => (
                 <li key={id}>
                   <Link to={`/report/${id}`} className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 px-3 py-2 text-[13px] font-semibold text-slate-800">
-                    Report {i + 1} from someone nearby
+                    {tr("Report {0} from someone nearby", i + 1)}
                     <ChevronRight size={16} className="text-slate-400" aria-hidden="true" />
                   </Link>
                 </li>
@@ -359,12 +369,16 @@ export default function ReportDetailPage() {
             </ul>
           </div>
         )}
-
         {binned && (
           <div className="bg-orange-50 border border-orange-200 rounded-[18px] p-3.5 space-y-2">
             <p className="text-sm text-orange-900">
-              <b>In the Bin</b> · deleted by {report.binnedByRole === "reporter" ? "the reporter" : "an admin"} {timeAgo(report.binnedAt)}.
-              Only admins can see it.{report.binReason ? ` Reason: ${report.binReason}` : ""}
+              {tr(
+                "{0} · deleted by {1} {2}. Only admins can see it.{3}",
+                <b>{tr("In the Bin")}</b>,
+                report.binnedByRole === "reporter" ? tr("the reporter") : tr("an admin"),
+                timeAgo(report.binnedAt),
+                report.binReason ? tr(" Reason: {0}", report.binReason) : "",
+              )}
             </p>
             <button
               type="button"
@@ -373,24 +387,23 @@ export default function ReportDetailPage() {
                 setBusy("restore");
                 try {
                   await restoreReport(user, report);
-                  setNotice({ kind: "success", text: "Report restored." });
+                  setNotice({ kind: "success", text: tr("Report restored.") });
                 } catch (err) {
                   console.error(err);
-                  setNotice({ kind: "error", text: "Couldn't restore. Try again." });
+                  setNotice({ kind: "error", text: tr("Couldn't restore. Try again.") });
                 } finally {
                   setBusy(null);
                 }
               }}
               className="h-9 px-3 rounded-xl bg-white border border-orange-300 text-sm font-semibold text-orange-900"
             >
-              Restore
+              {tr("Restore")}
             </button>
           </div>
         )}
-
         {mine && !binned && (
           <div className="bg-blue-50 border border-blue-100 rounded-[18px] p-3.5 space-y-2.5">
-            <p className="text-sm font-semibold text-blue-900">This is your report</p>
+            <p className="text-sm font-semibold text-blue-900">{tr("This is your report")}</p>
             <div className="flex flex-wrap gap-2">
               {!report.endedAt && status !== "resolved" && (
                 <button
@@ -403,18 +416,18 @@ export default function ReportDetailPage() {
                       await addUpdate(id, user, "The reporter says it's over", "reporter");
                     } catch (err) {
                       console.error(err);
-                      setNotice({ kind: "error", text: "Couldn't update. Try again." });
+                      setNotice({ kind: "error", text: tr("Couldn't update. Try again.") });
                     } finally {
                       setBusy(null);
                     }
                   }}
                   className="h-9 px-3 rounded-xl bg-blue-600 text-white text-sm font-semibold"
                 >
-                  It's over now
+                  {tr("It's over now")}
                 </button>
               )}
               <button type="button" onClick={() => setEditing(true)} className="h-9 px-3 rounded-xl border border-slate-300 bg-white text-sm font-semibold">
-                Edit
+                {tr("Edit")}
               </button>
               <ConfirmDeleteButton
                 onConfirm={async () => {
@@ -425,19 +438,20 @@ export default function ReportDetailPage() {
             </div>
           </div>
         )}
-
         {offersSafe(report) && (
           <div className="bg-green-50 border border-green-200 rounded-[18px] px-3.5 py-3 flex items-center gap-3">
             <span className="h-10 w-10 shrink-0 rounded-xl bg-green-600 text-white flex items-center justify-center">
               <HeartHandshake size={20} aria-hidden="true" />
             </span>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-green-900">{markedSafe ? "You're marked safe" : "Near this? Tell your people you're okay"}</p>
+              <p className="text-sm font-semibold text-green-900">{markedSafe ? tr("You're marked safe") : tr("Near this? Tell your people you're okay")}</p>
               <p className="text-xs text-green-800/80">
-                {safeCount(report) > 0 ? `${safeCount(report)} ${safeCount(report) === 1 ? "person" : "people"} nearby ${safeCount(report) === 1 ? "is" : "are"} safe` : "Be the first to say you're safe"}
+                {safeCount(report) > 0
+                  ? trn(safeCount(report), "{0} person nearby is safe", "{0} people nearby are safe")
+                  : tr("Be the first to say you're safe")}
                 {" · "}
                 <button type="button" onClick={() => setSafeHow(true)} className="font-semibold underline underline-offset-2">
-                  How it works
+                  {tr("How it works")}
                 </button>
               </p>
             </div>
@@ -447,14 +461,13 @@ export default function ReportDetailPage() {
               onClick={() => (markedSafe ? setSafeOpen(true) : markSafe(true))}
               className="h-10 px-4 shrink-0 rounded-xl bg-green-600 text-white text-sm font-semibold disabled:opacity-60"
             >
-              {markedSafe ? "Tell people" : "I'm safe"}
+              {markedSafe ? tr("Tell people") : tr("I'm safe")}
             </button>
           </div>
         )}
-
         {!mine && !over && (
           <div className="bg-white border border-slate-200 rounded-[18px] px-3.5 py-3 space-y-2.5">
-            <p className="text-sm font-semibold">Is it still happening?</p>
+            <p className="text-sm font-semibold">{tr("Is it still happening?")}</p>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
@@ -463,7 +476,7 @@ export default function ReportDetailPage() {
                 onClick={() => vote("confirm", !confirmed)}
                 className={`h-11 rounded-xl border text-sm font-semibold ${confirmed ? "bg-blue-600 border-blue-600 text-white" : "bg-blue-50 border-blue-200 text-blue-700"}`}
               >
-                {confirmed ? "You said yes" : "Yes, still there"}
+                {confirmed ? tr("You said yes") : tr("Yes, still there")}
               </button>
               <button
                 type="button"
@@ -472,42 +485,43 @@ export default function ReportDetailPage() {
                 onClick={() => vote("over", !saidOver)}
                 className={`h-11 rounded-xl border text-sm font-semibold ${saidOver ? "bg-slate-700 border-slate-700 text-white" : "bg-white border-slate-200 text-slate-700"}`}
               >
-                {saidOver ? "You said it's over" : "It's over"}
+                {saidOver ? tr("You said it's over") : tr("It's over")}
               </button>
             </div>
             <p className="text-xs text-slate-500">
-              {nConfirm > 0 ? `${nConfirm} ${nConfirm === 1 ? "person" : "people"} confirmed` : "No one has confirmed yet"}
-              {nOver > 0 ? ` · ${nOver} said it's over` : ""} · <HowLink id="buttons">What do these do?</HowLink>
+              {nConfirm > 0 ? trn(nConfirm, "{0} person confirmed", "{0} people confirmed") : tr("No one has confirmed yet")}
+              {nOver > 0 ? tr(" · {0} said it's over", nOver) : ""} · <HowLink id="buttons">{tr("What do these do?")}</HowLink>
             </p>
           </div>
         )}
-        {(mine || over) && (nConfirm > 0 || nOver > 0) && (
-          <p className="text-[13px] text-slate-600">
-            {nConfirm} confirmed · {nOver} said it's over
-          </p>
-        )}
-
+        {(mine || over) && (nConfirm > 0 || nOver > 0) && <p className="text-[13px] text-slate-600">{tr("{0} confirmed · {1} said it's over", nConfirm, nOver)}</p>}
         <div className="bg-white border border-slate-200 rounded-[18px] px-3.5 py-3">
-          <p className="text-sm font-semibold mb-2.5">Updates</p>
+          <p className="text-sm font-semibold mb-2.5">{tr("Updates")}</p>
           <Timeline report={report} updates={updates} />
           {(mine && !isGuest && !suspension) || isStaff ? (
             <form onSubmit={postUpdate} className="mt-3 flex gap-2">
-              <label htmlFor="new-update" className="sr-only">Add an update</label>
+              <label htmlFor="new-update" className="sr-only">
+                {tr("Add an update")}
+              </label>
               <input
                 id="new-update"
                 value={newUpdate}
                 maxLength={MAX_UPDATE}
                 onChange={(e) => setNewUpdate(e.target.value)}
-                placeholder={mine ? "Add an update, e.g. road cleared" : "Moderator update"}
+                placeholder={mine ? tr("Add an update, e.g. road cleared") : tr("Moderator update")}
                 className="flex-1 min-w-0 h-11 rounded-xl border border-slate-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
-              <button type="submit" disabled={!newUpdate.trim() || busy === "update"} aria-label="Post update" className="h-11 w-11 shrink-0 rounded-xl bg-blue-600 text-white flex items-center justify-center disabled:opacity-50">
+              <button
+                type="submit"
+                disabled={!newUpdate.trim() || busy === "update"}
+                aria-label={tr("Post update")}
+                className="h-11 w-11 shrink-0 rounded-xl bg-blue-600 text-white flex items-center justify-center disabled:opacity-50"
+              >
                 {busy === "update" ? <Loader2 size={18} className="animate-spin" aria-hidden="true" /> : <Send size={18} aria-hidden="true" />}
               </button>
             </form>
           ) : null}
         </div>
-
         {!mine && (
           <button
             type="button"
@@ -516,12 +530,11 @@ export default function ReportDetailPage() {
             className={`w-full flex items-center justify-center gap-1.5 py-2 text-[13px] font-semibold ${flagged ? "text-rose-700" : "text-slate-500"}`}
           >
             <Flag size={15} aria-hidden="true" />
-            {flagged ? "You flagged this as false · undo" : "This seems false"}
+            {flagged ? tr("You flagged this as false · undo") : tr("This seems false")}
             {flagCount(report) > 0 && !flagged && ` (${flagCount(report)})`}
           </button>
         )}
       </div>
-
       <div className="fixed-layer fixed inset-x-0 bottom-0 z-[800] mx-auto max-w-lg glass border-x-0 sm:border-x border-b-0 sm:rounded-t-[22px] px-4 pt-3 pb-[calc(18px+env(safe-area-inset-bottom))]">
         <div className="max-w-lg mx-auto grid grid-cols-2 gap-2.5">
           {mine ? (
@@ -530,13 +543,13 @@ export default function ReportDetailPage() {
               onClick={async () => {
                 if (await copyLink("", url)) {
                   logShare(user, "copy", id);
-                  setNotice({ kind: "success", text: "Link copied." });
+                  setNotice({ kind: "success", text: tr("Link copied.") });
                 }
               }}
               className="h-[50px] rounded-2xl border border-slate-300 bg-white font-bold flex items-center justify-center gap-2"
             >
               <Copy size={18} aria-hidden="true" />
-              Copy link
+              {tr("Copy link")}
             </button>
           ) : (
             <button
@@ -547,7 +560,7 @@ export default function ReportDetailPage() {
               className={`h-[50px] rounded-2xl font-bold flex items-center justify-center gap-2 ${confirmed ? "bg-green-600 text-white" : "bg-blue-600 text-white"}`}
             >
               <UserCheck size={18} aria-hidden="true" />
-              {confirmed ? "Confirmed" : "I can confirm"}
+              {confirmed ? tr("Confirmed") : tr("I can confirm")}
             </button>
           )}
           <button
@@ -556,29 +569,15 @@ export default function ReportDetailPage() {
             className={`h-[50px] rounded-2xl font-bold flex items-center justify-center gap-2 ${mine ? "bg-blue-600 text-white" : "bg-slate-900 text-white"}`}
           >
             <Share2 size={18} aria-hidden="true" />
-            Share
+            {tr("Share")}
           </button>
         </div>
       </div>
-
       {newsInfo && <NewsExplainerSheet onClose={() => setNewsInfo(false)} />}
       {safeHow && <SafeExplainerSheet onClose={() => setSafeHow(false)} />}
-      {safeOpen && (
-        <ImSafeSheet
-          report={{ ...report, id }}
-          counted={user && markedSafe ? true : null}
-          onUndo={() => markSafe(false)}
-          onClose={() => setSafeOpen(false)}
-        />
-      )}
-
-      {sharing && (
-        <ShareSheet report={report} text={text} url={url} title={mine ? "Share your report" : "Warn people about this"} onClose={() => setSharing(false)} />
-      )}
-
-      {editing && (
-        <EditReportModal report={report} onClose={() => setEditing(false)} onSaved={() => setNotice({ kind: "success", text: "Report updated." })} />
-      )}
+      {safeOpen && <ImSafeSheet report={{ ...report, id }} counted={user && markedSafe ? true : null} onUndo={() => markSafe(false)} onClose={() => setSafeOpen(false)} />}
+      {sharing && <ShareSheet report={report} text={text} url={url} title={mine ? tr("Share your report") : tr("Warn people about this")} onClose={() => setSharing(false)} />}
+      {editing && <EditReportModal report={report} onClose={() => setEditing(false)} onSaved={() => setNotice({ kind: "success", text: tr("Report updated.") })} />}
     </div>
   );
 }

@@ -105,6 +105,9 @@ const NOT = [
   [/\b(?:flood(?:s|ed)? (?:the )?(?:market|nigeria|lagos|abuja|streets|social media|internet|timeline|stores|shelves)|brands? flood|imports? flood|refugees flood|expelled [\w\s]{0,20}flood)\b/i, "flood in another sense"],
   [/\b(?:national grid|power grid|grid)\b[^.]{0,40}\bcollapse|\bcollapse[sd]?\b[^.]{0,20}\b(?:national grid|power grid|grid)\b/i, "power grid, not an incident"],
   [/\b(?:(?:grid|economy|economic|talks|deal|naira|party|structures?|market|stock|currency|business(?:es)?|airlines?|coalition|alliance|negotiations?) (?:collapse[sd]?|collapsing)|collapse(?:s|d)? (?:of |into )?(?:talks|the deal|the naira|the economy|structures? into|into apc|into pdp|into adc))\b/i, "collapse in another sense"],
+  // "Huge crowd as Peter Obi, Kwankwaso storm Alaba": people storming a place, not weather.
+  [/^(?!.*\b(?:rain|rainfall|winds?|windstorm|rainstorm|flood\w*|roofs?|destroy\w*|damage\w*|thunder\w*|downpour|weather|nimet|uproot\w*)\b)(?=.*\b(?:crowds?|supporters|fans|rally|rallies|campaign\w*|tour|visit|protesters|youths|students|apc|pdp|adc|labour party|governor|senator|aspirant|candidate|obi|tinubu|atiku|kwankwaso|2027|election|police|soldiers|troops|operatives|fans)\b).*\bstorm(?:s|ed|ing)?\b/i, "storm in another sense"],
+  [/\b[A-Z][a-z]+(?:,? (?:and )?[A-Z][a-z]+)* storm(?:s|ed)? (?:the )?[A-Z]/, "storm in another sense"],
   [/\b(?:population explosion|price explosion|explosion of (?:talent|colou?r|joy|growth))\b/i, "explosion in another sense"],
   [/\b(?:prices?|costs?|fares?|rates?|inflation|demand|sales|tariffs?|rents?|fees)\s+(?:\w+\s+){0,2}(?:explode[sd]?|exploding|skyrocket(?:s|ed)?|soar(?:s|ed)?|crash(?:es|ed)?|collapse[sd]?)\b/i, "prices, not an incident"],
   [/\bflood(?:s)? of (?!water|rain)\w+/i, "flood in another sense"],

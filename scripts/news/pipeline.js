@@ -465,6 +465,8 @@ export function recheckReason(headline, typeValue) {
   const t = String(headline || "").trim();
   if (!t) return null;
   if (isQuote(t)) return "a quote or personal account, not a report of an incident";
+  const u = understand(t);
+  if (u.not) return `not an incident (${u.not})`;
   if (isAftermath(t)) return "an arrest or court story";
   const k = storyKind(t);
   if (k?.decision === "drop") return k.reason;

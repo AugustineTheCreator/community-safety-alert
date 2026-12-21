@@ -14,6 +14,7 @@ import PillSelect from "../components/PillSelect";
 import ReportsMap from "../components/ReportsMap";
 import { ReportList } from "../components/ReportRow";
 import { Message } from "../components/ui";
+import { tr, trn } from "../i18n";
 
 const TIMES = [
   { value: "7", label: "7 days" },
@@ -44,18 +45,14 @@ export default function AllReportsPage() {
   const [shown, setShown] = useState(PAGE);
   const { reports, status } = useVisibleReports(time === "all" ? null : Number(time));
 
-  const AREAS = [
-    { value: "all", label: "All areas" },
-    ...(area ? [{ value: "mine", label: area.label }] : []),
-    ...STATES.map((s) => ({ value: `state:${s.name}`, label: s.name })),
-  ];
+  const AREAS = [{ value: "all", label: "All areas" }, ...(area ? [{ value: "mine", label: area.label }] : []), ...STATES.map((s) => ({ value: `state:${s.name}`, label: s.name }))];
   const chosenArea = where === "mine" ? area : where.startsWith("state:") ? areaFromState(STATES.find((s) => `state:${s.name}` === where)) : null;
 
   const list = useMemo(() => {
     const searching = q.trim().length > 0;
     const out = searchReports(
       reports.filter((r) => !chosenArea || inArea(r, chosenArea)).filter((r) => type === "all" || r.typeValue === type),
-      q
+      q,
     );
     // Searching: best matches first, unless another order was chosen.
     if (searching && sort === "newest") return out;
@@ -70,7 +67,7 @@ export default function AllReportsPage() {
 
   return (
     <div className="max-w-2xl mx-auto px-4 pt-[calc(20px+env(safe-area-inset-top))] pb-nav space-y-3">
-      <PageHeader title="All reports" subtitle="Everything reported on the platform" />
+      <PageHeader title={tr("All reports")} subtitle={tr("Everything reported on the platform")} />
       <div className="relative">
         <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true" />
         <input
@@ -80,21 +77,21 @@ export default function AllReportsPage() {
             setQ(e.target.value);
             setShown(PAGE);
           }}
-          placeholder="Search reports, places, news…"
+          placeholder={tr("Search reports, places, news…")}
           autoFocus={fromSearch}
-          aria-label="Search reports"
+          aria-label={tr("Search reports")}
           className="w-full h-12 rounded-2xl border border-slate-200 bg-white pl-10 pr-3 text-[15px] focus:outline-none focus:ring-2 focus:ring-blue-500"
         />
       </div>
       <div className="flex gap-2 overflow-x-auto pb-1 -mx-4 px-4">
-        <PillSelect label="Area" value={where} onChange={setWhere} options={AREAS} active={where !== "all"} />
-        <PillSelect label="Type" value={type} onChange={setType} options={TYPES} active={type !== "all"} />
-        <PillSelect label="Time" value={time} onChange={setTime} options={TIMES} />
-        <PillSelect label="Sort" value={sort} onChange={setSort} options={SORTS} />
+        <PillSelect label={tr("Area")} value={where} onChange={setWhere} options={AREAS} active={where !== "all"} />
+        <PillSelect label={tr("Type")} value={type} onChange={setType} options={TYPES} active={type !== "all"} />
+        <PillSelect label={tr("Time")} value={time} onChange={setTime} options={TIMES} />
+        <PillSelect label={tr("Sort")} value={sort} onChange={setSort} options={SORTS} />
       </div>
       <div className="flex items-center justify-between gap-2">
-        <p className="text-sm font-semibold text-slate-700">{status === "ready" ? `${list.length} report${list.length === 1 ? "" : "s"} ${scope}` : "Loading…"}</p>
-        <div role="tablist" aria-label="View" className="flex bg-slate-200 rounded-full p-[3px]">
+        <p className="text-sm font-semibold text-slate-700">{status === "ready" ? trn(list.length, "{0} report {1}", "{0} reports {1}", scope) : tr("Loading…")}</p>
+        <div role="tablist" aria-label={tr("View")} className="flex bg-slate-200 rounded-full p-[3px]">
           {[
             ["list", "List", List],
             ["map", "Map", MapIcon],
@@ -108,20 +105,19 @@ export default function AllReportsPage() {
               className={`h-8 px-3.5 rounded-full text-[13px] font-semibold inline-flex items-center gap-1.5 ${view === v ? "bg-white text-ink shadow-sm" : "text-slate-600"}`}
             >
               <Icon size={15} aria-hidden="true" />
-              {label}
+              {tr(label)}
             </button>
           ))}
         </div>
       </div>
-
-      {status === "error" && <Message kind="error">Reports can't be loaded right now. Check your connection.</Message>}
+      {status === "error" && <Message kind="error">{tr("Reports can't be loaded right now. Check your connection.")}</Message>}
       {status === "ready" && list.length === 0 && (
         <div className="bg-white border border-slate-200 rounded-[20px] p-6 text-center text-slate-600">
           <SearchX size={36} className="mx-auto mb-2 text-slate-300" aria-hidden="true" />
-          <p className="text-sm">No reports match. Try another area, type or a longer time.</p>
+          <p className="text-sm">{tr("No reports match. Try another area, type or a longer time.")}</p>
           {q.trim() && time !== "all" && (
             <button type="button" onClick={() => setTime("all")} className="mt-2 text-sm font-semibold text-blue-700">
-              Search all time
+              {tr("Search all time")}
             </button>
           )}
         </div>
@@ -131,7 +127,7 @@ export default function AllReportsPage() {
           <ReportList reports={list.slice(0, shown)} area={null} />
           {list.length > shown && (
             <button type="button" onClick={() => setShown((n) => n + PAGE)} className="w-full h-12 rounded-2xl border border-slate-300 bg-white font-semibold">
-              Show more ({list.length - shown} left)
+              {tr("Show more ({0} left)", list.length - shown)}
             </button>
           )}
         </>

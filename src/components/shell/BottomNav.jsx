@@ -4,6 +4,7 @@ import { useAuth } from "../../auth/authContext";
 import { useAppState } from "../../state/appState";
 import { useUnreadAlerts } from "../../lib/useAlerts";
 import { useScrollCompact } from "../../lib/useScrollCompact";
+import { tr } from "../../i18n";
 
 const TABS = [
   { to: "/", label: "Home", icon: House, end: true },
@@ -24,36 +25,26 @@ export default function BottomNav() {
   const report = () => (isGuest ? openSignIn("report", "/new") : navigate("/new"));
 
   return (
-    <nav
-      aria-label="Main"
-      className="fixed-layer fixed left-0 right-0 bottom-safe z-[900] px-4 pointer-events-none"
-    >
-      <div
-        data-compact={compact ? "true" : "false"}
-        className={`nav-capsule max-w-lg mx-auto flex items-center gap-2.5 pointer-events-auto ${compact ? "is-compact" : ""}`}
-      >
+    <nav aria-label={tr("Main")} className="fixed-layer fixed left-0 right-0 bottom-safe z-[900] px-4 pointer-events-none">
+      <div data-compact={compact ? "true" : "false"} className={`nav-capsule max-w-lg mx-auto flex items-center gap-2.5 pointer-events-auto ${compact ? "is-compact" : ""}`}>
         <div className="glass glass-fixed flex-1 h-16 rounded-full shadow-[0_10px_30px_rgba(15,23,42,0.12)] flex items-center justify-around px-1.5">
           {TABS.map(({ to, label, icon: Icon, end, badge }) => (
             <NavLink
               key={to}
               to={to}
               end={end}
-              className={({ isActive }) =>
-                `relative flex flex-col items-center gap-0.5 min-w-[56px] text-[11px] ${
-                  isActive ? "font-semibold text-blue-700" : "font-medium text-slate-600"
-                }`
-              }
+              className={({ isActive }) => `relative flex flex-col items-center gap-0.5 min-w-[56px] text-[11px] ${isActive ? "font-semibold text-blue-700" : "font-medium text-slate-600"}`}
             >
               {({ isActive }) => (
                 <>
                   <span className={`flex rounded-full py-1 ${isActive ? "bg-blue-100 px-4" : ""}`}>
                     <Icon size={22} strokeWidth={2} aria-hidden="true" />
                   </span>
-                  {label}
+                  {tr(label)}
                   {badge && unread > 0 && (
                     <span
                       className="absolute -top-0.5 right-2.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[11px] font-bold flex items-center justify-center"
-                      aria-label={`${unread} new`}
+                      aria-label={tr("{0} new", unread)}
                     >
                       {unread > 9 ? "9+" : unread}
                     </span>
@@ -66,7 +57,7 @@ export default function BottomNav() {
         <button
           type="button"
           onClick={report}
-          aria-label="Report an incident"
+          aria-label={tr("Report an incident")}
           className="h-16 w-16 shrink-0 rounded-full bg-red-600 text-white flex items-center justify-center shadow-[0_10px_24px_rgba(220,38,38,0.35)] hover:bg-red-700 active:scale-95 transition"
         >
           <Plus size={28} strokeWidth={2.5} aria-hidden="true" />

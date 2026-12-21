@@ -1,4 +1,5 @@
 import { createContext, useContext } from "react";
+import { tr } from "../i18n";
 
 export const AuthContext = createContext(null);
 
@@ -29,5 +30,5 @@ export function authErrorMessage(err) {
     "auth/admin-restricted-operation": "Guest access isn't enabled yet.",
     "auth/unauthorized-domain": "This website isn't authorized for sign-in yet.",
   };
-  return map[code] || "Something went wrong. Please try again.";
+  return tr(map[code] || "Something went wrong. Please try again.");
 }

@@ -12,6 +12,7 @@ import { getApp } from "firebase/app";
 import { db } from "../firebase";
 import { readJson, writeJson } from "./storage";
 import { savePref } from "./cloudPrefs";
+import { tr } from "../i18n";
 
 const KEY = "csa.push.v1"; // { on, id, uid } on this phone
 const SW_WAIT_MS = 10000;
@@ -52,21 +53,22 @@ export async function getVapidKey() {
 
 async function hash32(text) {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
+  return [...new Uint8Array(buf)]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("")
+    .slice(0, 32);
 }
 
 function swReady() {
   return Promise.race([
     navigator.serviceWorker.ready,
-    new Promise((_, reject) =>
-      setTimeout(() => reject(new Error("The app's background helper isn't running yet. Close and reopen the app, then try again.")), SW_WAIT_MS)
-    ),
+    new Promise((_, reject) => setTimeout(() => reject(new Error(tr("The app's background helper isn't running yet. Close and reopen the app, then try again."))), SW_WAIT_MS)),
   ]);
 }
 
 async function currentToken(vapidKey) {
   const { getMessaging, getToken, isSupported } = await import("firebase/messaging");
-  if (!(await isSupported())) throw new Error("This browser can't receive notifications.");
+  if (!(await isSupported())) throw new Error(tr("This browser can't receive notifications."));
   const registration = await swReady();
   return getToken(getMessaging(getApp()), { vapidKey, serviceWorkerRegistration: registration });
 }
@@ -79,7 +81,10 @@ export function areasForPush(watched) {
     lat: Number(a.lat),
     lng: Number(a.lng),
     radiusKm: Math.min(200, Math.max(1, Number(a.radiusKm) || 5)),
-    keys: (a.keys || []).filter((k) => typeof k === "string" && k.trim()).slice(0, 5).map((k) => k.slice(0, 60)),
+    keys: (a.keys || [])
+      .filter((k) => typeof k === "string" && k.trim())
+      .slice(0, 5)
+      .map((k) => k.slice(0, 60)),
   }));
 }
 
@@ -92,7 +97,7 @@ async function save(user, token, watched, daily = dailyOn()) {
 // The 7 pm daily summary for the areas you watch (only with notifications on).
 export async function setDailySummary(user, watched, on) {
   const local = pushLocal();
-  if (!local.on) throw new Error("Turn on phone notifications first.");
+  if (!local.on) throw new Error(tr("Turn on phone notifications first."));
   const vapidKey = await getVapidKey();
   const token = await currentToken(vapidKey);
   const id = await save(user, token, watched, on);
@@ -101,13 +106,13 @@ export async function setDailySummary(user, watched, on) {
 }
 
 export async function enablePush(user, watched) {
-  if (!user) throw new Error("Please wait a moment and try again.");
+  if (!user) throw new Error(tr("Please wait a moment and try again."));
   const vapidKey = await getVapidKey();
-  if (!vapidKey) throw new Error("Phone notifications aren't switched on for the app yet. Please try again later.");
+  if (!vapidKey) throw new Error(tr("Phone notifications aren't switched on for the app yet. Please try again later."));
   const permission = await Notification.requestPermission();
-  if (permission !== "granted") throw new Error(permission === "denied" ? "Notifications are blocked for this site in your phone's settings." : "Notifications weren't allowed.");
+  if (permission !== "granted") throw new Error(permission === "denied" ? tr("Notifications are blocked for this site in your phone's settings.") : tr("Notifications weren't allowed."));
   const token = await currentToken(vapidKey);
-  if (!token) throw new Error("Couldn't set up notifications on this phone. Please try again.");
+  if (!token) throw new Error(tr("Couldn't set up notifications on this phone. Please try again."));
   const id = await save(user, token, watched);
   saveLocal({ on: true, id, uid: user.uid, daily: dailyOn() });
   return id;
@@ -146,8 +151,8 @@ export async function syncPush(user, watched) {
 // A notification shown by the phone itself, to check they appear.
 export async function showTestNotification() {
   const registration = await swReady();
-  await registration.showNotification("Community Safety Alert", {
-    body: "Notifications are working. You'll get alerts like this for urgent reports in the areas you watch.",
+  await registration.showNotification(tr("Community Safety Alert"), {
+    body: tr("Notifications are working. You'll get alerts like this for urgent reports in the areas you watch."),
     icon: `${import.meta.env.BASE_URL}icons/pwa-192.png`,
     badge: `${import.meta.env.BASE_URL}icons/pwa-192.png`,
     tag: "test",

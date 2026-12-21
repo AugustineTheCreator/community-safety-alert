@@ -12,6 +12,7 @@ import { LAGOS } from "../lib/mapIcons";
 import ReportsMap from "../components/ReportsMap";
 import ReportRow from "../components/ReportRow";
 import PillSelect from "../components/PillSelect";
+import { tr, trn } from "../i18n";
 
 const RADII = [1, 5, 10, 25, 50].map((km) => ({ value: String(km), label: `Within ${km} km` }));
 const TIMES = [
@@ -91,10 +92,7 @@ export default function NearbyPage() {
 
   return (
     <div className="fixed inset-0">
-      <div className="absolute inset-0 z-0">
-        {center && <ReportsMap reports={list} center={center} radiusKm={km} me={me} onSelect={(r) => setSelected(r)} zoomControl={false} />}
-      </div>
-
+      <div className="absolute inset-0 z-0">{center && <ReportsMap reports={list} center={center} radiusKm={km} me={me} onSelect={(r) => setSelected(r)} zoomControl={false} />}</div>
       {/* Search and filters */}
       <div className="absolute inset-x-0 top-0 z-[600] px-3 pt-[calc(12px+env(safe-area-inset-top))] pointer-events-none">
         <div className="max-w-lg mx-auto space-y-2 pointer-events-auto">
@@ -105,17 +103,22 @@ export default function NearbyPage() {
                 type="search"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder={center?.label ? `Search a place · ${center.label}` : "Search a place"}
-                aria-label="Search a place"
+                placeholder={center?.label ? tr("Search a place · {0}", tr(center.label)) : tr("Search a place")}
+                aria-label={tr("Search a place")}
                 className="glass w-full h-12 rounded-full pl-10 pr-10 text-[15px] shadow-[0_6px_20px_rgba(15,23,42,0.12)] focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
               {q && (
-                <button type="button" onClick={() => setQ("")} aria-label="Clear" className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8 flex items-center justify-center text-slate-500">
+                <button type="button" onClick={() => setQ("")} aria-label={tr("Clear")} className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8 flex items-center justify-center text-slate-500">
                   <X size={16} aria-hidden="true" />
                 </button>
               )}
             </div>
-            <button type="button" onClick={locate} aria-label="Go to my location" className="glass h-12 w-12 shrink-0 rounded-full flex items-center justify-center shadow-[0_6px_20px_rgba(15,23,42,0.12)]">
+            <button
+              type="button"
+              onClick={locate}
+              aria-label={tr("Go to my location")}
+              className="glass h-12 w-12 shrink-0 rounded-full flex items-center justify-center shadow-[0_6px_20px_rgba(15,23,42,0.12)]"
+            >
               {locating ? <Loader2 size={19} className="animate-spin" aria-hidden="true" /> : <LocateFixed size={19} className="text-blue-600" aria-hidden="true" />}
             </button>
           </div>
@@ -132,24 +135,23 @@ export default function NearbyPage() {
                     }}
                     className="w-full text-left px-3.5 py-2.5 hover:bg-slate-50"
                   >
-                    <span className="block text-sm font-semibold">{r.title}</span>
-                    {r.detail && <span className="block text-xs text-slate-500 truncate">{r.detail}</span>}
+                    <span className="block text-sm font-semibold">{tr(r.title)}</span>
+                    {r.detail && <span className="block text-xs text-slate-500 truncate">{tr(r.detail)}</span>}
                   </button>
                 </li>
               ))}
             </ul>
           )}
           <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
-            <PillSelect glass label="Distance" value={radius} onChange={setRadius} options={RADII} />
-            <PillSelect glass label="Time" value={days} onChange={setDays} options={TIMES} />
-            <PillSelect glass label="Type" value={type} onChange={setType} options={TYPES} active={type !== "all"} />
+            <PillSelect glass label={tr("Distance")} value={radius} onChange={setRadius} options={RADII} />
+            <PillSelect glass label={tr("Time")} value={days} onChange={setDays} options={TIMES} />
+            <PillSelect glass label={tr("Type")} value={type} onChange={setType} options={TYPES} active={type !== "all"} />
           </div>
         </div>
       </div>
-
       {/* Panel */}
       <section
-        aria-label="Reports near you"
+        aria-label={tr("Reports near you")}
         className={`absolute inset-x-0 z-[600] bottom-0 bg-white rounded-t-[26px] shadow-[0_-10px_30px_rgba(15,23,42,0.12)] pb-[calc(100px+env(safe-area-inset-bottom))] ${
           expanded ? "max-h-[72vh]" : "max-h-[42vh]"
         } flex flex-col transition-[max-height]`}
@@ -158,7 +160,9 @@ export default function NearbyPage() {
           <span aria-hidden="true" className="block w-10 h-[5px] rounded-full bg-slate-300 mx-auto mb-2" />
           <span className="flex items-center justify-between">
             <span className="text-base font-bold">
-              {status === "loading" ? "Loading reports…" : `${list.length} report${list.length === 1 ? "" : "s"} ${center?.label === "Your location" || area ? "near you" : `near ${center?.label || ""}`}`}
+              {status === "loading"
+                ? tr("Loading reports…")
+                : trn(list.length, "{0} report {1}", "{0} reports {1}", center?.label === "Your location" || area ? tr("near you") : tr("near {0}", tr(center?.label) || ""))}
             </span>
             <ChevronUp size={18} className={`text-slate-400 transition ${expanded ? "rotate-180" : ""}`} aria-hidden="true" />
           </span>
@@ -171,9 +175,7 @@ export default function NearbyPage() {
               </ul>
             </div>
           )}
-          {status === "ready" && list.length === 0 && (
-            <p className="px-4 py-3 text-sm text-slate-600">Nothing reported here in this time. Try a wider distance or a longer time.</p>
-          )}
+          {status === "ready" && list.length === 0 && <p className="px-4 py-3 text-sm text-slate-600">{tr("Nothing reported here in this time. Try a wider distance or a longer time.")}</p>}
           <ul className="divide-y divide-slate-100">
             {list
               .filter((r) => r.id !== selected?.id)
@@ -182,7 +184,7 @@ export default function NearbyPage() {
               ))}
           </ul>
           <Link to="/reports" className="block text-center py-3 text-sm font-semibold text-blue-700">
-            See all reports on the platform
+            {tr("See all reports on the platform")}
           </Link>
         </div>
       </section>
