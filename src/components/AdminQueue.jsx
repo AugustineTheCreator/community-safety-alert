@@ -155,7 +155,7 @@ export default function AdminQueue({ reports, onEdit }) {
           </div>
         ))}
       </div>
-      <div role="tablist" aria-label="Queue" className="grid grid-cols-5 bg-slate-200 rounded-full p-[3px]">
+      <div role="tablist" aria-label="Queue" className="grid grid-cols-5 bg-slate-200 rounded-full p-[3px] lg:max-w-lg">
         {QUEUES.map((q) => (
           <button
             key={q.id}
@@ -171,9 +171,11 @@ export default function AdminQueue({ reports, onEdit }) {
       </div>
       {notice && <Message kind={notice.kind} onClose={() => setNotice(null)}>{notice.text}</Message>}
       {list.length === 0 && <p className="text-sm text-slate-600 text-center py-6">Nothing here. All caught up.</p>}
-      {page.visible.map((r) => (
-        <QueueCard key={r.id} report={r} hiddenBefore={(hiddenByUser[r.userId] || 0) - (r.hidden ? 1 : 0)} onEdit={onEdit} onNotice={setNotice} />
-      ))}
+      <div className="space-y-3 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-4 lg:items-start">
+        {page.visible.map((r) => (
+          <QueueCard key={r.id} report={r} hiddenBefore={(hiddenByUser[r.userId] || 0) - (r.hidden ? 1 : 0)} onEdit={onEdit} onNotice={setNotice} />
+        ))}
+      </div>
       <ShowMoreButton more={page.more} onClick={page.showMore} />
     </div>
   );

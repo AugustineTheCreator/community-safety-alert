@@ -358,6 +358,34 @@ service cloud.firestore {
       allow delete: if isAdmin() && id == 'ai';
     }
 
+    // How admins steer the AI reader (Admin → News): how sure it must be, what it may change, and
+    // their own instructions. Read by the news runner.
+    match /aiTuning/{id} {
+      allow read: if isAdmin();
+      allow write: if isAdmin() && id == 'settings'
+        && request.resource.data.keys().hasOnly(['sure','instructions','may','updatedAt'])
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.sure is number && request.resource.data.sure >= 0.5 && request.resource.data.sure <= 0.95
+        && request.resource.data.instructions is string && request.resource.data.instructions.size() <= 1000
+        && request.resource.data.may is map
+        && request.resource.data.may.keys().hasOnly(['remove','past','add','kind','place','join']);
+    }
+
+    // AI decisions admins marked right or wrong; the AI is shown the corrections as examples.
+    match /aiFeedback/{id} {
+      allow read, delete: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['verdict','should','title','url','said','note','by','at'])
+        && request.resource.data.verdict in ['right','wrong']
+        && request.resource.data.should in ['','live','past','not','place','kind','duplicate']
+        && request.resource.data.title is string && request.resource.data.title.size() <= 200
+        && request.resource.data.url is string && request.resource.data.url.size() <= 1000
+        && request.resource.data.said is string && request.resource.data.said.size() <= 120
+        && request.resource.data.note is string && request.resource.data.note.size() <= 200
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.at == request.time;
+    }
+
     // App settings: "geocoding" { provider: 'osm' | 'google' | 'off' } and the news runner's
     // switch "news" { mode: 'publish' | 'log' | 'off' }. Everyone reads them; only admins change them.
     match /settings/{id} {
