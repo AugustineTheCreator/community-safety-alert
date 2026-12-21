@@ -1,7 +1,4 @@
 {
-"Picture: the three buttons and what each does": "Picture: the three buttons and wetin each one dey do",
-"counted as confirmed": "e count as confirmed",
-"2 people: it fades": "2 people: e go fade",
 "Seems false": "E be like lie",
 "moderators check": "moderators go check",
 "Picture: an exact pin next to an approximate dashed circle": "Picture: exact pin near circle wey no too exact",
@@ -303,5 +300,10 @@
 "Don't name people as suspects. Describe what you saw and let the police investigate.": "No name people as suspects. Talk wetin you see make police investigate.",
 "That looks like spam. Describe what happened in a few words.": "E be like spam. Talk wetin happen for few words.",
 "Hidden automatically": "Dem hide am automatically",
-"Your report was hidden automatically because it breaks the reporting rules (for example a phone number, a link, an insult or naming a suspect). Tap Edit to fix it: it will be checked again within about 30 minutes.": "Dem hide your report automatically because e break the reporting rules (like phone number, link, insult or to name suspect). Tap Edit to fix am: dem go check am again within like 30 minutes."
+"Your report was hidden automatically because it breaks the reporting rules (for example a phone number, a link, an insult or naming a suspect). Tap Edit to fix it: it will be checked again within about 30 minutes.": "Dem hide your report automatically because e break the reporting rules (like phone number, link, insult or to name suspect). Tap Edit to fix am: dem go check am again within like 30 minutes.",
+"Your device could only make a rough guess of where you are (often from your internet connection, which can point to another city), so we didn't use it.": "Your device only fit guess roughly where you dey (many times from your internet connection, wey fit show another city), so we no use am.",
+"Pick your state and area below instead.": "Pick your state and area for down instead.",
+"We couldn't pinpoint you": "We no fit find exactly where you dey",
+"Search for the place or pick it on the map instead. We'll keep trying in the background.": "Search for the place or pick am for the map instead. We go still dey try for background.",
+"On a phone, turning on precise location (or Wi-Fi) usually fixes this.": "For phone, to on precise location (or Wi-Fi) dey usually solve am."
 }
