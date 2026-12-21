@@ -69,6 +69,7 @@ export default function AlertsProvider({ children }) {
   const myReports = useMyReports(user);
   const [savedWatched, setSavedWatched] = useState(getWatched);
   const [seen, setSeen] = useState(getAlertsSeen);
+  const [dailyTick, setDailyTick] = useState(0); // the 7 pm summary was switched on another phone
   const [weather, setWeather] = useState({}); // areaId → summary
 
   // Until the person edits the list, they watch their chosen area.
@@ -83,7 +84,7 @@ export default function AlertsProvider({ children }) {
     if (!user || !pushLocal().on) return;
     syncPush(user, watched).catch((err) => console.warn("[push] sync failed:", err?.code || err?.message || err));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.uid, watchedKey]);
+  }, [user?.uid, watchedKey, dailyTick]);
 
   // Members' "My people", area and alert areas follow them to every phone.
   const memberUid = user && !user.isAnonymous ? user.uid : null;
@@ -98,7 +99,11 @@ export default function AlertsProvider({ children }) {
 
   // Changed on another phone signed in to the same account.
   useEffect(() => {
-    const on = (e) => e.detail?.field === "watched" && setSavedWatched(getWatched());
+    const on = (e) => {
+      if (e.detail?.field === "watched") setSavedWatched(getWatched());
+      if (e.detail?.field === "alertsSeen") setSeen(getAlertsSeen());
+      if (e.detail?.field === "dailySummary") setDailyTick((n) => n + 1);
+    };
     window.addEventListener(PREFS_EVENT, on);
     return () => window.removeEventListener(PREFS_EVENT, on);
   }, []);

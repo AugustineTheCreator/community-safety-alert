@@ -10,6 +10,7 @@ import { getCategory } from "../constants/categories";
 import { timeAgo } from "../lib/format";
 import { CategoryIcon } from "../components/ui";
 import PageHeader from "../components/shell/PageHeader";
+import { HowLink } from "../components/Explainer";
 
 const TONE = {
   green: "bg-green-50 border-green-200 text-green-900",
@@ -69,7 +70,9 @@ export default function AreaPage() {
               <TrendIcon size={24} aria-hidden="true" />
               <p className="text-2xl font-bold">{level.label}</p>
             </div>
-            <p className="mt-1 text-sm opacity-90">{level.text}</p>
+            <p className="mt-1 text-sm opacity-90">
+              {level.text} <HowLink id="level">How is this worked out?</HowLink>
+            </p>
             <div className="mt-3 grid grid-cols-3 gap-2 text-center">
               <div className="bg-white/70 rounded-xl py-2">
                 <p className="text-xl font-bold tabular-nums">{s.week}</p>

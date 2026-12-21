@@ -1,5 +1,5 @@
-// Settings that follow a signed-in member to every phone: "My people", "My area" and the areas
-// watched for alerts. They're kept in prefs/{uid}, which only that person can read or write, and
+// Settings that follow a signed-in member to every phone: "My people", "My area", the areas
+// watched for alerts, which alerts they've seen, the daily summary and tips choices, and language. They're kept in prefs/{uid}, which only that person can read or write, and
 // copied to this phone (localStorage) so the app still works offline and for guests.
 //
 // Guests (no account) keep everything on this phone only.
@@ -12,7 +12,15 @@ export const PREF_KEYS = {
   myPeople: "csa.myPeople.v1",
   area: "csa.area.v1",
   watched: "csa.watch.v1",
+  alertsSeen: "csa.alertsSeen.v1",
+  dailySummary: "csa.daily.v1",
+  tipsOff: "csa.tipsOff.v1",
+  language: "csa.lang.v1",
 };
+// Not synced on purpose: where the phone is right now (GPS), report drafts, the phone's own
+// notification address, caches and visit counters.
+
+const seenAt = (v) => (v && Number.isFinite(v.at) ? v.at : 0);
 export const PREFS_EVENT = "csa:prefs";
 
 let current = null; // { uid, unsub, ready }
@@ -72,6 +80,15 @@ export function startPrefsSync(uid) {
         const has = Object.prototype.hasOwnProperty.call(cloud, field);
         if (!me.ready) {
           // First look after signing in on this phone.
+          if (field === "alertsSeen") {
+            // Whichever phone opened Alerts most recently wins.
+            if (seenAt(local) > seenAt(cloud.alertsSeen)) upload.alertsSeen = clean(local);
+            else if (has && !same(cloud.alertsSeen, local)) {
+              writeJson(key, cloud.alertsSeen);
+              announce(field, cloud.alertsSeen);
+            }
+            continue;
+          }
           if (field === "myPeople") {
             const merged = mergePeople(has ? cloud.myPeople : [], local);
             if (!same(merged, cloud.myPeople)) upload.myPeople = clean(merged);
@@ -87,6 +104,8 @@ export function startPrefsSync(uid) {
             continue;
           }
         }
+        // Seen alerts only move forward (an older phone never brings back the red badge).
+        if (field === "alertsSeen" && seenAt(cloud.alertsSeen) <= seenAt(local)) continue;
         if (has && !same(cloud[field], local)) {
           writeJson(key, cloud[field]);
           announce(field, cloud[field]);

@@ -11,11 +11,19 @@ import { deleteDoc, doc, getDoc, serverTimestamp, setDoc } from "firebase/firest
 import { getApp } from "firebase/app";
 import { db } from "../firebase";
 import { readJson, writeJson } from "./storage";
+import { savePref } from "./cloudPrefs";
 
 const KEY = "csa.push.v1"; // { on, id, uid } on this phone
 const SW_WAIT_MS = 10000;
 
 export const pushLocal = () => readJson(KEY, null) || { on: false };
+// The 7 pm summary choice follows the account (cloudPrefs.js); each phone still needs its own
+// notification permission. Older phones kept it in csa.push.v1.
+const DAILY_KEY = "csa.daily.v1";
+export function dailyOn() {
+  const v = readJson(DAILY_KEY, null);
+  return v === null ? pushLocal().daily === true : v === true;
+}
 const saveLocal = (v) => writeJson(KEY, v);
 
 export function isIos() {
@@ -75,7 +83,7 @@ export function areasForPush(watched) {
   }));
 }
 
-async function save(user, token, watched, daily = pushLocal().daily === true) {
+async function save(user, token, watched, daily = dailyOn()) {
   const id = `${user.uid}_${await hash32(token)}`;
   await setDoc(doc(db, "pushSubs", id), { uid: user.uid, token, areas: areasForPush(watched), daily, updatedAt: serverTimestamp() });
   return id;
@@ -89,6 +97,7 @@ export async function setDailySummary(user, watched, on) {
   const token = await currentToken(vapidKey);
   const id = await save(user, token, watched, on);
   saveLocal({ ...local, id, uid: user.uid, daily: on });
+  savePref("dailySummary", on);
 }
 
 export async function enablePush(user, watched) {
@@ -100,7 +109,7 @@ export async function enablePush(user, watched) {
   const token = await currentToken(vapidKey);
   if (!token) throw new Error("Couldn't set up notifications on this phone. Please try again.");
   const id = await save(user, token, watched);
-  saveLocal({ on: true, id, uid: user.uid, daily: pushLocal().daily === true });
+  saveLocal({ on: true, id, uid: user.uid, daily: dailyOn() });
   return id;
 }
 

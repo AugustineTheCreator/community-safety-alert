@@ -12,6 +12,7 @@ import { tipOfTheDay } from "../lib/tips";
 import { useState } from "react";
 import { useMyPeople } from "../lib/myPeople";
 import ImSafeSheet from "../components/ImSafeSheet";
+import { ExplainerSection } from "../components/Explainer";
 
 const SOURCE_ICON = { member: { icon: UserRound, tone: "bg-blue-100 text-blue-700" }, guest: { icon: UserRoundX, tone: "bg-amber-100 text-amber-800" }, news: { icon: Newspaper, tone: "bg-indigo-100 text-indigo-700" } };
 
@@ -80,6 +81,9 @@ export default function SafetyPage() {
               {myPeople.length ? `My people (${myPeople.length})` : "Set up My people"}
             </button>
           </section>
+          <h2 className="pt-1 px-1 text-[13px] font-semibold uppercase tracking-wide text-slate-500">Alerts and your area</h2>
+          <ExplainerSection id="push" />
+          <ExplainerSection id="level" />
         </>
       )}
 
@@ -124,6 +128,11 @@ export default function SafetyPage() {
           </h2>
           <NewsExplainerList />
         </section>
+        <h2 className="pt-1 px-1 text-[13px] font-semibold uppercase tracking-wide text-slate-500">More about reports</h2>
+        <ExplainerSection id="buttons" />
+        <ExplainerSection id="approx" />
+        <ExplainerSection id="hideName" />
+        <ExplainerSection id="badges" />
         </>
       )}
 
