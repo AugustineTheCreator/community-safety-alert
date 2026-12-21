@@ -1,10 +1,12 @@
 // "I'm safe": a ready message to send your people on WhatsApp or SMS (or any app), and the list
-// of people you tell, saved on this phone. Opened from an urgent report, Home or Alerts; from
+// of people you tell (saved to the account when signed in, so it's on every phone). Opened from an urgent report, Home or Alerts; from
 // Account it opens just to manage the list (manageOnly).
 import { useState } from "react";
-import { Check, Copy, MessageSquareText, Plus, Share2, Trash2, UserPlus } from "lucide-react";
+import { Check, ChevronDown, Cloud, Copy, Info, MessageSquareText, Plus, Share2, Smartphone, Trash2, UserPlus } from "lucide-react";
 import Sheet from "./shell/Sheet";
-import { MAX_PEOPLE, getMyPeople, normalizePhone, prettyPhone, safeMessage, saveMyPeople, smsTo, whatsappTo } from "../lib/myPeople";
+import { MAX_PEOPLE, normalizePhone, prettyPhone, safeMessage, smsTo, useMyPeople, whatsappTo } from "../lib/myPeople";
+import { useAuth } from "../auth/authContext";
+import { SafeExplainerList, SafeFlowPicture } from "./SafeExplainer";
 import { canNativeShare, nativeShare } from "../lib/share";
 
 function WhatsAppIcon() {
@@ -60,16 +62,15 @@ function AddPerson({ onAdd, onCancel }) {
 }
 
 export default function ImSafeSheet({ report = null, areaLabel = "", counted = null, onUndo = null, manageOnly = false, onClose }) {
-  const [people, setPeople] = useState(getMyPeople);
+  const { isGuest } = useAuth();
+  const [people, update] = useMyPeople();
   const [text, setText] = useState(() => safeMessage(report, areaLabel));
-  const [adding, setAdding] = useState(() => manageOnly && getMyPeople().length === 0);
+  const [adding, setAdding] = useState(() => manageOnly && people.length === 0);
+  // First time (nobody saved yet): show how it works straight away.
+  const [howOpen, setHowOpen] = useState(() => people.length === 0);
   const [sent, setSent] = useState({});
   const [copied, setCopied] = useState(false);
 
-  const update = (list) => {
-    saveMyPeople(list);
-    setPeople(list);
-  };
   const mark = (id, how) => setSent((s) => ({ ...s, [id]: how }));
   const btn = "h-9 px-3 rounded-full text-[13px] font-semibold inline-flex items-center gap-1.5";
 
@@ -79,8 +80,27 @@ export default function ImSafeSheet({ report = null, areaLabel = "", counted = n
         {manageOnly ? "My people" : "Tell your people you're safe"}
       </h2>
       <p className="mt-1 text-sm text-slate-600">
-        {manageOnly ? "The people you tell when you're safe. They're saved only on this phone." : "Send it with one tap. Edit the message if you like."}
+        {manageOnly ? "The people you tell when you're safe." : "Send it with one tap. Edit the message if you like."}
       </p>
+
+      <div className="mt-2.5 rounded-2xl border border-green-200 bg-green-50/60">
+        <button
+          type="button"
+          onClick={() => setHowOpen((v) => !v)}
+          aria-expanded={howOpen}
+          className="w-full px-3 py-2 flex items-center gap-2 text-left text-[13px] font-semibold text-green-900"
+        >
+          <Info size={16} className="text-green-700 shrink-0" aria-hidden="true" />
+          <span className="flex-1">How “I'm safe” works</span>
+          <ChevronDown size={16} className={`text-green-700 transition-transform ${howOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+        </button>
+        {howOpen && (
+          <div className="px-3 pb-3 space-y-3">
+            <SafeFlowPicture />
+            <SafeExplainerList />
+          </div>
+        )}
+      </div>
 
       {counted !== null && (
         <div className="mt-3 flex items-center gap-2 rounded-xl bg-green-50 border border-green-200 px-3 py-2 text-[13px] text-green-800">
@@ -177,7 +197,15 @@ export default function ImSafeSheet({ report = null, areaLabel = "", counted = n
           </button>
         </div>
       )}
-      <p className="mt-3 text-xs text-slate-500">Names and numbers stay on this phone. The app never sends anything for you; your WhatsApp or SMS app opens with the message ready.</p>
+      <p className="mt-3 text-xs text-slate-500 flex gap-1.5">
+        {isGuest ? <Smartphone size={14} className="shrink-0 mt-px" aria-hidden="true" /> : <Cloud size={14} className="shrink-0 mt-px" aria-hidden="true" />}
+        <span>
+          {isGuest
+            ? "As a guest, names and numbers stay on this phone only. Sign in to have them on every phone you use."
+            : "Saved privately to your account, so they're on every phone you sign in on. Only you can see them."}{" "}
+          The app never sends anything for you; your WhatsApp or SMS app opens with the message ready.
+        </span>
+      </p>
     </Sheet>
   );
 }

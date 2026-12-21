@@ -1,6 +1,9 @@
 // "I'm safe": the people someone tells when they're safe, and the message itself.
-// "My people" are saved only on this phone (names and numbers never go to the server).
-import { readJson, writeJson } from "./storage";
+// "My people" are saved on this phone, and to the person's own account when signed in (see
+// cloudPrefs.js), so they show on every phone they sign in on. Only they can read them.
+import { useEffect, useState } from "react";
+import { readJson } from "./storage";
+import { PREFS_EVENT, savePref } from "./cloudPrefs";
 import { getCategory } from "../constants/categories";
 import { placeLabel, timeAgo } from "./format";
 import { reportUrl } from "./share";
@@ -13,7 +16,22 @@ export function getMyPeople() {
   const list = readJson(KEY, []);
   return Array.isArray(list) ? list.filter((p) => p && p.name && p.phone).slice(0, MAX_PEOPLE) : [];
 }
-export const saveMyPeople = (list) => writeJson(KEY, list.slice(0, MAX_PEOPLE));
+export const saveMyPeople = (list) => savePref("myPeople", list.slice(0, MAX_PEOPLE));
+
+// The list, kept up to date when it changes on another phone signed in to the same account.
+export function useMyPeople() {
+  const [people, setPeople] = useState(getMyPeople);
+  useEffect(() => {
+    const on = (e) => e.detail?.field === "myPeople" && setPeople(getMyPeople());
+    window.addEventListener(PREFS_EVENT, on);
+    return () => window.removeEventListener(PREFS_EVENT, on);
+  }, []);
+  const save = (list) => {
+    saveMyPeople(list);
+    setPeople(getMyPeople());
+  };
+  return [people, save];
+}
 
 // Nigerian numbers: 0803 123 4567 → 2348031234567; +234… and 234… kept; other countries
 // need their + code. Returns digits only, or "" when it can't be a phone number.

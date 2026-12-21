@@ -15,6 +15,7 @@ import StepHeader from "../../components/report/StepHeader";
 import { SignInOptions } from "../../components/shell/SignInSheet";
 import { Message } from "../../components/ui";
 import { useSuspension } from "../../lib/useSuspension";
+import { HowLink } from "../../components/Explainer";
 
 const STEPS = ["what", "where", "details"];
 
@@ -209,6 +210,9 @@ export default function ReportFlow() {
             label="Hide my name on this report"
             hint={'The public sees "Verified member". Moderators can still see it\'s you.'}
           />
+          <p className="-mt-1 text-xs text-slate-500 px-1">
+            <HowLink id="hideName">Who can see my name?</HowLink>
+          </p>
 
           <div className="flex gap-2.5 rounded-2xl bg-amber-50 border border-amber-200 px-3.5 py-3 text-[13px] text-amber-900">
             <ShieldAlert size={18} className="shrink-0 mt-0.5" aria-hidden="true" />

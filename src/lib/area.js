@@ -1,5 +1,7 @@
-// "My area": where the person wants to see reports for. Saved only on this device.
+// "My area": where the person wants to see reports for. Saved on this device, and to the
+// member's account when signed in (cloudPrefs.js).
 import { distanceKm } from "./geo";
+import { savePref } from "./cloudPrefs";
 import { DEFAULT_AREA_RADIUS_KM, DEFAULT_STATE_RADIUS_KM } from "../constants/places";
 
 const AREA_KEY = "csa.area.v1";
@@ -26,7 +28,7 @@ export function getSavedArea() {
   const a = read(AREA_KEY);
   return a && Number.isFinite(a.lat) && Number.isFinite(a.lng) && a.radiusKm > 0 ? a : null;
 }
-export const saveArea = (area) => write(AREA_KEY, area);
+export const saveArea = (area) => savePref("area", area);
 export const hasBeenWelcomed = () => read(WELCOMED_KEY) === true || getSavedArea() !== null;
 export const markWelcomed = () => write(WELCOMED_KEY, true);
 

@@ -22,11 +22,13 @@ import ShareSheet from "../components/ShareSheet";
 import NewsExplainerSheet from "../components/NewsExplainer";
 import EditReportModal from "../components/EditReportModal";
 import ImSafeSheet from "../components/ImSafeSheet";
+import SafeExplainerSheet from "../components/SafeExplainer";
 import { SeverityPill } from "../components/ReportRow";
 import ReporterBadge from "../components/ReporterBadge";
 import { useReporterBadge } from "../lib/useReporterBadge";
 import { useSuspension } from "../lib/useSuspension";
 import { ConfirmDeleteButton, Message } from "../components/ui";
+import { HowLink } from "../components/Explainer";
 
 const STATUS_PILL = {
   verified: "bg-green-100 text-green-800",
@@ -79,6 +81,7 @@ export default function ReportDetailPage() {
   const [sharing, setSharing] = useState(false);
   const [newsInfo, setNewsInfo] = useState(false);
   const [safeOpen, setSafeOpen] = useState(false);
+  const [safeHow, setSafeHow] = useState(false);
 
   useEffect(
     () =>
@@ -240,10 +243,15 @@ export default function ReportDetailPage() {
             {placeLabel(report)} · {timeAgo(report.createdAt)} · by {mine ? "you" : reporterLabel(report)}
           </p>
           {report.location && report.location !== report.locationName && <p className="text-xs text-slate-500 mt-0.5 break-words">{report.location}</p>}
-          {approxLabel(report) && <p className="text-xs text-slate-500 mt-0.5">Approximate area: {approxLabel(report).toLowerCase()}</p>}
+          {approxLabel(report) && (
+            <p className="text-xs text-slate-500 mt-0.5">
+              Approximate area: {approxLabel(report).toLowerCase()} · <HowLink id="approx">Why?</HowLink>
+            </p>
+          )}
           {badge && (
-            <div className="mt-2">
+            <div className="mt-2 flex items-center gap-2">
               <ReporterBadge badge={badge} />
+              <HowLink id="badges" className="text-xs text-slate-500">What's this?</HowLink>
             </div>
           )}
         </div>
@@ -427,6 +435,10 @@ export default function ReportDetailPage() {
               <p className="text-sm font-semibold text-green-900">{markedSafe ? "You're marked safe" : "Near this? Tell your people you're okay"}</p>
               <p className="text-xs text-green-800/80">
                 {safeCount(report) > 0 ? `${safeCount(report)} ${safeCount(report) === 1 ? "person" : "people"} nearby ${safeCount(report) === 1 ? "is" : "are"} safe` : "Be the first to say you're safe"}
+                {" · "}
+                <button type="button" onClick={() => setSafeHow(true)} className="font-semibold underline underline-offset-2">
+                  How it works
+                </button>
               </p>
             </div>
             <button
@@ -465,7 +477,7 @@ export default function ReportDetailPage() {
             </div>
             <p className="text-xs text-slate-500">
               {nConfirm > 0 ? `${nConfirm} ${nConfirm === 1 ? "person" : "people"} confirmed` : "No one has confirmed yet"}
-              {nOver > 0 ? ` · ${nOver} said it's over` : ""} · reports fade from the map when people say it's over
+              {nOver > 0 ? ` · ${nOver} said it's over` : ""} · <HowLink id="buttons">What do these do?</HowLink>
             </p>
           </div>
         )}
@@ -550,6 +562,7 @@ export default function ReportDetailPage() {
       </div>
 
       {newsInfo && <NewsExplainerSheet onClose={() => setNewsInfo(false)} />}
+      {safeHow && <SafeExplainerSheet onClose={() => setSafeHow(false)} />}
       {safeOpen && (
         <ImSafeSheet
           report={{ ...report, id }}
