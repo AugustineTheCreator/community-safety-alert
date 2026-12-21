@@ -26,4 +26,9 @@ export default defineConfig([
       'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]', argsIgnorePattern: '^[A-Z_]' }],
     },
   },
+  // The news runner and auto-moderation run in Node on GitHub Actions.
+  {
+    files: ['scripts/**/*.{js,mjs}', 'vite*.config.js'],
+    languageOptions: { globals: globals.node },
+  },
 ])

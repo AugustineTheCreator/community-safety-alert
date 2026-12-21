@@ -8,16 +8,20 @@
 import { fileURLToPath } from "node:url";
 import { firestoreStoreFrom, memoryStore, runOnce } from "./runner.js";
 import { autoCloseOnce } from "./autoclose.js";
+import { firestoreModStore, moderateOnce } from "./moderate.js";
 
 export * from "./runner.js";
 
+let modStore = null;
 async function firestoreStore() {
   const { initializeApp, cert } = await import("firebase-admin/app");
   const { getFirestore, FieldValue, Timestamp } = await import("firebase-admin/firestore");
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
   if (!raw) throw new Error("FIREBASE_SERVICE_ACCOUNT is not set. Add it under Settings → Secrets and variables → Actions.");
   initializeApp({ credential: cert(JSON.parse(raw)) });
-  return firestoreStoreFrom({ db: getFirestore(), FieldValue, Timestamp });
+  const db = getFirestore();
+  modStore = firestoreModStore({ db, Timestamp });
+  return firestoreStoreFrom({ db, FieldValue, Timestamp });
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -30,6 +34,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         await autoCloseOnce({ store });
       } catch (err) {
         console.error("After-run steps failed:", err);
+      }
+      // Auto-moderation of people's reports (moderate.js), every run.
+      try {
+        await moderateOnce({ store: modStore });
+      } catch (err) {
+        console.error("Auto-moderation failed:", err);
       }
     }
     process.exit(0);
