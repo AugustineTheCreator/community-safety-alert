@@ -54,6 +54,12 @@
   ]
  },
  {
+  "en": "Pick your state and area below instead.",
+  "where": [
+   "components/AreaPicker"
+  ]
+ },
+ {
   "en": "Couldn't get your location. Pick your state instead.",
   "where": [
    "components/AreaPicker"
@@ -2164,6 +2170,12 @@
  },
  {
   "en": "Finding your location took too long. Try again near a window or with Wi-Fi on.",
+  "where": [
+   "lib/geo"
+  ]
+ },
+ {
+  "en": "Your device could only make a rough guess of where you are (often from your internet connection, which can point to another city), so we didn't use it.",
   "where": [
    "lib/geo"
   ]

@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { History, Loader2, LocateFixed, MapPin, MapPinned, Search, X } from "lucide-react";
 import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
-import { distanceKm, lastFix, locate } from "../../lib/geo";
+import { LOCATION_ROUGH, ROUGH_M, distanceKm, lastFix, locate } from "../../lib/geo";
 import { timeAgo } from "../../lib/format";
 import { reverseGeocode } from "../../lib/geocode";
 import { SEARCH_PAUSE_MS, searchPlaces } from "../../lib/placeSearch";
@@ -43,6 +43,7 @@ export default function LocationPicker({ value, onChange, near }) {
   const [slow, setSlow] = useState(false); // GPS is taking a while (not an error yet)
   const [accuracy, setAccuracy] = useState(null); // metres, for the GPS fix shown
   const [improving, setImproving] = useState(false); // still watching for a better fix
+  const [rough, setRough] = useState(false); // only a rough guess (not used) so far
   const lookupId = useRef(0);
   const stopGps = useRef(null);
   const valueRef = useRef(value);
@@ -103,6 +104,7 @@ export default function LocationPicker({ value, onChange, near }) {
     setImproving(false);
     setLocating(false);
     setSlow(false);
+    setRough(false);
   }
 
   // GPS: the first fix goes on the map straight away; better fixes move the pin while it's
@@ -122,6 +124,12 @@ export default function LocationPicker({ value, onChange, near }) {
         clearTimeout(slowTimer);
         setSlow(false);
         setLocating(false);
+        // A rough guess can be in another city: say so, and keep trying for a real fix.
+        if (fix.accuracy > ROUGH_M) {
+          if (!shown) setRough(true);
+          return;
+        }
+        setRough(false);
         setAccuracy(fix.accuracy);
         const pt = { lat: fix.lat, lng: fix.lng };
         if (!shown) {
@@ -138,11 +146,15 @@ export default function LocationPicker({ value, onChange, near }) {
         setSlow(false);
         setLocating(false);
         setImproving(false);
+        setRough(false);
         if (!shown) setError(tr("{0} You can search for the place or pick it on the map instead.", message));
       },
     });
     // locate() stops itself after 45 s; show that we're done improving then.
-    setTimeout(() => setImproving(false), 45000);
+    setTimeout(() => {
+      setImproving(false);
+      setRough(false);
+    }, 45000);
   }
 
   function takeLast(fix) {
@@ -152,7 +164,7 @@ export default function LocationPicker({ value, onChange, near }) {
     setPoint({ lat: fix.lat, lng: fix.lng }, "gps");
   }
 
-  const recent = slow || error ? lastFix() : null;
+  const recent = slow || error || rough ? lastFix() : null;
 
   function choose(r) {
     stopFollowing();
@@ -198,6 +210,15 @@ export default function LocationPicker({ value, onChange, near }) {
         <div className="rounded-2xl border border-blue-200 bg-blue-50 px-3.5 py-3 text-[13px] text-blue-900" role="status">
           <p className="font-semibold">{tr("Still looking for you…")}</p>
           <p className="mt-0.5">{tr("This can take a while indoors. Keep this open, or search or pick the place below while we keep trying.")}</p>
+        </div>
+      )}
+      {rough && !error && (
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-[13px] text-amber-900" role="status">
+          <p className="font-semibold">{tr("We couldn't pinpoint you")}</p>
+          <p className="mt-0.5">
+            {tr(LOCATION_ROUGH)} {tr("Search for the place or pick it on the map instead. We'll keep trying in the background.")}
+          </p>
+          <p className="mt-1 text-amber-800">{tr("On a phone, turning on precise location (or Wi-Fi) usually fixes this.")}</p>
         </div>
       )}
       {error && (

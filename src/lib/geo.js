@@ -32,18 +32,26 @@ export const LOCATION_OFF =
   "Your phone couldn't find where you are. Check that Location is turned on (swipe down from the top of the screen and tap Location), then try again.";
 export const LOCATION_SLOW = "Finding your location took too long. Try again near a window or with Wi-Fi on.";
 
+// A fix this rough (in metres) is a guess, usually from the internet connection rather than GPS
+// or Wi-Fi (laptops, or a phone with location set to low accuracy). It can point to another city
+// (an internet provider's office in Lagos for someone in Benin City), so it's never used as "you".
+export const ROUGH_M = 5000;
+export const LOCATION_ROUGH =
+  "Your device could only make a rough guess of where you are (often from your internet connection, which can point to another city), so we didn't use it.";
+
 const LAST_KEY = "csa.lastFix.v1";
 
 export function lastFix(maxAgeMs = 30 * 60 * 1000) {
   try {
     const f = JSON.parse(localStorage.getItem(LAST_KEY) || "null");
-    if (f && Number.isFinite(f.lat) && Number.isFinite(f.lng) && Date.now() - f.at <= maxAgeMs) return f;
+    if (f && Number.isFinite(f.lat) && Number.isFinite(f.lng) && !(f.accuracy > ROUGH_M) && Date.now() - f.at <= maxAgeMs) return f;
   } catch {
     /* no storage */
   }
   return null;
 }
 function remember(fix) {
+  if (!(fix.accuracy <= ROUGH_M)) return;
   try {
     localStorage.setItem(LAST_KEY, JSON.stringify({ lat: fix.lat, lng: fix.lng, accuracy: fix.accuracy, at: Date.now() }));
   } catch {
@@ -125,10 +133,12 @@ export function getMyPosition({ precise = false, maxMs = precise ? 25000 : 15000
     let best = null;
     let settled = false;
     let settleTimer = null;
+    let roughTimer = null;
     const finish = (fix) => {
       if (settled) return;
       settled = true;
       clearTimeout(settleTimer);
+      clearTimeout(roughTimer);
       stop();
       resolve({ lat: fix.lat, lng: fix.lng, accuracy: fix.accuracy, ...(fix.last ? { last: true } : {}) });
     };
@@ -136,6 +146,19 @@ export function getMyPosition({ precise = false, maxMs = precise ? 25000 : 15000
       maxMs,
       goodM: precise ? 60 : 3000,
       onFix: (fix) => {
+        // Only a rough guess so far: wait a little for a real fix, then give up on it.
+        if (fix.accuracy > ROUGH_M) {
+          if (!roughTimer)
+            roughTimer = setTimeout(() => {
+              if (settled) return;
+              const last = allowLast ? lastFix() : null;
+              if (last) return finish({ ...last, last: true });
+              settled = true;
+              stop();
+              reject(new Error(LOCATION_ROUGH));
+            }, precise ? 10000 : 6000);
+          return;
+        }
         best = fix;
         if (!precise || !(fix.accuracy > 150)) return finish(fix);
         // A rough fix arrived: give GPS a few more seconds to do better, then use the best.

@@ -1,7 +1,4 @@
 {
-"{0} State": "Steeti {0}",
-"Neighbourhoods": "Agbata obi",
-"Local government areas": "Ọchịchị ime obodo",
 "Description and location can't be empty.": "Nkọwa na ebe enweghị ike ịbụ ihe efu.",
 "You don't have permission to change this report.": "Ị nweghị ikike ịgbanwe akụkọ a.",
 "Couldn't save changes. Check your connection and try again.": "Enweghị ike ichekwa mgbanwe. Lelee njikọ gị ma nwaa ọzọ.",
@@ -439,5 +436,10 @@
 "Don't name people as suspects. Describe what you saw and let the police investigate.": "Akpọla ndị mmadụ aha dịka ndị a na-enyo enyo. Kọwaa ihe ị hụrụ ka ndị uwe ojii nyochaa.",
 "That looks like spam. Describe what happened in a few words.": "Nke a dị ka ozi efu. Kọwaa ihe mere n'okwu ole na ole.",
 "Hidden automatically": "E zoro ya na-akpaghị aka",
-"Your report was hidden automatically because it breaks the reporting rules (for example a phone number, a link, an insult or naming a suspect). Tap Edit to fix it: it will be checked again within about 30 minutes.": "E zoro akụkọ gị na-akpaghị aka n'ihi na ọ mebiri iwu ịkọ akụkọ (dịka nọmba ekwentị, njikọ, mkparị ma ọ bụ ịkpọ onye a na-enyo enyo aha). Pịa Dezie ka ị dozie ya: a ga-elele ya ọzọ n'ime ihe dị ka nkeji 30."
+"Your report was hidden automatically because it breaks the reporting rules (for example a phone number, a link, an insult or naming a suspect). Tap Edit to fix it: it will be checked again within about 30 minutes.": "E zoro akụkọ gị na-akpaghị aka n'ihi na ọ mebiri iwu ịkọ akụkọ (dịka nọmba ekwentị, njikọ, mkparị ma ọ bụ ịkpọ onye a na-enyo enyo aha). Pịa Dezie ka ị dozie ya: a ga-elele ya ọzọ n'ime ihe dị ka nkeji 30.",
+"Your device could only make a rough guess of where you are (often from your internet connection, which can point to another city), so we didn't use it.": "Ngwaọrụ gị nwere ike ịkọ ebe ị nọ naanị n'ụzọ ọ bụghị nke ọma (ọtụtụ mgbe site na njikọ ịntanetị gị, nke nwere ike igosi obodo ọzọ), ya mere anyị ejighị ya.",
+"Pick your state and area below instead.": "Họrọ steeti na mpaghara gị n'okpuru kama.",
+"We couldn't pinpoint you": "Anyị achọtaghị kpọmkwem ebe ị nọ",
+"Search for the place or pick it on the map instead. We'll keep trying in the background.": "Chọọ ebe ahụ ma ọ bụ họrọ ya na maapụ kama. Anyị ga-anọgide na-agbalị n'azụ.",
+"On a phone, turning on precise location (or Wi-Fi) usually fixes this.": "Na ekwentị, ịgbanye ọnọdụ ziri ezi (ma ọ bụ Wi-Fi) na-edozikarị nke a."
 }

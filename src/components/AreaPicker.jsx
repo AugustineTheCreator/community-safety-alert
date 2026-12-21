@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Loader2, LocateFixed } from "lucide-react";
 import { LAGOS_AREAS, STATES } from "../constants/places";
 import { areaFromGps, areaFromLagosArea, areaFromLga, areaFromState } from "../lib/area";
-import { getMyPosition } from "../lib/geo";
+import { LOCATION_ROUGH, getMyPosition } from "../lib/geo";
 import { Message } from "./ui";
 import { tr } from "../i18n";
 
@@ -37,7 +37,7 @@ export default function AreaPicker({ onChoose, submitLabel = "Save my area" }) {
     try {
       onChoose(areaFromGps(await getMyPosition()));
     } catch (e) {
-      setError(e.message || tr("Couldn't get your location. Pick your state instead."));
+      setError(e.message === LOCATION_ROUGH ? `${tr(LOCATION_ROUGH)} ${tr("Pick your state and area below instead.")}` : e.message ? tr(e.message) : tr("Couldn't get your location. Pick your state instead."));
     } finally {
       setLocating(false);
     }

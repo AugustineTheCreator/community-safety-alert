@@ -1790,6 +1790,24 @@
   ]
  },
  {
+  "en": "We couldn't pinpoint you",
+  "where": [
+   "components/report/LocationPicker"
+  ]
+ },
+ {
+  "en": "Search for the place or pick it on the map instead. We'll keep trying in the background.",
+  "where": [
+   "components/report/LocationPicker"
+  ]
+ },
+ {
+  "en": "On a phone, turning on precise location (or Wi-Fi) usually fixes this.",
+  "where": [
+   "components/report/LocationPicker"
+  ]
+ },
+ {
   "en": "Use where you were {0}",
   "where": [
    "components/report/LocationPicker"

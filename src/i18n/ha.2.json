@@ -1,6 +1,4 @@
 {
-"{0} State": "Jihar {0}",
-"Neighbourhoods": "Unguwanni",
 "Local government areas": "Ƙananan hukumomi",
 "Description and location can't be empty.": "Bayani da wuri ba za su iya zama fanko ba.",
 "You don't have permission to change this report.": "Ba ka da izinin canza wannan rahoto.",
@@ -440,5 +438,10 @@
 "Don't name people as suspects. Describe what you saw and let the police investigate.": "Kada ka ambaci mutane a matsayin waɗanda ake zargi. Bayyana abin da ka gani ka bar 'yan sanda su bincika.",
 "That looks like spam. Describe what happened in a few words.": "Wannan yana kama da saƙon banza. Bayyana abin da ya faru da 'yan kalmomi.",
 "Hidden automatically": "An ɓoye shi kai tsaye",
-"Your report was hidden automatically because it breaks the reporting rules (for example a phone number, a link, an insult or naming a suspect). Tap Edit to fix it: it will be checked again within about 30 minutes.": "An ɓoye rahotonka kai tsaye saboda ya saɓa wa ƙa'idodin kai rahoto (misali lambar waya, hanyar haɗi, zagi ko ambaton wanda ake zargi). Taɓa Gyara don gyara shi: za a sake duba shi cikin kusan minti 30."
+"Your report was hidden automatically because it breaks the reporting rules (for example a phone number, a link, an insult or naming a suspect). Tap Edit to fix it: it will be checked again within about 30 minutes.": "An ɓoye rahotonka kai tsaye saboda ya saɓa wa ƙa'idodin kai rahoto (misali lambar waya, hanyar haɗi, zagi ko ambaton wanda ake zargi). Taɓa Gyara don gyara shi: za a sake duba shi cikin kusan minti 30.",
+"Your device could only make a rough guess of where you are (often from your internet connection, which can point to another city), so we didn't use it.": "Na'urarka ta iya hasashen inda kake kusan-kusan kawai (sau da yawa daga haɗin intanet ɗinka, wanda zai iya nuna wani gari), don haka ba mu yi amfani da shi ba.",
+"Pick your state and area below instead.": "Zaɓi jiharka da yankinka a ƙasa maimakon haka.",
+"We couldn't pinpoint you": "Ba mu iya gano ainihin inda kake ba",
+"Search for the place or pick it on the map instead. We'll keep trying in the background.": "Nemi wurin ko zaɓe shi a taswira maimakon haka. Za mu ci gaba da ƙoƙari a bayan fage.",
+"On a phone, turning on precise location (or Wi-Fi) usually fixes this.": "A waya, kunna wuri mai daidaito (ko Wi-Fi) yawanci yana gyara wannan."
 }
