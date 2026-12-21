@@ -22,6 +22,7 @@ import ShareSheet from "../components/ShareSheet";
 import NewsExplainerSheet from "../components/NewsExplainer";
 import EditReportModal from "../components/EditReportModal";
 import ImSafeSheet from "../components/ImSafeSheet";
+import SafeExplainerSheet from "../components/SafeExplainer";
 import { SeverityPill } from "../components/ReportRow";
 import ReporterBadge from "../components/ReporterBadge";
 import { useReporterBadge } from "../lib/useReporterBadge";
@@ -79,6 +80,7 @@ export default function ReportDetailPage() {
   const [sharing, setSharing] = useState(false);
   const [newsInfo, setNewsInfo] = useState(false);
   const [safeOpen, setSafeOpen] = useState(false);
+  const [safeHow, setSafeHow] = useState(false);
 
   useEffect(
     () =>
@@ -427,6 +429,10 @@ export default function ReportDetailPage() {
               <p className="text-sm font-semibold text-green-900">{markedSafe ? "You're marked safe" : "Near this? Tell your people you're okay"}</p>
               <p className="text-xs text-green-800/80">
                 {safeCount(report) > 0 ? `${safeCount(report)} ${safeCount(report) === 1 ? "person" : "people"} nearby ${safeCount(report) === 1 ? "is" : "are"} safe` : "Be the first to say you're safe"}
+                {" · "}
+                <button type="button" onClick={() => setSafeHow(true)} className="font-semibold underline underline-offset-2">
+                  How it works
+                </button>
               </p>
             </div>
             <button
@@ -550,6 +556,7 @@ export default function ReportDetailPage() {
       </div>
 
       {newsInfo && <NewsExplainerSheet onClose={() => setNewsInfo(false)} />}
+      {safeHow && <SafeExplainerSheet onClose={() => setSafeHow(false)} />}
       {safeOpen && (
         <ImSafeSheet
           report={{ ...report, id }}
