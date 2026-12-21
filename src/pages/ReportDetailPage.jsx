@@ -15,7 +15,7 @@ import { markerIconFor } from "../lib/mapIcons";
 import { markMyReportOver } from "../lib/reports";
 import { binOwnReport, isBinned, restoreReport } from "../lib/bin";
 import { reporterLabel } from "../lib/submitReport";
-import { approxLabel, approxRadiusKm, approxZoom, circleStyle, isNews, newsOutlets } from "../lib/news";
+import { RECORD_TEXT, approxLabel, approxRadiusKm, approxZoom, circleStyle, isNews, isRecord, kidnapTally, newsOutlets } from "../lib/news";
 import { addUpdate, MAX_UPDATE, watchUpdates } from "../lib/updates";
 import { copyLink, logShare, reportUrl, shareText } from "../lib/share";
 import ShareSheet from "../components/ShareSheet";
@@ -130,6 +130,7 @@ export default function ReportDetailPage() {
   const cat = getCategory(report.typeValue);
   const status = getStatus(report.status).value;
   const over = isOver(report);
+  const tally = report.typeValue === "kidnapping" ? kidnapTally(report) : null;
   const coords = hasValidCoords(report.coords) ? report.coords : null;
   const url = reportUrl(id);
   const text = shareText(report);
@@ -229,6 +230,7 @@ export default function ReportDetailPage() {
           {over && status !== "resolved" && status !== "false" && <span className="h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center bg-slate-200 text-slate-700">Probably over</span>}
           {report.reporterKind === "guest" && <span className="h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center bg-amber-100 text-amber-800">Unverified guest</span>}
           {isNews(report) && <span className="h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center bg-indigo-100 text-indigo-800">From the news</span>}
+          {isRecord(report) && <span className="h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center bg-slate-800 text-white">Past incident · on record</span>}
           {!isNews(report) && report.newsLinks?.length > 0 && <span className="h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center bg-indigo-100 text-indigo-800">Also in the news</span>}
           {report.hidden && !binned && <span className="h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center bg-yellow-100 text-yellow-800">Hidden by moderators</span>}
         </div>
@@ -248,6 +250,30 @@ export default function ReportDetailPage() {
 
         {notice && <Message kind={notice.kind} onClose={() => setNotice(null)}>{notice.text}</Message>}
 
+        {tally && (
+          <div className="bg-white border border-slate-200 rounded-[18px] p-3.5" aria-label="Kidnapping count">
+            <p className="text-sm font-semibold mb-2">Where things stand</p>
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="rounded-xl bg-rose-50 py-2">
+                <p className="text-xl font-bold tabular-nums text-rose-800">{tally.taken || "–"}</p>
+                <p className="text-[11px] text-rose-800/80">abducted</p>
+              </div>
+              <div className="rounded-xl bg-green-50 py-2">
+                <p className="text-xl font-bold tabular-nums text-green-800">{tally.back}</p>
+                <p className="text-[11px] text-green-800/80">{tally.rescued >= tally.released + tally.escaped ? "rescued" : tally.released ? "released" : "escaped"}</p>
+              </div>
+              <div className={`rounded-xl py-2 ${tally.held ? "bg-amber-50" : "bg-slate-50"}`}>
+                <p className={`text-xl font-bold tabular-nums ${tally.held ? "text-amber-800" : "text-slate-700"}`}>{tally.held ?? "?"}</p>
+                <p className={`text-[11px] ${tally.held ? "text-amber-800/80" : "text-slate-500"}`}>still held</p>
+              </div>
+            </div>
+            <p className="mt-2 text-xs text-slate-500">
+              {tally.held === null ? "The news hasn't said how many were taken." : tally.held ? "Numbers from the news, updated as new stories come in." : "Everyone taken is accounted for, according to the news."}
+              {tally.killed ? ` ${tally.killed} killed.` : ""}
+            </p>
+          </div>
+        )}
+
         {isNews(report) && (
           <div className="bg-indigo-50 border border-indigo-100 rounded-[18px] p-3.5 space-y-2">
             <p className="text-sm font-semibold text-indigo-900 flex items-center gap-1.5">
@@ -255,7 +281,10 @@ export default function ReportDetailPage() {
               From the news
             </p>
             <p className="text-[13px] text-indigo-900/80">
-              The app found this in news reports and posted it automatically. The place and details come from the story and may not be exact.{" "}
+              {isRecord(report)
+                ? `Kept on record for reference and statistics, not as a live alert. ${RECORD_TEXT[report.source.record.phase] || RECORD_TEXT.live} `
+                : "The app found this in news reports and posted it automatically. "}
+              The place and details come from the story and may not be exact.{" "}
               <button type="button" onClick={() => setNewsInfo(true)} className="font-semibold text-indigo-700 underline underline-offset-2">
                 How does this work?
               </button>
