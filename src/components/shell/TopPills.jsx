@@ -59,18 +59,21 @@ export function AccountPill() {
   );
 }
 
-export default function TopPills() {
+export default function TopPills({ onSearch }) {
   return (
     <div className="flex items-center justify-between gap-2">
       <div className="min-w-0 flex items-center gap-2">
         <AreaPill />
-        <Link
-          to="/reports?search=1"
-          aria-label="Search reports"
-          className="shrink-0 h-10 w-10 rounded-full border border-slate-200 bg-white flex items-center justify-center text-slate-700 hover:bg-slate-50"
-        >
-          <Search size={18} aria-hidden="true" />
-        </Link>
+        {onSearch && (
+          <button
+            type="button"
+            onClick={onSearch}
+            aria-label="Search reports"
+            className="shrink-0 h-10 w-10 rounded-full border border-slate-200 bg-white flex items-center justify-center text-slate-700 hover:bg-slate-50"
+          >
+            <Search size={18} aria-hidden="true" />
+          </button>
+        )}
       </div>
       <AccountPill />
     </div>
