@@ -7,6 +7,7 @@
 import { getGeocodingProvider } from "./geocodeSettings";
 import { loadMapsGeocoding, shortNameFrom, withTimeout } from "./geocode";
 import { fromGoogle, fromPhoton } from "./areaTag";
+import { tr } from "../i18n";
 
 const NIGERIA_BBOX = "2.6,4.2,14.7,13.95"; // minLon,minLat,maxLon,maxLat
 const cache = new Map(); // query → results, for this visit
@@ -16,9 +17,7 @@ export const SEARCH_PAUSE_MS = { osm: 350, google: 700 };
 function photonLabel(p) {
   const street = [p.housenumber, p.street].filter(Boolean).join(" ");
   const title = p.name || street || p.district || p.city || p.county || p.state || "Unnamed place";
-  const parts = [p.name && street ? street : null, p.district, p.city || p.county, p.state].filter(
-    (x, i, a) => x && x !== title && a.indexOf(x) === i
-  );
+  const parts = [p.name && street ? street : null, p.district, p.city || p.county, p.state].filter((x, i, a) => x && x !== title && a.indexOf(x) === i);
   return { title, detail: parts.join(", ") };
 }
 
@@ -29,7 +28,7 @@ async function photon(q, near) {
     params.set("lon", near.lng.toFixed(4));
   }
   const res = await withTimeout(fetch(`https://photon.komoot.io/api/?${params}`), 8000, "Place search");
-  if (!res.ok) throw new Error(`Place search failed (HTTP ${res.status})`);
+  if (!res.ok) throw new Error(tr("Place search failed (HTTP {0})", res.status));
   const data = await res.json();
   return (data.features || [])
     .filter((f) => f.properties?.countrycode === "NG" || f.properties?.country === "Nigeria")

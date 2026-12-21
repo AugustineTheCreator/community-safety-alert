@@ -33,6 +33,7 @@ export function summarizeDay(day, records) {
     states: {},
     places: {},
     versions: {},
+    languages: {},
     hours: {},
     uids: [],
   };
@@ -51,6 +52,7 @@ export function summarizeDay(day, records) {
     bump(s.states, r.state);
     if (r.place) bump(s.places, r.place);
     bump(s.versions, r.version);
+    bump(s.languages, r.lang || "en");
     const at = typeof r.atMs === "number" ? r.atMs : null;
     if (at) bump(s.hours, new Date(at + 3600 * 1000).getUTCHours());
   }

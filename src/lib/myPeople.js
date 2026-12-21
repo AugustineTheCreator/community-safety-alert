@@ -7,6 +7,7 @@ import { PREFS_EVENT, savePref } from "./cloudPrefs";
 import { getCategory } from "../constants/categories";
 import { placeLabel, timeAgo } from "./format";
 import { reportUrl } from "./share";
+import { tr } from "../i18n";
 
 const KEY = "csa.myPeople.v1";
 export const MAX_PEOPLE = 8;
@@ -49,10 +50,10 @@ export const prettyPhone = (digits) => (digits.startsWith("234") && digits.lengt
 
 export function safeMessage(report, areaLabel) {
   if (report) {
-    const kind = getCategory(report.typeValue).short.toLowerCase();
-    return `I'm safe. There's a report of ${kind} near ${placeLabel(report)} (${timeAgo(report.createdAt).toLowerCase()}), but I'm okay. ${reportUrl(report.id)}`;
+    const kind = tr(getCategory(report.typeValue).short).toLowerCase();
+    return tr("I'm safe. There's a report of {0} near {1} ({2}), but I'm okay. {3}", kind, placeLabel(report), timeAgo(report.createdAt).toLowerCase(), reportUrl(report.id));
   }
-  return areaLabel ? `I'm safe. There are urgent reports around ${areaLabel}, but I'm okay.` : "I'm safe, just letting you know I'm okay.";
+  return areaLabel ? tr("I'm safe. There are urgent reports around {0}, but I'm okay.", tr(areaLabel)) : tr("I'm safe, just letting you know I'm okay.");
 }
 
 export const whatsappTo = (phone, text) => `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;

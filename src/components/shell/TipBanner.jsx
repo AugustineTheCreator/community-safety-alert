@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { X } from "lucide-react";
 import { useAuth } from "../../auth/authContext";
 import { markTipShown, nextTip } from "../../lib/tips";
+import { tr } from "../../i18n";
 
 // A tip that drops in from the top a few seconds after Home opens, at most once per visit,
 // and closes itself after 8 seconds. A bar along the bottom shrinks to show the time left;
@@ -49,7 +50,7 @@ export default function TipBanner() {
     <div className="fixed-layer fixed top-0 inset-x-0 z-[950] px-3 pt-[calc(10px+env(safe-area-inset-top))] pointer-events-none">
       <section
         role="status"
-        aria-label={tip.kicker}
+        aria-label={tr(tip.kicker)}
         onAnimationEnd={(e) => e.animationName === "csa-lift" && setTip(null)}
         onPointerEnter={() => setHeld(true)}
         onPointerLeave={() => setHeld(false)}
@@ -61,19 +62,19 @@ export default function TipBanner() {
           <Icon size={20} aria-hidden="true" />
         </span>
         <div className="flex-1 min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{tip.kicker}</p>
-          <p className="text-sm font-bold leading-snug">{tip.title}</p>
-          {tip.body && <p className="mt-0.5 text-[13px] text-slate-600 leading-snug">{tip.body}</p>}
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{tr(tip.kicker)}</p>
+          <p className="text-sm font-bold leading-snug">{tr(tip.title)}</p>
+          {tip.body && <p className="mt-0.5 text-[13px] text-slate-600 leading-snug">{tr(tip.body)}</p>}
           <div className="mt-2 flex gap-4 text-[13px] font-semibold">
             <Link to={tip.to} onClick={() => close()} className="text-blue-700">
-              {tip.cta}
+              {tr(tip.cta)}
             </Link>
             <button type="button" onClick={() => close()} className="text-slate-500">
-              Not now
+              {tr("Not now")}
             </button>
           </div>
         </div>
-        <button type="button" onClick={() => close()} aria-label="Close tip" className="h-8 w-8 -mr-1 -mt-1 flex items-center justify-center text-slate-400">
+        <button type="button" onClick={() => close()} aria-label={tr("Close tip")} className="h-8 w-8 -mr-1 -mt-1 flex items-center justify-center text-slate-400">
           <X size={16} aria-hidden="true" />
         </button>
         {/* Time left: shrinks over 8 seconds, then the tip closes. */}
@@ -89,6 +90,6 @@ export default function TipBanner() {
         </span>
       </section>
     </div>,
-    document.body
+    document.body,
   );
 }
