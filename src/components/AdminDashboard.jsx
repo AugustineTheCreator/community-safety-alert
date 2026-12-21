@@ -353,10 +353,11 @@ export default function AdminDashboard() {
 
 
   return (
-    <div className="max-w-6xl mx-auto px-4 pt-[calc(20px+env(safe-area-inset-top))] space-y-5 pb-12">
+    <div className="max-w-page mx-auto px-4 lg:px-8 pt-[calc(20px+env(safe-area-inset-top))] lg:pt-8 space-y-5 pb-12">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
         <div className="flex-1">
           <PageHeader
+            top
             title={isAdmin ? "Admin" : "Moderator"}
             subtitle={isAdmin ? "Review reports, manage people, see how the platform is growing" : "Review reports, keep the map honest"}
           />
@@ -368,7 +369,7 @@ export default function AdminDashboard() {
         )}
       </div>
 
-      <div ref={tabsRef} className="flex gap-1 bg-slate-200 p-1 rounded-full self-start w-fit max-w-full overflow-x-auto scroll-smooth [scrollbar-width:none]" role="tablist" aria-label="Admin sections">
+      <div ref={tabsRef} className="flex gap-1 bg-slate-200 p-1 rounded-full self-start w-fit max-w-full xl:w-full overflow-x-auto scroll-smooth [scrollbar-width:none]" role="tablist" aria-label="Admin sections">
         {[
           { value: "search", label: "Search", icon: Search, adminOnly: true },
           { value: "review", label: "Review", icon: ShieldCheck },
@@ -388,7 +389,7 @@ export default function AdminDashboard() {
               setPersonUid(null);
               setView(t.value);
             }}
-            className={`px-3.5 sm:px-5 py-2 rounded-full text-sm font-medium transition inline-flex items-center gap-1.5 whitespace-nowrap ${
+            className={`px-3.5 sm:px-5 xl:px-2 xl:flex-1 xl:justify-center py-2 rounded-full text-sm font-medium transition inline-flex items-center gap-1.5 whitespace-nowrap ${
               view === t.value ? "bg-blue-600 text-white shadow-sm" : "text-slate-700 hover:bg-slate-300/60"
             }`}
           >
@@ -418,7 +419,7 @@ export default function AdminDashboard() {
 
       {view === "review" && status === "loading" && <p className="text-slate-500">Loading reports…</p>}
       {view === "review" && status === "ready" && (
-        <div className="max-w-lg">
+        <div className="max-w-lg lg:max-w-none">
           <AdminQueue reports={reports} onEdit={isAdmin ? (r) => setEditing(r) : null} />
         </div>
       )}

@@ -17,6 +17,7 @@ import { Message } from "./ui";
 import { Bars, DayBars, ExportButton, Section, Tile, card } from "./StatsParts";
 import BulkBar, { SelectAllRow, SelectBox } from "./BulkBar";
 import { PreviewList } from "./FullList";
+import { AiDecisions, AiTuning } from "./AdminAiDecisions";
 import { reportActions, useSelection } from "../lib/bulkActions";
 import * as bulk from "../lib/bulk";
 
@@ -230,7 +231,7 @@ export default function AdminNews() {
   useEffect(() => watchRunnerState(setState, () => setState(null)), []);
   useEffect(() => watchNewsReports(setReports, () => setReports([])), []);
   const refreshRuns = () =>
-    loadRuns()
+    loadRuns(48)
       .then(setRuns)
       .catch((err) => {
         console.warn("[news] runs not available yet:", err?.code || err);
@@ -301,8 +302,13 @@ export default function AdminNews() {
   }, [list]);
 
   return (
-    <div className="space-y-6 max-w-3xl">
-      {notice && <Message kind={notice.kind} onClose={() => setNotice(null)}>{notice.text}</Message>}
+    // Desktop: two columns, with the chart and the reports across both.
+    <div className="space-y-6 xl:space-y-0 xl:grid xl:grid-cols-2 xl:gap-x-5 xl:gap-y-7 xl:items-start">
+      {notice && (
+        <div className="xl:col-span-2 lg:sticky lg:top-4 z-20">
+          <Message kind={notice.kind} onClose={() => setNotice(null)}>{notice.text}</Message>
+        </div>
+      )}
 
       <Section title="News runner" subtitle="Reads Nigerian news every 30 minutes and posts incidents as “From the news” reports.">
         <div className={`${card} space-y-3`}>
@@ -344,7 +350,7 @@ export default function AdminNews() {
         )}
 
         {state && (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-2 gap-2">
             <Tile label="Last run" value={ago(state.lastRunAt)} hint={`${NEWS_MODES.find((m) => m.value === state.lastMode)?.label || ""} · ${((state.lastMs || 0) / 1000).toFixed(1)} s`} />
             <Tile label="Stories read" value={state.lastCounts?.fetched ?? 0} hint={`${state.lastCounts?.fresh ?? 0} new this run`} />
             <Tile
@@ -359,7 +365,7 @@ export default function AdminNews() {
         {state && (
           <p className={`text-xs rounded-xl px-3 py-2 ${state.lastAi ? (state.lastAi.errors ? "bg-amber-50 text-amber-900" : "bg-teal-50 text-teal-900") : "bg-slate-50 text-slate-600"}`}>
             {state.lastAi
-              ? `AI reader (${state.lastAi.provider}) on the last run: read ${state.lastCounts?.aiAsked ?? 0} stories, answered ${state.lastCounts?.aiAnswered ?? 0}, changed ${state.lastCounts?.aiChanged ?? 0} decisions.${state.lastAi.errors ? ` ${state.lastAi.errors} failed (${state.lastAi.quota ? "free daily limit reached, rules only until it resets" : state.lastAi.lastError}).` : ""}`
+              ? `AI reader (${state.lastAi.provider}) on the last run: read ${state.lastCounts?.aiAnswered ?? 0} ${state.lastCounts?.aiAnswered === 1 ? "story" : "stories"}${state.lastCounts?.aiScanned ? ` and looked through ${state.lastCounts.aiScanned} headlines` : ""}, and changed ${state.lastCounts?.aiChanged ?? 0}. See each one under AI decisions.${state.lastCounts?.aiLeft ? ` ${state.lastCounts.aiLeft} left to the rules, to stay within the free limit.` : state.lastAi.quota ? " The free limit is used up for now, so the rules carry on alone." : state.lastAi.errors ? ` ${state.lastAi.errors} failed (${state.lastAi.lastError}).` : ""}`
               : "AI reader is off: the runner uses its rules only. Save a free Gemini or Groq key in Admin → Settings → AI reader to turn it on."}
           </p>
         )}
@@ -381,7 +387,10 @@ export default function AdminNews() {
         </Section>
       )}
 
-      <Section title="Published per day" subtitle="Last 14 days.">
+      <AiDecisions runs={runs} requests={requestByUrl} onPublish={publishAnyway} onNotice={setNotice} />
+      <AiTuning on={Boolean(state?.lastAi)} onNotice={setNotice} />
+
+      <Section title="Published per day" subtitle="Last 14 days." className="xl:col-span-2">
         <DayBars data={days} color="#4f46e5" label="News reports published" span="14 days" />
         <div className="grid sm:grid-cols-2 gap-3">
           <Bars title="Reports by outlet (first to report)" rows={byOutlet} color="#4f46e5" />
@@ -390,6 +399,7 @@ export default function AdminNews() {
       </Section>
 
       <Section
+        className="xl:col-span-2"
         title="News reports"
         subtitle={reports ? `${live.length} live · ${binnedCount} in the Bin` : "Loading…"}
         action={reports?.length ? <ExportButton onClick={() => downloadCsv("news-reports", list, REPORT_COLUMNS)} /> : null}
@@ -533,7 +543,7 @@ export default function AdminNews() {
         <EditReportModal report={editing} asAdmin onClose={() => setEditing(null)} onSaved={() => setNotice({ kind: "success", text: "Place updated. The runner will remember it was wrong." })} />
       )}
 
-      <p className="text-xs text-slate-500 flex items-center gap-1.5">
+      <p className="xl:col-span-2 text-xs text-slate-500 flex items-center gap-1.5">
         <Newspaper size={14} aria-hidden="true" />
         The app keeps only each story's headline and link, and writes its own short summary.
       </p>
