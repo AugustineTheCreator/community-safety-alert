@@ -5,6 +5,10 @@ import { downloadCsv, tsDate } from "../lib/csv";
 import { watchAdminLog } from "../lib/adminLog";
 import { formatTime } from "../lib/format";
 import { Message } from "./ui";
+import { useShowMore } from "../lib/useShowMore";
+import { ShowMoreButton } from "./FullList";
+import PillSelect from "./PillSelect";
+import { ExportButton } from "./StatsParts";
 
 const ACTIONS = {
   status: { verb: "changed the status of a report", icon: BadgeCheck, tone: "bg-blue-50 text-blue-700" },
@@ -67,18 +71,17 @@ export default function AdminActivity() {
     return entries.filter((e) => e.action === filter);
   }, [entries, filter]);
 
+  const page = useShowMore(shown, 30, filter);
   return (
     <section className="space-y-4">
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <p className="text-sm text-gray-600">
-          Every admin and moderator action is recorded here automatically. Entries can't be edited or deleted.
-        </p>
-        <div className="flex gap-2">
-        <button
-          type="button"
-          disabled={!shown.length}
-          onClick={() =>
-            downloadCsv("activity", shown, [
+      <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+        <p className="text-sm text-slate-600">Every admin and moderator action is recorded here automatically. Entries can't be edited or deleted.</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <PillSelect label="Filter activity" value={filter} onChange={setFilter} active={filter !== "all"} options={FILTERS} />
+          <ExportButton
+            label={`Export ${shown.length}`}
+            onClick={() =>
+              downloadCsv("activity", shown, [
               { label: "When", value: (e) => tsDate(e.at) },
               { label: "By", value: (e) => e.adminName },
               { label: "By (user ID)", value: (e) => e.adminUid },
@@ -88,23 +91,8 @@ export default function AdminActivity() {
               { label: "Report ID", value: (e) => e.reportId || "" },
               { label: "Person (user ID)", value: (e) => e.targetUid || "" },
             ])
-          }
-          className="px-3 py-2.5 border border-gray-300 rounded-lg text-sm font-medium bg-white hover:bg-gray-50 disabled:opacity-50"
-        >
-          Export CSV
-        </button>
-        <select
-          aria-label="Filter activity"
-          value={filter}
-          onChange={(e) => setFilter(e.target.value)}
-          className="px-3 py-2.5 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-        >
-          {FILTERS.map((f) => (
-            <option key={f.value} value={f.value}>
-              {f.label}
-            </option>
-          ))}
-        </select>
+            }
+          />
         </div>
       </div>
 
@@ -112,8 +100,8 @@ export default function AdminActivity() {
       {!entries && !error && <p className="text-gray-500">Loading activity…</p>}
 
       {entries && (
-        <ol className="bg-white rounded-2xl border border-gray-100 shadow-sm divide-y divide-gray-100">
-          {shown.map((e) => {
+        <ol className="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100">
+          {page.visible.map((e) => {
             const meta = ACTIONS[e.action] || ACTIONS.edit;
             const Icon = meta.icon;
             return (
@@ -148,6 +136,9 @@ export default function AdminActivity() {
             </li>
           )}
         </ol>
+      )}
+      {entries && (
+        <ShowMoreButton more={page.more} onClick={page.showMore} />
       )}
     </section>
   );
