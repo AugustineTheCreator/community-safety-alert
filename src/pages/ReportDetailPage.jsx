@@ -406,7 +406,7 @@ export default function ReportDetailPage() {
         )}
         {mine && !binned && report.hidden && report.hiddenBy === "auto" && (
           <div role="status" className="bg-amber-50 border border-amber-200 rounded-[18px] p-3.5 text-sm text-amber-900">
-            {tr("Your report was hidden automatically because it breaks the reporting rules (for example a phone number, a link, an insult or naming a suspect). Tap Edit to fix it: it will be checked again within about 10 minutes.")}
+            {tr("Your report was hidden automatically because it breaks the reporting rules (for example a phone number, a link, an insult or naming a suspect). Tap Edit to fix it: it will be checked again within about 30 minutes.")}
           </div>
         )}
         {mine && !binned && (

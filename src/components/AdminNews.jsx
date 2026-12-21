@@ -360,7 +360,7 @@ export default function AdminNews() {
           <p className={`text-xs rounded-xl px-3 py-2 ${state.lastAi ? (state.lastAi.errors ? "bg-amber-50 text-amber-900" : "bg-teal-50 text-teal-900") : "bg-slate-50 text-slate-600"}`}>
             {state.lastAi
               ? `AI reader (${state.lastAi.provider}) on the last run: read ${state.lastCounts?.aiAsked ?? 0} stories, answered ${state.lastCounts?.aiAnswered ?? 0}, changed ${state.lastCounts?.aiChanged ?? 0} decisions.${state.lastAi.errors ? ` ${state.lastAi.errors} failed (${state.lastAi.quota ? "free daily limit reached, rules only until it resets" : state.lastAi.lastError}).` : ""}`
-              : "AI reader is off: the runner uses its rules only. Add a GEMINI_API_KEY or GROQ_API_KEY secret in GitHub (Settings → Secrets and variables → Actions) to turn it on."}
+              : "AI reader is off: the runner uses its rules only. Save a free Gemini or Groq key in Admin → Settings → AI reader to turn it on."}
           </p>
         )}
       </Section>
