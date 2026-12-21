@@ -1,7 +1,7 @@
 // One report: map, badges, "Is it still happening?", updates timeline, confirm and share.
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ChevronLeft, ChevronRight, Copy, ExternalLink, Flag, Loader2, Navigation, Newspaper, SearchX, Send, Share2, UserCheck, Users } from "lucide-react";
+import { ChevronLeft, ChevronRight, Copy, ExternalLink, Flag, HeartHandshake, Loader2, Navigation, Newspaper, SearchX, Send, Share2, UserCheck, Users } from "lucide-react";
 import { doc, onSnapshot, updateDoc } from "firebase/firestore";
 import { Circle, MapContainer, Marker, TileLayer } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
@@ -9,7 +9,7 @@ import { db } from "../firebase";
 import { useAuth } from "../auth/authContext";
 import { useAppState } from "../state/appState";
 import { getCategory, getStatus, hasValidCoords } from "../constants/categories";
-import { confirmCount, flagCount, isOver, overCount, setVote, watchMyVote } from "../lib/community";
+import { confirmCount, flagCount, isOver, offersSafe, overCount, safeCount, setVote, watchMyVote } from "../lib/community";
 import { placeLabel, timeAgo } from "../lib/format";
 import { markerIconFor } from "../lib/mapIcons";
 import { markMyReportOver } from "../lib/reports";
@@ -21,6 +21,7 @@ import { copyLink, logShare, reportUrl, shareText } from "../lib/share";
 import ShareSheet from "../components/ShareSheet";
 import NewsExplainerSheet from "../components/NewsExplainer";
 import EditReportModal from "../components/EditReportModal";
+import ImSafeSheet from "../components/ImSafeSheet";
 import { SeverityPill } from "../components/ReportRow";
 import ReporterBadge from "../components/ReporterBadge";
 import { useReporterBadge } from "../lib/useReporterBadge";
@@ -77,6 +78,7 @@ export default function ReportDetailPage() {
   const [editing, setEditing] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [newsInfo, setNewsInfo] = useState(false);
+  const [safeOpen, setSafeOpen] = useState(false);
 
   useEffect(
     () =>
@@ -99,6 +101,8 @@ export default function ReportDetailPage() {
   const confirmed = useMyVote("confirm", id, user?.uid, canVote);
   const saidOver = useMyVote("over", id, user?.uid, canVote);
   const flagged = useMyVote("flag", id, user?.uid, canVote);
+  // "I'm safe" is open to guests too, and to the reporter.
+  const markedSafe = useMyVote("safe", id, user?.uid, Boolean(user && report));
   const badge = useReporterBadge(report?.userId, report?.reporterKind === "member");
   const suspension = useSuspension(user?.uid);
 
@@ -149,6 +153,22 @@ export default function ReportDetailPage() {
     } finally {
       setBusy(null);
     }
+  }
+
+  async function markSafe(on) {
+    if (!user) {
+      setSafeOpen(true);
+      return;
+    }
+    setBusy("safe");
+    try {
+      if (on !== markedSafe) await setVote("safe", id, user.uid, on);
+    } catch (err) {
+      console.warn("[safe]", err?.code || err);
+    } finally {
+      setBusy(null);
+    }
+    if (on) setSafeOpen(true);
   }
 
   async function postUpdate(e) {
@@ -369,6 +389,28 @@ export default function ReportDetailPage() {
           </div>
         )}
 
+        {offersSafe(report) && (
+          <div className="bg-green-50 border border-green-200 rounded-[18px] px-3.5 py-3 flex items-center gap-3">
+            <span className="h-10 w-10 shrink-0 rounded-xl bg-green-600 text-white flex items-center justify-center">
+              <HeartHandshake size={20} aria-hidden="true" />
+            </span>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-semibold text-green-900">{markedSafe ? "You're marked safe" : "Near this? Tell your people you're okay"}</p>
+              <p className="text-xs text-green-800/80">
+                {safeCount(report) > 0 ? `${safeCount(report)} ${safeCount(report) === 1 ? "person" : "people"} nearby ${safeCount(report) === 1 ? "is" : "are"} safe` : "Be the first to say you're safe"}
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={busy === "safe"}
+              onClick={() => (markedSafe ? setSafeOpen(true) : markSafe(true))}
+              className="h-10 px-4 shrink-0 rounded-xl bg-green-600 text-white text-sm font-semibold disabled:opacity-60"
+            >
+              {markedSafe ? "Tell people" : "I'm safe"}
+            </button>
+          </div>
+        )}
+
         {!mine && !over && (
           <div className="bg-white border border-slate-200 rounded-[18px] px-3.5 py-3 space-y-2.5">
             <p className="text-sm font-semibold">Is it still happening?</p>
@@ -479,6 +521,14 @@ export default function ReportDetailPage() {
       </div>
 
       {newsInfo && <NewsExplainerSheet onClose={() => setNewsInfo(false)} />}
+      {safeOpen && (
+        <ImSafeSheet
+          report={{ ...report, id }}
+          counted={user && markedSafe ? true : null}
+          onUndo={() => markSafe(false)}
+          onClose={() => setSafeOpen(false)}
+        />
+      )}
 
       {sharing && (
         <ShareSheet report={report} text={text} url={url} title={mine ? "Share your report" : "Warn people about this"} onClose={() => setSharing(false)} />

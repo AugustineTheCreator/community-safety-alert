@@ -1,7 +1,9 @@
 // Your account (opened from the avatar pill): profile, stats, my reports and settings.
 import { useState } from "react";
 import { Link, Navigate } from "react-router-dom";
-import { BadgeCheck, ChevronRight, Download, FileText, LogOut, MapPin, ShieldCheck, Sparkles, UserPlus } from "lucide-react";
+import { BadgeCheck, ChevronRight, Download, FileText, HeartHandshake, LogOut, MapPin, ShieldCheck, Sparkles, UserPlus } from "lucide-react";
+import ImSafeSheet from "../components/ImSafeSheet";
+import { getMyPeople } from "../lib/myPeople";
 import { useAuth } from "../auth/authContext";
 import { useAppState } from "../state/appState";
 import { useAlerts } from "../lib/alertsContext";
@@ -132,6 +134,8 @@ export default function AccountPage() {
   const [showReports, setShowReports] = useState(false);
   const [install, setInstall] = useState(false);
   const [inviting, setInviting] = useState(false);
+  const [peopleOpen, setPeopleOpen] = useState(false);
+  const [myPeopleCount, setMyPeopleCount] = useState(() => getMyPeople().length);
   const [tips, setTips] = useState(tipsEnabled);
 
   if (!ready) return <p className="text-center text-slate-500 py-16">Loading…</p>;
@@ -183,6 +187,7 @@ export default function AccountPage() {
         <Row icon={FileText} label="My reports" value={String(reports.length)} onClick={() => setShowReports((s) => !s)} />
         <Row icon={MapPin} label="My area" value={area ? area.label : "Not set"} onClick={openAreaPicker} />
         <Row icon={Download} label="Install the app" onClick={() => setInstall(true)} />
+        <Row icon={HeartHandshake} label="My people" value={myPeopleCount ? `${myPeopleCount} saved` : "For “I'm safe”"} onClick={() => setPeopleOpen(true)} />
         <Row icon={UserPlus} label="Invite people" value="Share the app" onClick={() => setInviting(true)} />
         <label className="w-full flex items-center gap-3 px-3.5 h-14 cursor-pointer">
           <Sparkles size={20} className="text-slate-500 shrink-0" aria-hidden="true" />
@@ -228,6 +233,15 @@ export default function AccountPage() {
         User ID (an admin may ask for it): <span className="select-all font-mono">{user.uid}</span>
       </p>
       {install && <InstallSheet onClose={() => setInstall(false)} />}
+      {peopleOpen && (
+        <ImSafeSheet
+          manageOnly
+          onClose={() => {
+            setPeopleOpen(false);
+            setMyPeopleCount(getMyPeople().length);
+          }}
+        />
+      )}
       {inviting && <ShareSheet text={APP_SHARE_TEXT} url={appUrl()} title="Invite people" onClose={() => setInviting(false)} />}
     </div>
   );

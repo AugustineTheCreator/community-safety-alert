@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Eye, Mail, Megaphone, Shield, ShieldCheck, TriangleAlert, UserCheck } from "lucide-react";
+import { Eye, HeartHandshake, Mail, Megaphone, Shield, ShieldCheck, TriangleAlert, UserCheck } from "lucide-react";
 import { getSeverity, getStatus } from "../constants/categories";
 import { hasBeenWelcomed, inArea, markWelcomed } from "../lib/area";
 import { isOver } from "../lib/community";
@@ -10,6 +10,7 @@ import { useAppState } from "../state/appState";
 import AreaPicker from "../components/AreaPicker";
 import TopPills from "../components/shell/TopPills";
 import HomeSearch from "../components/home/HomeSearch";
+import ImSafeSheet from "../components/ImSafeSheet";
 import TipBanner from "../components/shell/TipBanner";
 import GoogleButton from "../components/shell/GoogleButton";
 import InstallStrip from "../components/InstallPrompt";
@@ -183,6 +184,7 @@ function Home() {
   );
   const latest = active.slice(0, 5);
   const [searching, setSearching] = useState(false);
+  const [safeOpen, setSafeOpen] = useState(false);
   const closeSearch = useCallback(() => setSearching(false), []);
 
   return (
@@ -194,18 +196,18 @@ function Home() {
       <WeatherCard area={area} />
 
       {urgent.length > 0 && (
-        <Link
-          to="/nearby"
-          className="bg-orange-50 border border-orange-200 rounded-2xl px-3.5 py-3 flex items-center gap-2.5"
-          role="status"
-        >
+        <div className="bg-orange-50 border border-orange-200 rounded-2xl pl-3.5 pr-2 py-2 flex items-center gap-2.5" role="status">
           <TriangleAlert size={20} className="text-orange-700 shrink-0" aria-hidden="true" />
-          <span className="flex-1 text-sm font-semibold text-orange-800">
-            {urgent.length} urgent report{urgent.length === 1 ? "" : "s"} {area ? "near you" : ""} today
-          </span>
-          <span className="text-[13px] font-semibold text-orange-700">View</span>
-        </Link>
+          <Link to="/nearby" className="flex-1 min-w-0 py-1 text-sm font-semibold text-orange-800">
+            {urgent.length} urgent report{urgent.length === 1 ? "" : "s"} {area ? "near you" : ""} today <span className="text-orange-700 font-semibold whitespace-nowrap">· View</span>
+          </Link>
+          <button type="button" onClick={() => setSafeOpen(true)} className="h-9 px-3 shrink-0 rounded-xl bg-green-600 text-white text-[13px] font-semibold inline-flex items-center gap-1.5">
+            <HeartHandshake size={15} aria-hidden="true" />
+            I'm safe
+          </button>
+        </div>
       )}
+      {safeOpen && <ImSafeSheet report={urgent.length === 1 ? urgent[0] : null} areaLabel={area?.label} onClose={() => setSafeOpen(false)} />}
 
       {status === "loading" && <p className="text-sm text-slate-500 py-4 text-center">Loading reports…</p>}
       {status === "error" && <Message kind="error">Reports can't be loaded right now. Check your connection.</Message>}
