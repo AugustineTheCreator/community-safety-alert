@@ -2878,5 +2878,47 @@
   "where": [
    "auth/authContext"
   ]
+ },
+ {
+  "en": "Use a password with at least 6 characters.",
+  "where": [
+   "auth/authContext"
+  ]
+ },
+ {
+  "en": "An account with this email already exists. Sign in instead.",
+  "where": [
+   "auth/authContext"
+  ]
+ },
+ {
+  "en": "Email or password is incorrect.",
+  "where": [
+   "auth/authContext"
+  ]
+ },
+ {
+  "en": "Too many attempts. Please wait a few minutes and try again.",
+  "where": [
+   "auth/authContext"
+  ]
+ },
+ {
+  "en": "The sign-in window was closed before finishing.",
+  "where": [
+   "auth/authContext"
+  ]
+ },
+ {
+  "en": "Your browser blocked the sign-in window. Allow pop-ups for this site and try again.",
+  "where": [
+   "auth/authContext"
+  ]
+ },
+ {
+  "en": "Network error. Check your connection and try again.",
+  "where": [
+   "auth/authContext"
+  ]
  }
 ]
