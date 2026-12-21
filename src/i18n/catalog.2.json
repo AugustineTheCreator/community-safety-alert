@@ -1,11 +1,5 @@
 [
  {
-  "en": "The sign-in window was closed before finishing.",
-  "where": [
-   "auth/authContext"
-  ]
- },
- {
   "en": "Your browser blocked the sign-in window. Allow pop-ups for this site and try again.",
   "where": [
    "auth/authContext"
@@ -1931,6 +1925,18 @@
   "en": "See why",
   "where": [
    "constants/safety"
+  ]
+ },
+ {
+  "en": "Google Gemini",
+  "where": [
+   "lib/aiSettings"
+  ]
+ },
+ {
+  "en": "Groq",
+  "where": [
+   "lib/aiSettings"
   ]
  },
  {
