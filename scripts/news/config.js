@@ -61,17 +61,33 @@ export const RUNNER_UID = "news-runner";
 
 // The AI reader (ai.js). Off unless a key is set as a GitHub Actions secret:
 //   GEMINI_API_KEY (Google AI Studio, free tier) or GROQ_API_KEY (console.groq.com, free tier).
-// AI_MODEL overrides the model. Stories go in batches; the caps keep a day's use inside the free
-// limits (48 runs a day × maxCallsPerRun calls).
+// or as a key saved in Admin → Settings → AI reader. AI_MODEL overrides the model. aiClient.js keeps
+// each day's use inside the free limits below.
 export const AI = {
-  batch: 8,
-  maxCallsPerRun: 8,
-  maxStories: 64,
+  maxCallsPerRun: 3, // news requests in one run (moderation has its own)
+  maxHeadlines: 40, // headlines the rules threw out, scanned for missed incidents
+  maxRecheck: 3, // live reports posted without the AI, checked per run
   timeoutMs: 45000,
-  articleChars: 1600,
-  sure: 0.7, // how sure the AI must be before its verdict changes a decision
+  articleChars: 1400,
+  maxOutput: 2200, // tokens for the answer (thinking included)
+  sure: 0.7, // how sure the AI must be before its verdict changes a decision (Admin → News)
+  // Share of the day's free allowance kept back for auto-moderation and "Publish anyway" days.
+  reserve: 0.15,
+  // Free limits, per model (checked December 2026). rpd = requests a day, tpm/tpd = tokens a
+  // minute/day. The second model has its own allowance and takes over when the first runs out.
   providers: {
-    gemini: { env: "GEMINI_API_KEY", url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", model: "gemini-flash-lite-latest" },
-    groq: { env: "GROQ_API_KEY", url: "https://api.groq.com/openai/v1/chat/completions", model: "openai/gpt-oss-20b" },
+    gemini: {
+      env: "GEMINI_API_KEY",
+      url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+      models: ["gemini-flash-lite-latest"],
+      limits: { rpd: 400, tpm: 100000, tpd: 2000000 },
+    },
+    groq: {
+      env: "GROQ_API_KEY",
+      url: "https://api.groq.com/openai/v1/chat/completions",
+      models: ["openai/gpt-oss-120b", "openai/gpt-oss-20b"],
+      limits: { rpd: 100, tpm: 8000, tpd: 200000 },
+      extra: { reasoning_effort: "low" },
+    },
   },
 };
