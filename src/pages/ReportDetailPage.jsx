@@ -201,7 +201,7 @@ export default function ReportDetailPage() {
 
   return (
     // Desktop: the details on the left; the map and the main buttons stay in view on the right.
-    <div className="max-w-lg mx-auto pb-[calc(100px+env(safe-area-inset-bottom))] lg:max-w-3xl xl:max-w-[1200px] lg:px-8 lg:pt-8 lg:pb-12 lg:grid xl:grid-cols-[minmax(0,1fr)_400px] lg:gap-6 xl:gap-8 lg:items-start">
+    <div className="max-w-lg mx-auto pb-[calc(100px+env(safe-area-inset-bottom))] lg:max-w-page lg:px-8 lg:pt-8 lg:pb-12 lg:grid xl:grid-cols-[minmax(0,1fr)_400px] lg:gap-6 xl:gap-8 lg:items-start">
       <aside className="contents lg:block xl:col-start-2 xl:row-start-1 xl:sticky xl:top-6">
       <div className="relative h-[200px] bg-slate-200 overflow-hidden lg:h-[300px] xl:h-[360px] lg:rounded-[22px] lg:border lg:border-slate-200">
         {coords ? (
