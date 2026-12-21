@@ -51,12 +51,16 @@ body { -webkit-tap-highlight-color: transparent; }
 /* Desktop: pop-ups are windows in the middle of the page, so they fade and grow a little. */
 @keyframes csa-pop { from { transform: scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes csa-pop-out { from { transform: none; opacity: 1; } to { transform: scale(.96); opacity: 0; } }
+@keyframes csa-note-in { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes csa-note-out { from { transform: none; opacity: 1; } to { transform: translateY(16px); opacity: 0; } }
 @media (min-width: 1024px) {
+  .note-corner.anim-drop { animation: csa-note-in 0.25s ease-out; }
+  .note-corner.anim-lift { animation: csa-note-out 0.25s ease-in forwards; }
   .sheet-in { animation: csa-pop 0.18s ease-out; }
   .sheet-out { animation: csa-pop-out 0.18s ease-in forwards; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .anim-drop, .anim-rise, .anim-fade, .anim-fade-out, .anim-sink, .anim-lift, .tip-countdown, .sheet-in, .sheet-out { animation: none; }
+  .anim-drop, .anim-rise, .anim-fade, .anim-fade-out, .anim-sink, .anim-lift, .tip-countdown, .sheet-in, .sheet-out, .note-corner.anim-drop, .note-corner.anim-lift { animation: none; }
 }
 
 /* We draw our own clear (✕) button in search boxes. */

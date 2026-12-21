@@ -6,9 +6,9 @@ import { getCategory, getSeverity, getStatus } from "../constants/categories";
 import { confirmCount, flagCount, isOver } from "../lib/community";
 import { adminModerate, adminSetStatus } from "../lib/reports";
 import { placeLabel, timeAgo } from "../lib/format";
-import { Message } from "./ui";
 import { useShowMore } from "../lib/useShowMore";
 import { ShowMoreButton } from "./FullList";
+import AdminNotice from "./AdminNotice";
 
 const QUEUES = [
   { id: "review", label: "To review" },
@@ -169,7 +169,7 @@ export default function AdminQueue({ reports, onEdit }) {
           </button>
         ))}
       </div>
-      {notice && <Message kind={notice.kind} onClose={() => setNotice(null)}>{notice.text}</Message>}
+      <AdminNotice notice={notice} onClose={() => setNotice(null)} />
       {list.length === 0 && <p className="text-sm text-slate-600 text-center py-6">Nothing here. All caught up.</p>}
       <div className="space-y-3 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-4 lg:items-start">
         {page.visible.map((r) => (

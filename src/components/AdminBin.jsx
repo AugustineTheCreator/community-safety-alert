@@ -16,6 +16,7 @@ import { bulkDeleteForever, bulkRestore } from "../lib/bulk";
 import { useShowMore } from "../lib/useShowMore";
 import { ShowMoreButton } from "./FullList";
 import PillSelect from "./PillSelect";
+import AdminNotice from "./AdminNotice";
 
 const card = "bg-white border border-slate-200 rounded-[20px]";
 const ms = (ts) => (ts?.toMillis ? ts.toMillis() : Date.now());
@@ -182,7 +183,7 @@ export default function AdminBin() {
         </div>
       </div>
 
-      {notice && <Message kind={notice.kind} onClose={() => setNotice(null)}>{notice.text}</Message>}
+      <AdminNotice notice={notice} onClose={() => setNotice(null)} />
 
       {list.length === 0 ? (
         <p className={`${card} p-6 text-center text-sm text-slate-500`}>The Bin is empty.</p>

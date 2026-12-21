@@ -42,7 +42,7 @@ export default function SideNav() {
       <button
         type="button"
         onClick={report}
-        className="mt-6 h-12 rounded-xl bg-red-600 text-white font-semibold flex items-center justify-center gap-2 shadow-[0_8px_20px_rgba(220,38,38,0.25)] hover:bg-red-700"
+        className="mt-6 h-12 shrink-0 rounded-xl bg-red-600 text-white font-semibold flex items-center justify-center gap-2 shadow-[0_8px_20px_rgba(220,38,38,0.25)] hover:bg-red-700"
       >
         <Plus size={20} strokeWidth={2.5} aria-hidden="true" />
         {tr("Report an incident")}
@@ -82,7 +82,7 @@ export default function SideNav() {
         </button>
       </div>
 
-      <div className="mt-auto space-y-3">
+      <div className="mt-auto pt-5 space-y-3">
         <div className="rounded-2xl bg-red-50 border border-red-100 p-3">
           <p className="text-[13px] font-semibold text-red-800">{tr("In danger right now?")}</p>
           <div className="mt-2 space-y-1.5">
