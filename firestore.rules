@@ -270,7 +270,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['action','reportId','summary','details','adminUid','adminName','at','targetUid'])
         && request.resource.data.keys().hasAll(['action','adminUid','at'])
         && request.resource.data.action in ['status','hide','unhide','edit','delete','geocoding',
-                                            'badge','moderator','suspend','unsuspend','move','bin','restore','news','push','languages']
+                                            'badge','moderator','suspend','unsuspend','move','bin','restore','news','push','languages','moderation']
         // Moderators can only log the report reviews they're allowed to do.
         && (isAdmin() || request.resource.data.action in ['status','hide','unhide'])
         && (request.resource.data.get('targetUid', null) == null || request.resource.data.targetUid is string)
@@ -351,7 +351,10 @@ service cloud.firestore {
       allow read: if true;
       allow write: if isAdmin()
         && request.resource.data.updatedAt == request.time
-        && ((id == 'languages'
+        && ((id == 'moderation'
+             && request.resource.data.keys().hasOnly(['enabled','autoHide','updatedAt'])
+             && request.resource.data.enabled is bool && request.resource.data.autoHide is bool)
+          || (id == 'languages'
              && request.resource.data.keys().hasOnly(['enabled','off','updatedAt'])
              && request.resource.data.enabled is bool
              && request.resource.data.off is list && request.resource.data.off.size() <= 4)
