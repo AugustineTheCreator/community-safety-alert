@@ -71,7 +71,7 @@ export default function AllReportsPage() {
   const scope = chosenArea ? `in ${chosenArea.label}` : "across Nigeria";
 
   return (
-    <div className="max-w-2xl lg:max-w-[1320px] mx-auto px-4 lg:px-8 pt-[calc(20px+env(safe-area-inset-top))] lg:pt-8 pb-nav space-y-3">
+    <div className="max-w-2xl lg:max-w-page mx-auto px-4 lg:px-8 pt-[calc(20px+env(safe-area-inset-top))] lg:pt-8 pb-nav space-y-3">
       <PageHeader title={tr("All reports")} subtitle={tr("Everything reported on the platform")} back={desktop ? null : -1} />
       <div className="relative">
         <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true" />

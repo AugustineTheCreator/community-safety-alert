@@ -42,7 +42,7 @@ export default function AreaPage() {
 
   if (!area)
     return (
-      <div className="max-w-lg lg:max-w-3xl mx-auto px-4 lg:px-8 pt-[calc(20px+env(safe-area-inset-top))] lg:pt-8 pb-nav space-y-4">
+      <div className="max-w-lg lg:max-w-page mx-auto px-4 lg:px-8 pt-[calc(20px+env(safe-area-inset-top))] lg:pt-8 pb-nav space-y-4">
         <PageHeader title={tr("Your area")} subtitle={tr("How safe it's been lately")} />
         <div className={`${card} text-center space-y-3`}>
           <MapPin size={32} className="mx-auto text-blue-600" aria-hidden="true" />
@@ -59,11 +59,11 @@ export default function AreaPage() {
   const typeMax = Math.max(1, ...(s?.types || []).map((t) => t.count));
 
   return (
-    <div className="max-w-lg lg:max-w-3xl mx-auto px-4 lg:px-8 pt-[calc(20px+env(safe-area-inset-top))] lg:pt-8 pb-nav space-y-3.5">
+    <div className="max-w-lg lg:max-w-page mx-auto px-4 lg:px-8 pt-[calc(20px+env(safe-area-inset-top))] lg:pt-8 pb-nav space-y-3.5">
       <PageHeader title={tr("Your area")} subtitle={tr("{0} · last {1} weeks", tr(area.label), WEEKS)} />
       {status === "loading" && <p className="text-sm text-slate-500 text-center py-6">{tr("Loading…")}</p>}
       {s && status !== "loading" && (
-        <>
+        <div className="space-y-3.5 xl:space-y-0 xl:columns-2 xl:gap-6 xl:[&>*]:break-inside-avoid xl:[&>*]:mb-5">
           <section className={`border rounded-[20px] p-4 ${TONE[level.tone]}`} aria-label={tr("Safety level this week")}>
             <p className="text-xs font-semibold uppercase tracking-wide opacity-70">{tr("This week")}</p>
             <div className="mt-1 flex items-center gap-2">
@@ -96,8 +96,8 @@ export default function AreaPage() {
           {s.total === 0 ? (
             <div className={`${card} text-sm text-slate-600 text-center`}>{tr("No reports in {0} in the last {1} weeks.", tr(area.label), WEEKS)}</div>
           ) : (
-            <>
-              <section className={card} aria-labelledby="most-title">
+            <div className="contents">
+              <section className={`${card} max-xl:!mt-3.5 xl:mb-5 xl:break-inside-avoid`} aria-labelledby="most-title">
                 <h2 id="most-title" className="text-[15px] font-bold mb-2.5">
                   {tr("What happens most")}
                 </h2>
@@ -119,7 +119,7 @@ export default function AreaPage() {
                   })}
                 </ul>
               </section>
-              <section className={card} aria-labelledby="when-title">
+              <section className={`${card} max-xl:!mt-3.5 xl:mb-5 xl:break-inside-avoid`} aria-labelledby="when-title">
                 <h2 id="when-title" className="text-[15px] font-bold">
                   {tr("When it happens")}
                 </h2>
@@ -138,7 +138,7 @@ export default function AreaPage() {
                   <Bars values={s.byTime} labels={TIMES.map((t) => t.label)} peak={s.peakTime} color="#7c3aed" />
                 </div>
               </section>
-              <section className={card} aria-labelledby="spots-title">
+              <section className={`${card} max-xl:!mt-3.5 xl:mb-5 xl:break-inside-avoid`} aria-labelledby="spots-title">
                 <h2 id="spots-title" className="text-[15px] font-bold">
                   {tr("Hotspots")}
                 </h2>
@@ -178,7 +178,7 @@ export default function AreaPage() {
                   </>
                 )}
               </section>
-            </>
+            </div>
           )}
           <Link to="/alerts" className={`${card} flex items-center gap-3`}>
             <span className="h-10 w-10 shrink-0 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center">
@@ -192,7 +192,7 @@ export default function AreaPage() {
           <button type="button" onClick={openAreaPicker} className="w-full text-sm font-semibold text-blue-700 py-1">
             {tr("Change area")}
           </button>
-        </>
+        </div>
       )}
     </div>
   );

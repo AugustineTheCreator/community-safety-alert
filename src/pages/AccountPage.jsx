@@ -173,8 +173,10 @@ export default function AccountPage() {
   const since = user.createdAt ? new Date(user.createdAt).toLocaleDateString(undefined, { month: "short", year: "numeric" }) : "—";
 
   return (
-    <div className="max-w-lg lg:max-w-3xl mx-auto px-4 lg:px-8 pt-[calc(20px+env(safe-area-inset-top))] lg:pt-8 pb-10 space-y-3.5">
-      <PageHeader title={tr("Your account")} />
+    <div className="max-w-lg lg:max-w-page mx-auto px-4 lg:px-8 pt-[calc(20px+env(safe-area-inset-top))] lg:pt-8 pb-10 space-y-3.5">
+      <PageHeader title={tr("Your account")} top />
+      <div className="space-y-3.5 xl:space-y-0 xl:grid xl:grid-cols-2 xl:gap-6 xl:items-start">
+      <div className="space-y-3.5">
       <section className="bg-white border border-slate-200 rounded-[20px] p-4 space-y-3.5">
         <div className="flex items-center gap-3">
           <Avatar user={user} size={56} />
@@ -209,6 +211,8 @@ export default function AccountPage() {
           )}
         </Message>
       )}
+      </div>
+      <div className="space-y-3.5">
       <section className="bg-white border border-slate-200 rounded-[20px] overflow-hidden divide-y divide-slate-100">
         <Row icon={FileText} label={tr("My reports")} value={String(reports.length)} onClick={() => setShowReports((s) => !s)} />
         <Row icon={MapPin} label={tr("My area")} value={area ? tr(area.label) : tr("Not set")} onClick={openAreaPicker} />
@@ -257,6 +261,8 @@ export default function AccountPage() {
           <li>{tr("Never your exact location, contacts or browsing. Only the app's admins can see these, to run the app and plan for growth.")}</li>
         </ul>
       </details>
+      </div>
+      </div>
       <p className="text-center text-[11px] text-slate-400 break-all">{tr("User ID (an admin may ask for it): {0}", <span className="select-all font-mono">{user.uid}</span>)}</p>
       {install && <InstallSheet onClose={() => setInstall(false)} />}
       {langOpen && <LanguageSheet onClose={() => setLangOpen(false)} />}

@@ -210,7 +210,7 @@ export default function AlertsPage() {
   const earlier = items.filter((i) => !newIds.has(i.id));
 
   return (
-    <div className="max-w-lg lg:max-w-3xl xl:max-w-[1200px] mx-auto px-4 lg:px-8 pt-[calc(20px+env(safe-area-inset-top))] lg:pt-8 pb-nav space-y-3.5">
+    <div className="max-w-lg lg:max-w-page mx-auto px-4 lg:px-8 pt-[calc(20px+env(safe-area-inset-top))] lg:pt-8 pb-nav space-y-3.5">
       <TabHeader title={tr("Alerts")} subtitle={tr("Urgent reports and warnings for the areas you watch")} />
       <div className="space-y-3.5 xl:space-y-0 xl:grid xl:grid-cols-[minmax(0,1fr)_400px] xl:gap-7 xl:items-start">
       <div className="space-y-3.5 xl:col-start-2 xl:row-start-1 xl:sticky xl:top-6">
