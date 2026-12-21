@@ -9,7 +9,7 @@ import { assess, classify, describeFrom, followUp, learnFrom, linkKey, normalize
 import { fetchFeeds, fetchGdelt, fetchGoogleSearch, googleArticleId, pool, readArticle } from "./fetch.js";
 import { mightBeIncident } from "./understand.js";
 import { loadGazetteer } from "./gazetteer.js";
-import { readWithAi } from "./ai.js";
+import { aiProvider, readWithAi } from "./ai.js";
 import { ARTICLE, MAX_AGE_HOURS, MERGE_HOURS, PUBLISH_SCORE, RUNNER_UID, SEEN_DAYS } from "./config.js";
 
 const HOUR = 3600 * 1000;
@@ -202,7 +202,8 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
     }
   }
   firstLook.sort((a, b) => a.rank - b.rank);
-  const { hints, stats: ai } = await readWithAi(firstLook, { fetchImpl: aiFetch || fetchImpl, env });
+  const provider = aiProvider(env, store.getAiKey ? await store.getAiKey().catch(() => null) : null);
+  const { hints, stats: ai } = await readWithAi(firstLook, { fetchImpl: aiFetch || fetchImpl, env, provider });
   if (ai.provider) log(`AI reader (${ai.provider}): ${ai.answered}/${ai.asked} answered in ${ai.calls} calls${ai.errors ? `, ${ai.errors} errors (${ai.lastError})` : ""}`);
 
   const counts = { fetched: items.length, fresh: 0, published: 0, recorded: 0, merged: 0, updated: 0, near: 0, dropped: 0, articles: articlesRead, googleTried, googleResolved, requests: 0, aiAsked: ai.asked, aiAnswered: ai.answered, aiChanged: 0, aiErrors: ai.errors };
@@ -406,6 +407,10 @@ export function firestoreStoreFrom({ db, FieldValue, Timestamp }) {
     async getSettings() {
       return (await db.doc("settings/news").get()).data();
     },
+    // The AI key admins saved in Admin → Settings (nobody else can read secrets/ai).
+    async getAiKey() {
+      return (await db.doc("secrets/ai").get()).data() || null;
+    },
     async getState() {
       return (await db.doc("meta/newsRunner").get()).data();
     },
@@ -518,6 +523,7 @@ export function memoryStore(seed = {}) {
   return {
     data: s,
     getSettings: async () => s.settings,
+    getAiKey: async () => s.aiKey || null,
     getState: async () => s.state,
     saveState: async (x) => void (s.state = x),
     getSeen: async () => ({ ...s.seen }),
