@@ -122,7 +122,7 @@ export function casualties(text) {
   // "kills 3", "claims 4 lives", "has killed four people"
   for (const m of text.matchAll(/\b(?:kills?|killed|claims?|claimed)\s+(\d+|two|three|four|five|six|seven|eight|nine|ten|several|many|scores)(?:\s+(?:lives|people|persons|residents|villagers|passengers))?\b/gi)) out.killed = Math.max(out.killed, toNum(m[1]));
   // "abduct 5 travellers", "killed three villagers"
-  for (const m of text.matchAll(/\b(abduct(?:s|ed)?|kidnap(?:s|ped)?|kill(?:s|ed)?|injur(?:es|ed)?)\s+(?:at least\s+|about\s+|over\s+)?(\d+|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|several|many|scores|dozens)\b/gi)) {
+  for (const m of text.matchAll(/\b(abduct(?:s|ed|ing)?|kidnap(?:s|ped|ping)?|kill(?:s|ed|ing)?|injur(?:es|ed|ing)?)\s+(?:at least\s+|about\s+|over\s+)?(\d+|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|several|many|scores|dozens)\b/gi)) {
     const n = toNum(m[2]);
     const v = m[1].toLowerCase();
     if (/abduct|kidnap/.test(v)) out.abducted = Math.max(out.abducted, n);
@@ -172,10 +172,11 @@ function compile(gaz) {
   return compiled;
 }
 
-export function findPlace(text, gaz) {
+export function findPlace(text, gaz, blocked = null) {
   const { items } = compile(gaz);
   const found = new Map();
   for (const it of items) {
+    if (blocked?.has(it.e.name.toLowerCase())) continue;
     if (!it.bare.test(text)) continue;
     const ctx = it.context.test(text);
     // Short names (Jos, Uyo, Epe) and towns only count when the story says "in X", "X area"...
@@ -263,6 +264,10 @@ export function jaccard(a, b) {
   return inter / (a.size + b.size - inter);
 }
 
+// Kinds that often describe the same incident ("gunmen attack" then "12 abducted").
+const RELATED = new Set(["violence|kidnapping", "kidnapping|violence", "fire|hazard", "hazard|fire", "accident|disaster", "disaster|accident"]);
+const sameKind = (a, b) => a === b || RELATED.has(`${a}|${b}`);
+
 // existing: recent news reports, each { id, typeValue, placeKey, at, headlines: [..] }
 export function findDuplicate(candidate, existing) {
   const sh = shingles(candidate.title);
@@ -271,7 +276,7 @@ export function findDuplicate(candidate, existing) {
     const near = Math.abs((r.at || 0) - candidate.at) <= MERGE_HOURS * HOUR || (r.pubAt && candidate.pubAt && Math.abs(r.pubAt - candidate.pubAt) <= 24 * HOUR);
     if (!near) continue;
     if (r.headlines.some((h) => jaccard(sh, shingles(h)) >= 0.6)) return { report: r, why: "same headline" };
-    if (r.typeValue === candidate.typeValue && r.placeKey && r.placeKey === candidate.placeKey) return { report: r, why: "same kind, place and time" };
+    if (sameKind(r.typeValue, candidate.typeValue) && r.placeKey && r.placeKey === candidate.placeKey) return { report: r, why: "same kind, place and time" };
     // One story names only the state, the other a place in that state.
     if (r.typeValue === candidate.typeValue && r.placeKey && candidate.placeKey) {
       const [s1, n1] = r.placeKey.split("|");
@@ -298,14 +303,73 @@ export function confidence({ score, precision, at, outlets = 1, trackRecord = 0.
 const SHORT = { kidnapping: "Kidnapping", violence: "Attack", hazard: "Hazard", fire: "Fire", disaster: "Flood or storm", accident: "Accident", medical: "Health emergency", crime: "Robbery or theft" };
 
 export function describe(story, cls, place, c) {
+  return describeFrom({ typeValue: cls.value, fallback: cls.label, label: place.label, placeName: place.name, casualties: c, outlet: story.outlet });
+}
+
+export function describeFrom({ typeValue, fallback = "Incident", label, placeName = "", casualties: c = {}, outlet }) {
   const parts = [];
   if (c.killed) parts.push(`${c.killed} killed`);
   if (c.abducted) parts.push(`${c.abducted} abducted`);
   if (c.injured) parts.push(`${c.injured} injured`);
   if (c.missing) parts.push(`${c.missing} missing`);
   const counts = parts.length ? `: ${parts.join(", ")}` : "";
-  const on = /\b(?:expressway|highway|road|bridge|way)\b/i.test(place.name) ? "on the" : "in";
-  return `${SHORT[cls.value] || cls.label} reported ${on} ${place.label}${counts}, according to ${story.outlet || "the news"}.`.slice(0, 1000);
+  const on = /\b(?:expressway|highway|road|bridge|way)\b/i.test(placeName) ? "on the" : "in";
+  return `${SHORT[typeValue] || fallback} reported ${on} ${label}${counts}, according to ${outlet || "the news"}.`.slice(0, 1000);
+}
+
+// ---- Follow-up stories ----
+
+// A later story saying the incident is over.
+const OUTCOMES = [
+  { kinds: ["kidnapping"], re: /\b(?:rescued|freed|released|regain(?:ed|s)? (?:their )?freedom|escaped|reunited)\b/i, text: "victims rescued or released" },
+  { kinds: ["fire", "hazard"], re: /\b(?:put out|extinguished|brought under control|contained the fire|fire was contained)\b/i, text: "fire put out" },
+  { kinds: ["accident", "disaster", "hazard"], re: /\b(?:road (?:has been )?(?:re)?opened|traffic (?:has been )?restored|rescue operation (?:has )?ended|search (?:has been )?called off)\b/i, text: "rescue over / road reopened" },
+];
+export function detectOutcome(text, typeValue) {
+  return OUTCOMES.find((o) => o.kinds.includes(typeValue) && o.re.test(text))?.text || null;
+}
+
+const SEV_RANK = { low: 1, medium: 2, high: 3, critical: 4 };
+// What a follow-up story changes: higher counts, higher seriousness, or an outcome.
+export function followUp(prev, next) {
+  const before = prev.casualties || {};
+  const after = {};
+  const changed = [];
+  for (const k of ["killed", "injured", "abducted", "missing"]) {
+    after[k] = Math.max(before[k] || 0, next.casualties?.[k] || 0);
+    if (after[k] > (before[k] || 0)) changed.push(`${after[k]} ${k}`);
+  }
+  const severity = (SEV_RANK[next.severity] || 0) > (SEV_RANK[prev.severity] || 0) ? next.severity : prev.severity;
+  return { casualties: after, severity, changed, outcome: next.outcome || null, any: changed.length > 0 || severity !== prev.severity || Boolean(next.outcome) };
+}
+
+// ---- What admins taught it (newsFeedback) ----
+
+// feedback: [{ kind: "not-incident" | "wrong-kind" | "wrong-place", headline, matched, fromType, toType, fromPlace }]
+export function learnFrom(feedback = []) {
+  const notShingles = [];
+  const phraseNeg = {};
+  const kindFix = new Map();
+  const placeWrong = {};
+  for (const f of feedback) {
+    const phrases = (f.matched || []).map((m) => String(m).toLowerCase());
+    if (f.kind === "not-incident") {
+      if (f.headline) notShingles.push(shingles(f.headline));
+      for (const ph of phrases) phraseNeg[ph] = (phraseNeg[ph] || 0) + 1;
+    } else if (f.kind === "wrong-kind" && f.fromType && f.toType) {
+      for (const ph of phrases) kindFix.set(`${f.fromType}|${ph}`, f.toType);
+    } else if (f.kind === "wrong-place" && f.fromPlace) {
+      const k = String(f.fromPlace).toLowerCase();
+      placeWrong[k] = (placeWrong[k] || 0) + 1;
+    }
+  }
+  return {
+    notShingles,
+    penalized: new Set(Object.keys(phraseNeg).filter((k) => phraseNeg[k] >= 2)),
+    kindFix,
+    blockedPlaces: new Set(Object.keys(placeWrong).filter((k) => placeWrong[k] >= 2)),
+    size: feedback.length,
+  };
 }
 
 // The whole pipeline for one story. Returns { decision, reason, ... }:
@@ -314,25 +378,51 @@ export function assess(raw, outlet, ctx) {
   const now = ctx.now || Date.now();
   const story = normalize(raw, outlet);
   const base = { title: story.title, url: story.url, outlet: story.outlet };
-  if (ctx.seen?.has(linkKey(story.url))) return { ...base, decision: "skip", reason: "already handled" };
+  if (!ctx.force && ctx.seen?.has(linkKey(story.url))) return { ...base, decision: "skip", reason: "already handled" };
   const skip = skipReason(story);
   if (skip) return { ...base, decision: "drop", reason: skip };
+  const article = stripHtml(raw.article || "").slice(0, 3000);
+  const firstPara = article.split(/(?<=\.)\s+/).slice(0, 3).join(" ");
   const text = `${story.title}. ${story.summary}`;
-  const cls = classify(text);
+  const learn = ctx.learn;
+  if (!ctx.force && learn?.notShingles.some((sh) => jaccard(shingles(story.title), sh) >= 0.5)) {
+    return { ...base, decision: "drop", reason: "like a story admins marked not an incident" };
+  }
+  let cls = classify(text);
+  if (!cls.value && article) cls = classify(`${text} ${firstPara}`);
+  if (cls.value && learn?.penalized.size && !ctx.force) {
+    const hits = cls.matched.filter((m) => learn.penalized.has(m.toLowerCase()));
+    if (hits.length) {
+      cls = { ...cls, score: cls.score - 3 * hits.length };
+      if (cls.score < 3) return { ...base, decision: "drop", reason: `learned: "${hits[0]}" was not an incident before`, category: cls.value };
+    }
+  }
+  if (!cls.value && ctx.force && ctx.forceCategory) cls = { value: ctx.forceCategory, label: ctx.forceCategory, score: 3, matched: [] };
   if (!cls.value) {
     return { ...base, decision: "drop", reason: cls.cancelled?.length ? `not an incident (${cls.cancelled[0]})` : "not about an incident" };
   }
-  const place = findPlace(`${story.title}. ${story.summary}`, ctx.gazetteer);
+  if (learn?.kindFix.size) {
+    const fix = cls.matched.map((m) => learn.kindFix.get(`${cls.value}|${m.toLowerCase()}`)).find(Boolean);
+    if (fix) cls = { ...cls, value: fix, label: fix, relabelled: true };
+  }
+  const blocked = learn?.blockedPlaces;
+  let place = findPlace(text, ctx.gazetteer, blocked);
+  // The article often names the exact place when the headline only names the state.
+  if (article && (!place || place.precision === "state")) {
+    const better = findPlace(`${text} ${article}`, ctx.gazetteer, blocked);
+    if (better && (!place || (better.state === place.state && better.precision !== "state"))) place = better;
+  }
   if (!place) return { ...base, decision: "drop", reason: "no Nigerian place found", category: cls.value };
   const maxAge = ctx.maxAgeHours || MAX_AGE_HOURS;
   const publishAt = ctx.publishScore || PUBLISH_SCORE;
-  const when = incidentTime(text, story.publishedAt, now, maxAge);
+  const when = incidentTime(firstPara ? `${text} ${firstPara}` : text, story.publishedAt, now, maxAge);
   if (when.stale) return { ...base, decision: "drop", reason: `old: ${when.stale}`, category: cls.value };
-  const c = casualties(text);
-  const severity = severityOf(cls.value, text, c);
+  const c = casualties(article ? `${text} ${article}` : text);
+  const severity = severityOf(cls.value, article ? `${text} ${firstPara}` : text, c);
+  const outcome = detectOutcome(article ? `${text} ${firstPara}` : text, cls.value);
   const placeKey = `${place.state}|${place.name}`.toLowerCase();
   const candidate = { ...story, typeValue: cls.value, placeKey, at: when.at, pubAt: story.publishedAt || now };
-  const dup = findDuplicate(candidate, ctx.existing || []);
+  const dup = ctx.force ? null : findDuplicate(candidate, ctx.existing || []);
   const trackRecord = ctx.trackRecord?.[story.outletId] ?? 0.7;
   const score = confidence({ score: cls.score, precision: place.precision, at: when.at, outlets: dup ? (dup.report.outlets || 1) + 1 : 1, trackRecord }, now, maxAge);
   const out = {
@@ -347,9 +437,12 @@ export function assess(raw, outlet, ctx) {
     placeKey,
     at: when.at,
     confidence: score,
+    outcome,
+    readArticle: Boolean(article),
     description: describe(story, cls, place, c),
   };
   if (dup) return { ...out, decision: "merge", reason: dup.why, into: dup.report.id };
+  if (ctx.force) return { ...out, decision: "publish", reason: "published by an admin (Publish anyway)" };
   if (score >= publishAt) return { ...out, decision: "publish", reason: `score ${score}` };
   if (score >= Math.min(NEAR_MISS_SCORE, publishAt - 10)) return { ...out, decision: "near", reason: `score ${score} (needs ${publishAt})` };
   return { ...out, decision: "drop", reason: `low score ${score}` };

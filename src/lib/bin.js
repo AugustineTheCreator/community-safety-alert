@@ -10,7 +10,7 @@ import { addLogEntry } from "./adminLog";
 export const MAX_BIN_REASON = 200; // matches firestore.rules
 export const isBinned = (r) => Boolean(r?.binnedAt);
 
-function binFields(user, report, role, reason) {
+export function binFields(user, report, role, reason) {
   const f = {
     hidden: true,
     binnedAt: serverTimestamp(),

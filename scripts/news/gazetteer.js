@@ -33,6 +33,23 @@ const LANDMARKS = [
   { name: "Abuja-Kaduna Expressway", aliases: ["Abuja–Kaduna Expressway", "Kaduna-Abuja Expressway", "Abuja-Kaduna highway"], kind: "town", state: "Kaduna", lat: 9.9935, lng: 7.3456 },
   { name: "Benin-Ore Road", aliases: ["Benin-Ore Expressway", "Ore-Benin Road"], kind: "town", state: "Ondo", lat: 6.6735, lng: 5.1004 },
   { name: "Apapa-Oshodi Expressway", kind: "hood", state: "Lagos", lat: 6.4872, lng: 3.3352 },
+  { name: "Lagos-Badagry Expressway", kind: "hood", state: "Lagos", lat: 6.4612, lng: 3.2201 },
+  { name: "Ikorodu Road", kind: "hood", state: "Lagos", lat: 6.5532, lng: 3.3779 },
+  { name: "Lagos-Abeokuta Expressway", kind: "town", state: "Ogun", lat: 6.7561, lng: 3.2862 },
+  { name: "Sagamu-Benin Expressway", aliases: ["Ore-Sagamu Expressway", "Sagamu-Ore Road"], kind: "town", state: "Ondo", lat: 6.7489, lng: 4.8762 },
+  { name: "Kaduna-Zaria Expressway", aliases: ["Kaduna-Zaria Road", "Zaria-Kaduna Expressway"], kind: "town", state: "Kaduna", lat: 10.7512, lng: 7.5689 },
+  { name: "Kaduna-Kano Expressway", aliases: ["Zaria-Kano Road", "Kano-Zaria Road", "Kano-Kaduna Expressway"], kind: "town", state: "Kano", lat: 11.5167, lng: 8.0331 },
+  { name: "Abuja-Lokoja Road", aliases: ["Abuja-Lokoja Expressway", "Lokoja-Abuja Road"], kind: "town", state: "Kogi", lat: 8.4521, lng: 6.9587 },
+  { name: "Lokoja-Okene Road", aliases: ["Okene-Lokoja Road", "Lokoja-Okene Expressway"], kind: "town", state: "Kogi", lat: 7.7516, lng: 6.4479 },
+  { name: "Benin-Auchi Road", aliases: ["Auchi-Benin Road", "Benin-Auchi Expressway"], kind: "town", state: "Edo", lat: 6.7486, lng: 6.1513 },
+  { name: "Benin-Asaba Expressway", aliases: ["Asaba-Benin Expressway", "Benin-Agbor Road"], kind: "town", state: "Delta", lat: 6.2476, lng: 6.1925 },
+  { name: "Onitsha-Enugu Expressway", aliases: ["Enugu-Onitsha Expressway"], kind: "town", state: "Anambra", lat: 6.2535, lng: 7.1014 },
+  { name: "Enugu-Port Harcourt Expressway", aliases: ["Port Harcourt-Enugu Expressway", "Enugu-PH Expressway"], kind: "town", state: "Abia", lat: 5.6012, lng: 7.3529 },
+  { name: "Port Harcourt-Aba Expressway", aliases: ["Aba-Port Harcourt Expressway", "PH-Aba Expressway"], kind: "town", state: "Rivers", lat: 4.8823, lng: 7.1388 },
+  { name: "East-West Road", kind: "town", state: "Rivers", lat: 4.8951, lng: 6.9104 },
+  { name: "Kano-Maiduguri Road", aliases: ["Maiduguri-Kano Road", "Kano-Maiduguri Expressway"], kind: "town", state: "Yobe", lat: 11.7468, lng: 11.0012 },
+  { name: "Ilorin-Jebba Road", aliases: ["Jebba-Ilorin Road"], kind: "town", state: "Kwara", lat: 8.9014, lng: 4.6188 },
+  { name: "Gusau-Sokoto Road", aliases: ["Sokoto-Gusau Road"], kind: "town", state: "Zamfara", lat: 12.4031, lng: 6.4219 },
 ];
 
 export function loadGazetteer(cities = null) {
