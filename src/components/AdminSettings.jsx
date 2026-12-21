@@ -401,7 +401,7 @@ function ModerationSettings({ onNotice }) {
     <section className={card}>
       <h3 className="text-sm font-semibold text-gray-700">Auto-moderation</h3>
       <p className="text-xs text-gray-600 mt-0.5 mb-2">
-        Every 30 minutes (with the news runner), new and edited reports are checked: phone numbers, links, insults, hate, naming suspects and spam by rules, and the rest by the AI once a free key is saved under AI reader below. Doubtful reports go to Review → Auto-moderation. Nothing is ever deleted, and each hide shows in Activity.
+        Every 30 minutes (with the news runner), new and edited reports are checked: phone numbers, links, insults, hate, naming suspects and spam by rules, and the rest by the AI once a free key is saved under AI reader. Doubtful reports go to Review → Auto-moderation. Nothing is ever deleted, and each hide shows in Activity.
       </p>
       {!s ? (
         <p className="text-sm text-gray-500">Loading…</p>
@@ -493,14 +493,18 @@ function LanguageSettings({ onNotice }) {
 
 export default function AdminSettings({ onNotice }) {
   return (
-    <div className="space-y-4 max-w-3xl">
+    <div className="space-y-4 xl:space-y-0 xl:grid xl:grid-cols-2 xl:gap-5 xl:items-start">
+      <div className="space-y-4 min-w-0">
       <AiKeySettings onNotice={onNotice} />
       <ModerationSettings onNotice={onNotice} />
       <LanguageSettings onNotice={onNotice} />
+      </div>
+      <div className="space-y-4 min-w-0">
       <PushSettings onNotice={onNotice} />
       <AutoCloseSettings onNotice={onNotice} />
       <NewsLimits onNotice={onNotice} />
       <AddressLookupSettings onNotice={onNotice} />
+      </div>
     </div>
   );
 }

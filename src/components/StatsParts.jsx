@@ -22,9 +22,9 @@ export function ExportButton({ onClick, label = "Export CSV" }) {
   );
 }
 
-export function Section({ title, subtitle, children, action }) {
+export function Section({ title, subtitle, children, action, className = "" }) {
   return (
-    <section className="space-y-3">
+    <section className={`space-y-3 min-w-0 ${className}`}>
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <h2 className="text-lg font-bold">{title}</h2>
