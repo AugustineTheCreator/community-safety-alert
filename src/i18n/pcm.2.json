@@ -1,8 +1,4 @@
 {
-"Seems false": "E be like lie",
-"moderators check": "moderators go check",
-"Picture: an exact pin next to an approximate dashed circle": "Picture: exact pin near circle wey no too exact",
-"Approximate area": "Area wey no too exact",
 "Exact spot": "Exact place",
 "Picture: what the public sees and what moderators see": "Picture: wetin people see and wetin moderators see",
 "Got it": "I don understand",
@@ -305,5 +301,13 @@
 "Pick your state and area below instead.": "Pick your state and area for down instead.",
 "We couldn't pinpoint you": "We no fit find exactly where you dey",
 "Search for the place or pick it on the map instead. We'll keep trying in the background.": "Search for the place or pick am for the map instead. We go still dey try for background.",
-"On a phone, turning on precise location (or Wi-Fi) usually fixes this.": "For phone, to on precise location (or Wi-Fi) dey usually solve am."
+"On a phone, turning on precise location (or Wi-Fi) usually fixes this.": "For phone, to on precise location (or Wi-Fi) dey usually solve am.",
+"What's happening in {0}": "Wetin dey happen for {0}",
+"What's happening right now": "Wetin dey happen now",
+"Live reports from people and the news, updated as they come in.": "Live reports from people and from news, we dey update am as dem dey come.",
+"Reports this week": "Reports this week",
+"Urgent today": "Urgent today",
+"Still going on": "E still dey happen",
+"On the map": "For map",
+"Open the map": "Open the map"
 }
