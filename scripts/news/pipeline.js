@@ -100,7 +100,11 @@ export function classify(text) {
   }
   // The first (most serious) category with a strong match wins; otherwise the highest score.
   const strong = results.find((r) => r.strongHit && r.score >= 3);
-  const best = strong || results.slice().sort((a, b) => b.score - a.score)[0];
+  let best = strong || results.slice().sort((a, b) => b.score - a.score)[0];
+  // "Two killed in bus-truck collision": deaths in a crash are an accident, not violence,
+  // unless attackers are named.
+  const acc = results.find((r) => r.value === "accident");
+  if (best?.value === "violence" && !best.strongHit && acc && (acc.strongHit || acc.score >= 1)) best = { ...acc, score: Math.max(acc.score, best.score) };
   return best && best.score >= 3 ? best : { ...(best || {}), value: null, score: best?.score || 0 };
 }
 
@@ -375,7 +379,7 @@ export function describeFrom({ typeValue, fallback = "Incident", label, placeNam
 
 // A later story saying the incident is over.
 const OUTCOMES = [
-  { kinds: ["kidnapping"], re: /\b(?:(?<!to )(?:rescue[sd]?|frees?|freed|release[sd]?)\s+(?:[\w-]+\s+){0,3}(?:victims?|captives?|hostages?|abductees?|students?|pupils?|passengers?|travell?ers?|farmers?|villagers?|worshippers?|residents?|wom[ae]n|children|persons?|people|kids)|(?:victims?|captives?|hostages?|abductees?|students?|pupils?|passengers?|travell?ers?|farmers?|villagers?|worshippers?|residents?|wom[ae]n|children|persons?|people|kids)\s+(?:[\w-]+\s+){0,3}(?:were|have been|has been|are|now)\s+(?:rescued|freed|released)|regain(?:ed|s)? (?:their )?freedom|reunited with)\b/i, text: "victims rescued or released" },
+  { kinds: ["kidnapping"], re: /\b(?:(?<!to )(?:rescue[sd]?|frees?|freed|release[sd]?)\s+(?:[\w-]+\s+){0,4}(?:victims?|captives?|hostages?|abductees?|students?|pupils?|passengers?|travell?ers?|farmers?|villagers?|worshippers?|residents?|wom[ae]n|m[ae]n|boys?|girls?|children|persons?|people|kids|teachers?|chieftains?|monarchs?|priests?|pastors?)|(?:victims?|captives?|hostages?|abductees?|students?|pupils?|passengers?|travell?ers?|farmers?|villagers?|worshippers?|residents?|wom[ae]n|m[ae]n|boys?|girls?|children|persons?|people|kids|teachers?|chieftains?|monarchs?|priests?|pastors?)\s+(?:[\w-]+\s+){0,3}(?:were|have been|has been|are|now)\s+(?:rescued|freed|released)|regain(?:ed|s)? (?:their )?freedom|reunited with)\b/i, text: "victims rescued or released" },
   { kinds: ["fire", "hazard"], re: /\b(?:put out|extinguished|brought under control|contained the fire|fire was contained)\b|\b(?:contains?|contained|puts? out|extinguish(?:es|ed)?|quells?|quelled)\b.{0,30}\b(?:fire|inferno|blaze)\b/i, text: "fire put out" },
   { kinds: ["accident", "disaster", "hazard"], re: /\b(?:road (?:has been )?(?:re)?opened|traffic (?:has been )?restored|rescue operation (?:has )?ended|search (?:has been )?called off)\b/i, text: "rescue over / road reopened" },
 ];
@@ -386,12 +390,45 @@ export function detectOutcome(text, typeValue) {
 // "‘We can’t aid terrorists killing our children’": someone's words, not a report.
 export function isQuote(title) {
   const t = title.trim();
-  return /^[‘'“"]/.test(t) && /[’'”"]$/.test(t);
+  if (/^[‘'“"]/.test(t) && /[’'”"]$/.test(t)) return true;
+  // First-person accounts: "Bandits cut off my son's hand… — Plateau farmer", "victims recount ordeal"
+  const body = t.replace(/^[^:]{0,20}:\s*/, "");
+  return /\b(?:my|our|we)\b/i.test(body) || /\b(?:I|I’m|I'm|I’ve|I've)\s/.test(body) || /\b(?:recounts?|narrates?|ordeals?)\b/i.test(t);
+}
+// What kind of story it is, when it isn't a fresh incident.
+const STORY_KINDS = [
+  // "Measles kills 119 in 10 months – Report", "42 Nigerians killed every day… – ACLED"
+  { re: /\b(?:in|over|within) (?:the )?(?:\d+|past|last|first|two|three|six|ten|twelve) (?:\w+ )?(?:months|years|weeks)\b|\bevery (?:day|week|month|year)\b|\b(?:annually|so far this year|since january)\b|\bin (?:19|20)\d\d\b|[–—-]\s*(?:report|study|survey|data|acled|amnesty|unicef|ncdc|nbs)\s*$/i, decision: "drop", reason: "statistics or a report, not one incident" },
+  // "Six months in captivity…", "78 days after…", "500 abducted after 119 days"
+  { re: /\b\d+ (?:days|weeks|months|years) (?:in captivity|after|later)\b|\b(?:months|weeks|days) in captivity\b|\bafter \d+ (?:days|weeks|months)\b|\bstill in captivity\b/i, decision: "drop", reason: "an old incident, still going on" },
+  // "To be buried December 22", "Five more victims buried"
+  { re: /\b(?:to be buried|buried|burial|laid to rest|funeral|mass burial)\b/i, decision: "drop", reason: "a burial story, the incident is past" },
+  // "Troops kill 21 terrorists, destroy camps", "Joint military offensive neutralize terrorists"
+  { re: /^(?:[\w’'.-]+\s+){0,3}(?:troops|army|soldiers|military|naf|air force|police|operatives|dss|nscdc|amotekun|vigilantes?|hunters)\b[^.]{0,30}\b(?:neutrali[sz]es?|neutrali[sz]ed|kill(?:s|ed)? \d+ (?:terrorists|bandits|insurgents)|destroy(?:s|ed)? (?:\w+ ){0,2}camps?|repel(?:s|led)?|foil(?:s|ed)?|offensive|clearance operation)\b/i, decision: "drop", reason: "a security forces' operation, not an attack on people" },
+  // "Adeleke mourns…", "Tinubu redeems pledge to fire victims", "Regulators probe…", "police deny…", "FG committed to rescuing…"
+  { re: /^(?:[\w’'.,:&-]+\s+){0,4}(?:mourns?|condoles?|commiserates?|sympathi[sz]es?|condemns?|redeems?|pledges?|donates?|relief materials|probes?|investigates?|den(?:y|ies)|vows?|assures?|urges?|calls? for|appeals?|begs?|accuses?|committed to|reacts?|visits?|demands?)\b/i, decision: "near", reason: "a reaction or statement; check before publishing" },
+];
+export function storyKind(title) {
+  return STORY_KINDS.find((k) => k.re.test(title)) || null;
 }
 // "Police arrest two suspected kidnappers…", "Court remands 3 over…": the danger has passed.
 const AFTERMATH_RE = /^(?:[\w’'.-]+\s+){0,4}(?:arrests?|arrested|nabs?|nabbed|apprehends?|apprehended|parades?|paraded|arraigns?|arraigned|sentences?|sentenced|convicts?|convicted|remands?|remanded|jails?|jailed|bursts?|busts?|busted)\b|^suspected\b.{0,60}\b(?:arrested|nabbed|paraded|arraigned|in custody)\b/i;
 export function isAftermath(title) {
   return AFTERMATH_RE.test(title.trim());
+}
+
+// For reports already posted under older rules: the reason it would be skipped today, from the
+// headline alone. Only clear-cut reasons; anything that needs judgement is left alone.
+export function recheckReason(headline, typeValue) {
+  const t = String(headline || "").trim();
+  if (!t) return null;
+  if (isQuote(t)) return "a quote or personal account, not a report of an incident";
+  if (isAftermath(t)) return "an arrest or court story";
+  const k = storyKind(t);
+  if (k?.decision === "drop") return k.reason;
+  const o = detectOutcome(t, typeValue);
+  if (o) return `already over (${o})`;
+  return null;
 }
 
 const SEV_RANK = { low: 1, medium: 2, high: 3, critical: 4 };
@@ -509,11 +546,15 @@ export function assess(raw, outlet, ctx) {
   if (dup) return { ...out, decision: "merge", reason: dup.why, into: dup.report.id };
   if (!ctx.force && isQuote(story.title)) return { ...out, decision: "drop", reason: "a quote or opinion, not a report of an incident" };
   if (!ctx.force && isAftermath(story.title)) return { ...out, decision: "drop", reason: "arrest or court story, not a live incident" };
+  const kind = ctx.force ? null : storyKind(story.title);
+  if (kind?.decision === "drop") return { ...out, decision: "drop", reason: kind.reason };
+  if (kind?.decision === "near" && score >= Math.min(NEAR_MISS_SCORE, publishAt - 10)) return { ...out, decision: "near", reason: kind.reason };
+  if (kind?.decision === "near") return { ...out, decision: "drop", reason: kind.reason };
   // "Bandits free six victims": the incident is already over and we never posted it.
   if (outcome && !ctx.force) return { ...out, decision: "drop", reason: `already over (${outcome}), no earlier report to update` };
   if (ctx.force) return { ...out, decision: "publish", reason: "published by an admin (Publish anyway)" };
   // "ADC alleges…", "claims 2 killed": one side's claim; let an admin decide.
-  if (/\b(?:alleges?|alleged(?! to)|claims?)\b/i.test(story.title) && score >= publishAt)
+  if (/\b(?:alleges?|alleged(?! to)|claims?)\b(?!\s+(?:\w+\s+)?lives?\b)(?!\s+the lives\b)/i.test(story.title) && score >= publishAt)
     return { ...out, decision: "near", reason: "a claim by one side; check before publishing" };
   if (score >= publishAt) return { ...out, decision: "publish", reason: `score ${score}` };
   if (score >= Math.min(NEAR_MISS_SCORE, publishAt - 10)) return { ...out, decision: "near", reason: `score ${score} (needs ${publishAt})` };

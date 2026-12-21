@@ -2,16 +2,39 @@
 // news runner itself is switched off. Marks quiet reports as Resolved.
 import { autoCloseSettings, dueForClose, hoursText, limitHours, closable } from "../../src/lib/autoCloseRule.js";
 
+import { recheckReason } from "./pipeline.js";
+
 const HOUR = 3600 * 1000;
+
+// News reports posted under older rules: close the clear mistakes (arrests, quotes, statistics,
+// rescues…), once each. Reports an admin has edited, published on request, or that were already
+// auto-closed once (and so maybe reopened) are left alone.
+export function recheckNews(open) {
+  const out = [];
+  for (const r of open) {
+    if (r.reporterKind !== "news" || r.status !== "unverified" || r.binnedAt) continue;
+    if (r.autoClosedAt || r.editedAt || r.source?.requestedBy) continue;
+    const why = recheckReason(r.source?.headline, r.typeValue);
+    if (why) out.push({ r, text: `Closed by the news runner on a recheck: ${why}. Reopen it if this is wrong.` });
+  }
+  return out;
+}
 
 // store: { getAutoClose(), openReports(), lastNoteMs(id), lastConfirmMs(id), closeReports(items), saveAutoCloseState(s) }
 export async function autoCloseOnce({ store, now = Date.now(), log = console.log }) {
   const settings = autoCloseSettings(await store.getAutoClose());
+  const all = await store.openReports();
+  const rechecked = recheckNews(all);
+  if (rechecked.length) {
+    await store.closeReports(rechecked);
+    for (const { r, text } of rechecked) log(`Recheck: ${r.id} ${text}`);
+  }
+  const closedIds = new Set(rechecked.map((x) => x.r.id));
   if (!settings.enabled) {
     await store.saveAutoCloseState({ lastRunAt: new Date(now), enabled: false, closed: 0 });
     return { enabled: false, closed: [] };
   }
-  const open = (await store.openReports()).filter((r) => closable(r, settings));
+  const open = all.filter((r) => !closedIds.has(r.id) && closable(r, settings));
   const due = [];
   for (const r of open) {
     const limit = limitHours(settings, r.typeValue) * HOUR;
