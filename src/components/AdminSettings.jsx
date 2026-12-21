@@ -10,6 +10,7 @@ import { isVapidKey, savePushKey, watchPushSettings, watchPushState } from "../l
 import { saveLanguageSettings, watchLanguageSettings } from "../lib/languageSettings";
 import { saveModerationSettings, watchModerationSettings, watchModerationState } from "../lib/moderationSettings";
 import { LANGUAGES } from "../i18n";
+import AiKeySettings from "./AdminAiKey";
 
 const PROVIDER_OPTIONS = [
   {
@@ -374,7 +375,7 @@ function PushSettings({ onNotice }) {
   );
 }
 
-// Auto-moderation: checks new and edited reports every 10 minutes (scripts/news/moderate.js).
+// Auto-moderation: checks new and edited reports with every news-runner run, every 30 minutes (scripts/news/moderate.js).
 function ModerationSettings({ onNotice }) {
   const { user } = useAuth();
   const [s, setS] = useState(null);
@@ -400,7 +401,7 @@ function ModerationSettings({ onNotice }) {
     <section className={card}>
       <h3 className="text-sm font-semibold text-gray-700">Auto-moderation</h3>
       <p className="text-xs text-gray-600 mt-0.5 mb-2">
-        Every 10 minutes, new and edited reports are checked: phone numbers, links, insults, hate, naming suspects and spam by rules, and the rest by the AI when a GEMINI_API_KEY or GROQ_API_KEY is set (the same key as the news runner). Doubtful reports go to Review → Auto-moderation. Nothing is ever deleted, and each hide shows in Activity.
+        Every 30 minutes (with the news runner), new and edited reports are checked: phone numbers, links, insults, hate, naming suspects and spam by rules, and the rest by the AI once a free key is saved under AI reader below. Doubtful reports go to Review → Auto-moderation. Nothing is ever deleted, and each hide shows in Activity.
       </p>
       {!s ? (
         <p className="text-sm text-gray-500">Loading…</p>
@@ -423,7 +424,7 @@ function ModerationSettings({ onNotice }) {
       <p className="mt-2 text-xs text-gray-500">
         {lastAt
           ? `Last check ${lastAt.toLocaleString()}${st ? `: ${st.checked} checked, ${st.hidden} hidden, ${st.review} flagged${last.provider ? ` · AI (${last.provider})${st.aiErrors ? `, ${st.aiErrors} AI errors (${st.lastError})` : ""}` : " · rules only (no AI key)"}` : ""}.`
-          : "Hasn't run yet. It starts within 10 minutes of this update going live (GitHub → Actions → Auto-moderation)."}
+          : "Hasn't run yet. It runs with the next news-runner run (within 30 minutes)."}
       </p>
     </section>
   );
@@ -493,6 +494,7 @@ function LanguageSettings({ onNotice }) {
 export default function AdminSettings({ onNotice }) {
   return (
     <div className="space-y-4 max-w-3xl">
+      <AiKeySettings onNotice={onNotice} />
       <ModerationSettings onNotice={onNotice} />
       <LanguageSettings onNotice={onNotice} />
       <PushSettings onNotice={onNotice} />
