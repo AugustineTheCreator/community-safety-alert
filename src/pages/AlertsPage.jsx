@@ -12,7 +12,7 @@ import Sheet from "../components/shell/Sheet";
 import TabHeader from "../components/shell/TabHeader";
 import { useAuth } from "../auth/authContext";
 import ImSafeSheet from "../components/ImSafeSheet";
-import { disablePush, enablePush, isIos, pushStatus, showTestNotification } from "../lib/push";
+import { disablePush, enablePush, isIos, pushLocal, pushStatus, setDailySummary, showTestNotification } from "../lib/push";
 
 const NAMES = ["Home", "Work", "School", "Family", "Other"];
 
@@ -60,6 +60,7 @@ function PushCard({ watched }) {
   const [status, setStatus] = useState(pushStatus);
   const [busy, setBusy] = useState("");
   const [msg, setMsg] = useState(null);
+  const [daily, setDaily] = useState(() => pushLocal().daily === true);
   const text = PUSH_TEXT[status];
   async function run(kind, fn) {
     setBusy(kind);
@@ -109,6 +110,29 @@ function PushCard({ watched }) {
             Turn off
           </button>
         </div>
+      )}
+      {status === "on" && (
+        <label className="flex items-center gap-3 rounded-xl bg-slate-50 px-3 py-2.5 cursor-pointer">
+          <span className="flex-1 min-w-0">
+            <span className="block text-[13px] font-semibold">Daily summary at 7 pm</span>
+            <span className="block text-xs text-slate-500">The day's reports in the areas you watch, in one notification.</span>
+          </span>
+          <input
+            type="checkbox"
+            role="switch"
+            checked={daily}
+            disabled={!!busy}
+            onChange={(e) => {
+              const on = e.target.checked;
+              run("daily", async () => {
+                await setDailySummary(user, watched, on);
+                setDaily(on);
+              });
+            }}
+            className="h-5 w-5 accent-blue-600"
+            aria-label="Daily summary at 7 pm"
+          />
+        </label>
       )}
       {status === "on" && watched.length === 0 && <p className="text-xs text-amber-700">Add an area above to start getting notifications.</p>}
       {status === "off" && isIos() && <p className="text-xs text-slate-500">Needs iOS 16.4 or newer.</p>}
