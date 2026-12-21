@@ -345,7 +345,7 @@ export default function AdminNews() {
             <Tile
               label="Published"
               value={state.lastCounts?.published ?? 0}
-              hint={`${state.lastCounts?.merged ?? 0} added to existing · ${state.lastCounts?.updated ?? 0} updated · ${state.lastCounts?.articles ?? 0} articles read`}
+              hint={`${state.lastCounts?.recorded ? `${state.lastCounts.recorded} past ones on record · ` : ""}${state.lastCounts?.merged ?? 0} added to existing · ${state.lastCounts?.updated ?? 0} updated · ${state.lastCounts?.articles ?? 0} articles read${state.lastCounts?.googleTried ? ` (${state.lastCounts.googleResolved ?? 0} of ${state.lastCounts.googleTried} Google News links opened)` : ""}`}
               tone="text-indigo-700"
             />
             <Tile label="Near misses" value={state.lastCounts?.near ?? 0} hint={`${state.lastCounts?.dropped ?? 0} skipped`} />
@@ -477,6 +477,7 @@ export default function AdminNews() {
                       <span>Read {r.counts?.fetched ?? 0}</span>
                       <span>New {r.counts?.fresh ?? 0}</span>
                       <span className="font-semibold text-indigo-700">Published {r.counts?.published ?? 0}</span>
+                      {r.counts?.recorded > 0 && <span>On record {r.counts.recorded}</span>}
                       <span>Merged {r.counts?.merged ?? 0}</span>
                       <span>Near {r.counts?.near ?? 0}</span>
                       {down > 0 && <span className="text-amber-700">{down} source{down === 1 ? "" : "s"} down</span>}

@@ -3,6 +3,7 @@
 //   clean → skip sections → classify → severity → place → time → duplicate → confidence
 import { CATEGORIES, SKIP_SECTIONS, SKIP_TAGS, STALE } from "./lexicon.js";
 import { MAX_AGE_HOURS, MERGE_HOURS, NEAR_MISS_SCORE, PUBLISH_SCORE } from "./config.js";
+import { understand } from "./understand.js";
 
 const HOUR = 3600 * 1000;
 const DAY = 24 * HOUR;
@@ -185,7 +186,7 @@ function compile(gaz) {
 
 // "along Ife-Ede Road", "on the Ibadan–Oyo Expressway": a road named after two towns we know
 // is placed between them (or at the one we know).
-const ROAD_RE = /\b([A-Z][a-z]+(?:[- ][A-Z][a-z]+)?)\s*[-–]\s*([A-Z][a-z]+(?:[- ][A-Z][a-z]+)?)\s+(Road|Expressway|Highway|Express Road)\b/g;
+const ROAD_RE = /\b([A-Z][a-z]+(?:[- ][A-Z][a-z]+)?)\s*[-–]\s*([A-Z][a-z]+(?:[- ][A-Z][a-z]+)?)\s+([Rr]oad|[Ee]xpressway|[Hh]ighway|[Ee]xpress [Rr]oad|[Ff]ederal [Hh]ighway)\b/g;
 function townPoint(name, gaz) {
   const n = name.toLowerCase();
   const exact = gaz.entries.filter((e) => e.kind !== "state" && e.aliases.some((a) => a.toLowerCase() === n || a.toLowerCase() === `ile-${n}`));
@@ -209,7 +210,7 @@ export function roadPlace(text, gaz) {
     const lat = pts.reduce((t, p) => t + p.lat, 0) / pts.length;
     const lng = pts.reduce((t, p) => t + p.lng, 0) / pts.length;
     const state = pts[0].state;
-    const name = `${m[1]}-${m[2]} ${m[3]}`;
+    const name = `${m[1]}-${m[2]} ${m[3].replace(/\b\w/g, (c) => c.toUpperCase())}`;
     return {
       name,
       state,
@@ -223,7 +224,27 @@ export function roadPlace(text, gaz) {
   return null;
 }
 
-export function findPlace(text, gaz, blocked = null) {
+// "Plateau", "Delta", "Rivers", "Niger" and "Cross River" are also ordinary words (and Niger is a
+// country), so they only mean the state next to words like these: "Plateau communities",
+// "Delta communal crisis", "in Rivers", "Niger govt". They're rewritten as "X State" so the
+// rest of the place finding treats them like any other state.
+const AMBIGUOUS_STATE_NEXT =
+  "State|communit(?:y|ies)|villages?|towns?|attacks?|killings?|massacre|farmers?|youths?|residents|indigenes|natives|govt|government|governor|gov|deputy governor|police|command|CP|assembly|lawmakers?|LG|LGAs?|council|chairmen|monarchs?|traditional rulers?|emirate|boat|crisis|clash|NSCDC|Amotekun|NURTW|APC|PDP|ADC|LP|NDC|chapter|hospital|university|polytechnic|commissioner|cultists?|gunmen|bandits|herders|militants|vigilante|riverine|waterways?|creeks?";
+// Case-insensitive, but the state's own name must be written with a capital ("the plateau of
+// growth" is not Plateau State); headlines Capitalise Every Word, so the next word can be either.
+const AMBIGUOUS_RE = new RegExp(`\\b(plateau|delta|rivers|cross river|niger)(?!\\s+state\\b)(?=\\s+(?:${AMBIGUOUS_STATE_NEXT})\\b)`, "gi");
+const AMBIGUOUS_AFTER_RE = /\b(?:in|across|from|of|to|around|at)\s+(plateau|delta|rivers|cross river)\b(?!\s+(?:state|of|and|to|in|that|which|where|flowing|bank|basin|region)\b)/gi;
+const AMBIGUOUS_LEAD_RE = /^(Plateau|Delta|Rivers|Cross River|Niger)\s*:/;
+const capital = (s) => /^[A-Z]/.test(s);
+export function statesInContext(text) {
+  return String(text)
+    .replace(AMBIGUOUS_LEAD_RE, "$1 State:")
+    .replace(AMBIGUOUS_RE, (m, st) => (capital(st) ? `${st} State` : m))
+    .replace(AMBIGUOUS_AFTER_RE, (m, st) => (capital(st) ? `${m} State` : m));
+}
+
+export function findPlace(rawText, gaz, blocked = null) {
+  const text = statesInContext(rawText);
   const road = roadPlace(text, gaz);
   const general = findPlaceGeneral(text, gaz, blocked);
   // A known landmark or neighbourhood beats a road guess; a road beats a state or a whole LGA.
@@ -243,7 +264,9 @@ function findPlaceGeneral(text, gaz, blocked = null) {
     // Short names (Jos, Uyo, Epe) and small towns only count when the story says "in X", "X area"...
     // Big cities (Ibadan, Ilorin) count anywhere.
     const bigCity = it.e.kind === "town" && it.e.pop >= 250000;
-    if (!ctx && (it.alias.length < 5 || (it.e.kind === "town" && !bigCity))) continue;
+    // State names (Osun, Imo, Edo…) count anywhere; the ones that are also ordinary words are
+    // handled by statesInContext() below.
+    if (!ctx && it.e.kind !== "state" && (it.alias.length < 5 || (it.e.kind === "town" && !bigCity))) continue;
     const prev = found.get(it.e);
     const score = (ctx ? 2 : 1) + RANK[it.e.kind];
     if (!prev || prev.score < score) found.set(it.e, { e: it.e, score, alias: it.alias, ctx });
@@ -369,15 +392,25 @@ export function describe(story, cls, place, c) {
   return describeFrom({ typeValue: cls.value, fallback: cls.label, label: place.label, placeName: place.name, casualties: c, outlet: story.outlet });
 }
 
-export function describeFrom({ typeValue, fallback = "Incident", label, placeName = "", casualties: c = {}, outlet }) {
+// Kidnappings: how many were taken, how many are back, how many are still held.
+export function tally(c = {}) {
+  const taken = c.abducted || 0;
+  const back = (c.rescued || 0) + (c.released || 0) + (c.escaped || 0);
+  return { taken, back, held: taken ? Math.max(0, taken - back - (c.killedCaptives || 0)) : null };
+}
+
+export function describeFrom({ typeValue, fallback = "Incident", label, placeName = "", casualties: c = {}, outlet, record = null }) {
   const parts = [];
   if (c.killed) parts.push(`${c.killed} killed`);
   if (c.abducted) parts.push(`${c.abducted} abducted`);
   if (c.injured) parts.push(`${c.injured} injured`);
   if (c.missing) parts.push(`${c.missing} missing`);
+  const t = tally(c);
+  if (typeValue === "kidnapping" && t.back) parts.push(`${t.back} ${c.rescued ? "rescued" : c.released ? "released" : "escaped"}${t.held !== null ? `, ${t.held ? `${t.held} still held` : "none still held"}` : ""}`);
   const counts = parts.length ? `: ${parts.join(", ")}` : "";
   const on = /\b(?:expressway|highway|road|bridge|way)\b/i.test(placeName) ? "on the" : "in";
-  return `${SHORT[typeValue] || fallback} reported ${on} ${label}${counts}, according to ${outlet || "the news"}.`.slice(0, 1000);
+  const verb = record ? "recorded" : "reported";
+  return `${SHORT[typeValue] || fallback} ${verb} ${on} ${label}${counts}, according to ${outlet || "the news"}.`.slice(0, 1000);
 }
 
 // ---- Follow-up stories ----
@@ -409,12 +442,16 @@ const STORY_KINDS = [
   // "To be buried December 22", "Five more victims buried"
   { re: /\b(?:to be buried|buried|burial|laid to rest|funeral|mass burial)\b/i, decision: "drop", reason: "a burial story, the incident is past" },
   // "Troops kill 21 terrorists, destroy camps", "Joint military offensive neutralize terrorists"
-  { re: /^(?:[\w’'.-]+\s+){0,3}(?:troops|army|soldiers|military|naf|air force|police|operatives|dss|nscdc|amotekun|vigilantes?|hunters)\b[^.]{0,30}\b(?:neutrali[sz]es?|neutrali[sz]ed|kill(?:s|ed)? \d+ (?:terrorists|bandits|insurgents)|destroy(?:s|ed)? (?:\w+ ){0,2}camps?|repel(?:s|led)?|foil(?:s|ed)?|offensive|clearance operation)\b/i, decision: "drop", reason: "a security forces' operation, not an attack on people" },
+  { re: /^(?:[\w’'.-]+\s+){0,3}(?:troops|army|soldiers|military|naf|air force|police|operatives|dss|nscdc|amotekun|vigilantes?|hunters)\b[^.]{0,30}\b(?:neutrali[sz]es?|neutrali[sz]ed|kill(?:s|ed)? (?:\w+ ){0,2}(?:terrorists|bandits|insurgents|militants|kidnappers|gunmen|criminals)|destroy(?:s|ed)? (?:\w+ ){0,2}camps?|dislodge[sd]?|bombard(?:s|ed)?|air ?strikes?|repel(?:s|led)?|foil(?:s|ed)?|offensive|clearance operation|raid(?:s|ed)? (?:\w+ ){0,2}(?:camps?|hideouts?|enclaves?|dens?))\b/i, decision: "drop", reason: "a security forces' operation, not an attack on people" },
+  { re: /^(?:[\w’'.-]+\s+){0,3}(?:military|nigerian army|naf|air force)\b[^.]{0,20}\bair ?strikes?\b/i, decision: "drop", reason: "a security forces' operation, not an attack on people" },
   // "Adeleke mourns…", "Tinubu redeems pledge to fire victims", "Regulators probe…", "police deny…", "FG committed to rescuing…"
   { re: /^(?:[\w’'.,:&-]+\s+){0,4}(?:mourns?|condoles?|commiserates?|sympathi[sz]es?|condemns?|redeems?|pledges?|donates?|relief materials|probes?|investigates?|den(?:y|ies)|vows?|assures?|urges?|calls? for|appeals?|begs?|accuses?|committed to|reacts?|visits?|demands?)\b/i, decision: "near", reason: "a reaction or statement; check before publishing" },
 ];
 export function storyKind(title) {
-  return STORY_KINDS.find((k) => k.re.test(title)) || null;
+  const k = STORY_KINDS.find((x) => x.re.test(title)) || null;
+  // "Bandits demand N140m ransom", "Kidnappers vow…": the attackers acting is the incident itself.
+  if (k?.decision === "near" && /^(?:[\w’'.,:&-]+\s+){0,4}?(?:bandits|kidnappers|abductors|gunmen|terrorists|herders|cultists|robbers|insurgents)\b/i.test(title)) return null;
+  return k;
 }
 // "Police arrest two suspected kidnappers…", "Court remands 3 over…": the danger has passed.
 const AFTERMATH_RE = /^(?:[\w’'.-]+\s+){0,4}(?:arrests?|arrested|nabs?|nabbed|apprehends?|apprehended|parades?|paraded|arraigns?|arraigned|sentences?|sentenced|convicts?|convicted|remands?|remanded|jails?|jailed|bursts?|busts?|busted)\b|^suspected\b.{0,60}\b(?:arrested|nabbed|paraded|arraigned|in custody)\b/i;
@@ -439,18 +476,35 @@ export function recheckReason(headline, typeValue) {
   return null;
 }
 
+// Past incidents are kept on record if they're at most this old, and this sure.
+export const RECORD_MAX_DAYS = 45;
+export const RECORD_SCORE = 35;
+
 const SEV_RANK = { low: 1, medium: 2, high: 3, critical: 4 };
 // What a follow-up story changes: higher counts, higher seriousness, or an outcome.
 export function followUp(prev, next) {
   const before = prev.casualties || {};
   const after = {};
   const changed = [];
-  for (const k of ["killed", "injured", "abducted", "missing"]) {
-    after[k] = Math.max(before[k] || 0, next.casualties?.[k] || 0);
-    if (after[k] > (before[k] || 0)) changed.push(`${after[k]} ${k}`);
+  // "The remaining 11 regain freedom", "another 5 rescued": these add to the ones before.
+  const adds = /\b(?:remaining|other|another|additional|more|last|rest of the)\b/i.test(next.title || "");
+  for (const k of ["killed", "injured", "abducted", "missing", "rescued", "released", "escaped", "displaced"]) {
+    const was = before[k] || 0;
+    const now = next.casualties?.[k] || 0;
+    after[k] = adds && ["rescued", "released", "escaped"].includes(k) && now && was ? was + now : Math.max(was, now);
+    if (k !== "abducted" && after.abducted && ["rescued", "released", "escaped"].includes(k)) after[k] = Math.min(after[k], after.abducted);
+    if (after[k] > was) changed.push(`${after[k]} ${k}`);
   }
   const severity = (SEV_RANK[next.severity] || 0) > (SEV_RANK[prev.severity] || 0) ? next.severity : prev.severity;
-  return { casualties: after, severity, changed, outcome: next.outcome || null, any: changed.length > 0 || severity !== prev.severity || Boolean(next.outcome) };
+  let outcome = next.outcome || null;
+  // "7 of 18 rescued": good news, but not over while people are still held.
+  if (outcome && prev.typeValue === "kidnapping") {
+    const t = tally(after);
+    if (t.held) outcome = null;
+    if (t.back) changed.push(t.held ? `${t.held} still held` : `all ${t.taken || t.back} back`);
+  }
+  const uniq = [...new Set(changed)];
+  return { casualties: after, severity, changed: uniq, outcome, any: uniq.length > 0 || severity !== prev.severity || Boolean(outcome) };
 }
 
 // ---- What admins taught it (newsFeedback) ----
@@ -500,6 +554,12 @@ export function assess(raw, outlet, ctx) {
   }
   let cls = classify(text);
   if (!cls.value && article) cls = classify(`${text} ${firstPara}`);
+  // The fuller reading (verbs in every form, who, how many, where the story is in the incident's life).
+  const u = understand(story.title, [story.summary, firstPara].filter(Boolean).join(" "));
+  if (!ctx.force && u.not && !(cls.value && cls.strongHit && !/sport|politics|life event/.test(u.not))) {
+    return { ...base, decision: "drop", reason: `not an incident (${u.not})`, ...(cls.value ? { category: cls.value } : {}) };
+  }
+  if (!cls.value && u.kind) cls = { value: u.kind, label: u.kind, score: u.score, matched: u.signals, cancelled: [], strongHit: u.score >= 4, understood: true };
   if (cls.value && learn?.penalized.size && !ctx.force) {
     const hits = cls.matched.filter((m) => learn.penalized.has(m.toLowerCase()));
     if (hits.length) {
@@ -519,19 +579,32 @@ export function assess(raw, outlet, ctx) {
   let place = findPlace(text, ctx.gazetteer, blocked);
   // The article often names the exact place when the headline only names the state.
   if (article && (!place || place.precision === "state")) {
-    const better = findPlace(`${text} ${article}`, ctx.gazetteer, blocked);
-    if (better && (!place || (better.state === place.state && better.precision !== "state"))) place = better;
+    // The first paragraphs first: later ones often mention other places (where victims came from,
+    // earlier attacks, the governor's hometown…).
+    for (const chunk of [firstPara, article]) {
+      const better = findPlace(`${text} ${chunk}`, ctx.gazetteer, blocked);
+      if (better && (!place || (better.state === place.state && better.precision !== "state"))) {
+        place = better;
+        if (better.precision !== "state") break;
+      }
+    }
   }
   if (!place) return { ...base, decision: "drop", reason: "no Nigerian place found", category: cls.value };
   const maxAge = ctx.maxAgeHours || MAX_AGE_HOURS;
   const publishAt = ctx.publishScore || PUBLISH_SCORE;
   const when = incidentTime(firstPara ? `${text} ${firstPara}` : text, story.publishedAt, now, maxAge);
-  if (when.stale) return { ...base, decision: "drop", reason: `old: ${when.stale}`, category: cls.value };
-  const c = casualties(article ? `${text} ${article}` : text);
+  // Old stories aren't live alerts, but they're still worth keeping on record (below).
+  const stale = when.stale;
+  // "about something long past", "about an earlier year": no date to record it under.
+  if (stale && (!when.at || now - when.at > RECORD_MAX_DAYS * DAY)) return { ...base, decision: "drop", reason: `old: ${stale}`, category: cls.value };
+  const c0 = casualties(article ? `${text} ${article}` : text);
+  const uc = u.counts;
+  const c = { ...c0 };
+  for (const k of Object.keys(uc)) if (uc[k] > (c[k] || 0)) c[k] = uc[k];
   const severity = severityOf(cls.value, article ? `${text} ${firstPara}` : text, c);
   const outcome = detectOutcome(article ? `${text} ${firstPara}` : text, cls.value);
   const placeKey = `${place.state}|${place.name}`.toLowerCase();
-  const candidate = { ...story, typeValue: cls.value, placeKey, at: when.at, pubAt: story.publishedAt || now };
+  const candidate = { ...story, typeValue: cls.value, placeKey, at: when.at || story.publishedAt || now, pubAt: story.publishedAt || now };
   const dup = ctx.force ? null : findDuplicate(candidate, ctx.existing || []);
   const trackRecord = ctx.trackRecord?.[story.outletId] ?? 0.7;
   const score = confidence({ score: cls.score, precision: place.precision, at: when.at, outlets: dup ? (dup.report.outlets || 1) + 1 : 1, trackRecord }, now, maxAge);
@@ -545,22 +618,36 @@ export function assess(raw, outlet, ctx) {
     casualties: c,
     place,
     placeKey,
-    at: when.at,
+    at: when.at || story.publishedAt || now,
     confidence: score,
     outcome,
+    phase: u.phase,
     readArticle: Boolean(article),
     description: describe(story, cls, place, c),
   };
   if (dup) return { ...out, decision: "merge", reason: dup.why, into: dup.report.id };
-  if (!ctx.force && isQuote(story.title)) return { ...out, decision: "drop", reason: "a quote or opinion, not a report of an incident" };
-  if (!ctx.force && isAftermath(story.title)) return { ...out, decision: "drop", reason: "arrest or court story, not a live incident" };
-  const kind = ctx.force ? null : storyKind(story.title);
-  if (kind?.decision === "drop") return { ...out, decision: "drop", reason: kind.reason };
-  if (kind?.decision === "near" && score >= Math.min(NEAR_MISS_SCORE, publishAt - 10)) return { ...out, decision: "near", reason: kind.reason };
-  if (kind?.decision === "near") return { ...out, decision: "drop", reason: kind.reason };
-  // "Bandits free six victims": the incident is already over and we never posted it.
-  if (outcome && !ctx.force) return { ...out, decision: "drop", reason: `already over (${outcome}), no earlier report to update` };
   if (ctx.force) return { ...out, decision: "publish", reason: "published by an admin (Publish anyway)" };
+  if (isQuote(story.title)) return { ...out, decision: "drop", reason: "a quote or opinion, not a report of an incident" };
+  const kind = storyKind(story.title);
+  if (u.phase === "stats" || /statistics/.test(kind?.reason || "")) return { ...out, decision: "drop", reason: "statistics or a report, not one incident" };
+  if (/security forces/.test(kind?.reason || "")) return { ...out, decision: "drop", reason: kind.reason };
+  // Past incidents: not a live alert, but kept on record (Resolved) for statistics and reference:
+  // rescues and releases, arrests and court cases, burials, long-running kidnappings, old stories.
+  const recordAs = (why) =>
+    score >= RECORD_SCORE && cls.score >= 3
+      ? { ...out, decision: "record", reason: why, record: { why, phase: u.phase }, description: describeFrom({ typeValue: cls.value, fallback: cls.label, label: place.label, placeName: place.name, casualties: c, outlet: story.outlet, record: true }) }
+      : { ...out, decision: "drop", reason: why };
+  if (u.phase === "ongoing" || /still going on/.test(kind?.reason || "")) return recordAs("long-running: on record, not a new alert");
+  if (outcome || u.phase === "outcome") return recordAs(`already over (${outcome || "victims back or fire out"}): on record`);
+  if (isAftermath(story.title) || u.phase === "aftermath" || /burial/.test(kind?.reason || "")) return recordAs("arrest, court or burial story: on record");
+  if (stale) return recordAs(`old (${stale}): on record`);
+  if (kind?.decision === "near" || u.phase === "reaction") {
+    // A reaction that names what happened ("mourns man killed in Sekona attack") is on record;
+    // one that doesn't waits for an admin.
+    if (c.killed || c.abducted || c.injured) return recordAs("a reaction to an incident: on record");
+    if (score >= Math.min(NEAR_MISS_SCORE, publishAt - 10)) return { ...out, decision: "near", reason: kind?.reason || "a reaction or statement; check before publishing" };
+    return { ...out, decision: "drop", reason: kind?.reason || "a reaction or statement" };
+  }
   // "ADC alleges…", "claims 2 killed": one side's claim; let an admin decide.
   if (/\b(?:alleges?|alleged(?! to)|claims?)\b(?!\s+(?:\w+\s+)?lives?\b)(?!\s+the lives\b)/i.test(story.title) && score >= publishAt)
     return { ...out, decision: "near", reason: "a claim by one side; check before publishing" };

@@ -30,7 +30,9 @@ export const AGENCY_QUERY =
   '(NEMA OR LASEMA OR NIHSA OR FRSC OR SEMA OR "Fire Service" OR NSCDC) (flood OR fire OR collapse OR crash OR explosion OR warning OR rescue OR evacuate) Nigeria when:1d';
 
 // Reading the article itself (first paragraphs) for stories that look like incidents.
-export const ARTICLE = { maxPerRun: 40, concurrency: 5, timeoutMs: 10000, maxBytes: 1_500_000, paragraphs: 6, maxChars: 2500 };
+// Articles read per run: anything that might be an incident (up to 120), 60 of them through
+// Google News links at most.
+export const ARTICLE = { maxPerRun: 120, maxGooglePerRun: 60, concurrency: 6, timeoutMs: 10000, maxBytes: 1_500_000, paragraphs: 6, maxChars: 2500 };
 
 // One GDELT search per run: emergency words, Nigerian outlets, recent hours.
 export const GDELT = {

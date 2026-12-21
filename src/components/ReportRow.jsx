@@ -51,9 +51,10 @@ export default function ReportRow({ report, area }) {
             {report.reporterKind === "guest" && (
               <span className="shrink-0 text-[11px] font-semibold rounded-full px-2 py-0.5 bg-amber-100 text-amber-800">Unverified guest</span>
             )}
-            {report.reporterKind === "news" && (
+            {report.reporterKind === "news" && !report.source?.record && (
               <span className="shrink-0 text-[11px] font-semibold rounded-full px-2 py-0.5 bg-indigo-100 text-indigo-800">From the news</span>
             )}
+            {report.source?.record && <span className="shrink-0 text-[11px] font-semibold rounded-full px-2 py-0.5 bg-slate-800 text-white">On record</span>}
             {report.reporterKind !== "news" && report.newsLinks?.length > 0 && (
               <span className="shrink-0 text-[11px] font-semibold rounded-full px-2 py-0.5 bg-indigo-100 text-indigo-800">In the news</span>
             )}

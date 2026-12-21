@@ -37,11 +37,12 @@ export default function QuickReportPage() {
       try {
         const pos = await getMyPosition({ precise: true });
         if (cancelled) return;
-        setLoc({ coords: pos, location: "", locationName: "", source: "gps" });
+        setLoc({ coords: { lat: pos.lat, lng: pos.lng }, location: "", locationName: "", source: "gps", last: Boolean(pos.last) });
         setLocState("found");
         try {
           const r = await reverseGeocode(pos.lat, pos.lng);
-          if (!cancelled) setLoc({ coords: pos, location: r.address.slice(0, 300), locationName: r.locationName, area: r.area || null, source: "gps", addressSource: r.provider });
+          if (!cancelled)
+            setLoc({ coords: { lat: pos.lat, lng: pos.lng }, location: r.address.slice(0, 300), locationName: r.locationName, area: r.area || null, source: "gps", addressSource: r.provider, last: Boolean(pos.last) });
         } catch {
           if (!cancelled) setLocState("editing"); // needs a place name
         }
@@ -108,7 +109,7 @@ export default function QuickReportPage() {
       {locState === "finding" && (
         <div className="bg-white border border-slate-200 rounded-2xl px-3.5 py-3 text-sm text-slate-600 inline-flex items-center gap-2 w-full">
           <Loader2 size={16} className="animate-spin" aria-hidden="true" />
-          Finding your location…
+          Finding your location… this can take a few seconds indoors.
         </div>
       )}
       {locState === "found" && (
@@ -117,7 +118,7 @@ export default function QuickReportPage() {
             <MapPin size={18} aria-hidden="true" />
           </span>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold">Location found</p>
+            <p className="text-sm font-semibold">{loc.last ? "Your last known location" : "Location found"}</p>
             <p className="text-xs text-slate-500 truncate">{loc.locationName ? `${loc.locationName} · GPS` : "Looking up the address…"}</p>
           </div>
           <button type="button" onClick={() => setLocState("editing")} className="text-[13px] font-semibold text-blue-700">
