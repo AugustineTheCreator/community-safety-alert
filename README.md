@@ -18,10 +18,10 @@
 
 <br />
 
-<img src="docs/screenshots/home.svg" width="200" alt="Home: emergency card, weather heads-up, urgent reports and the latest reports near you" />&nbsp;&nbsp;
-<img src="docs/screenshots/nearby.svg" width="200" alt="Nearby: map of reports around you with filters" />&nbsp;&nbsp;
-<img src="docs/screenshots/detail.svg" width="200" alt="A report: map, I'm safe, still happening or over, updates" />&nbsp;&nbsp;
-<img src="docs/screenshots/new.svg" width="200" alt="Reporting: step 1 of 3, what happened" />
+<img src="docs/screenshots/home.png" width="200" alt="Home: emergency card, weather heads-up, urgent reports and the latest reports near you" />&nbsp;&nbsp;
+<img src="docs/screenshots/nearby.png" width="200" alt="Nearby: map of reports around you with filters" />&nbsp;&nbsp;
+<img src="docs/screenshots/detail.png" width="200" alt="A report: map, I'm safe, still happening or over, updates" />&nbsp;&nbsp;
+<img src="docs/screenshots/new.png" width="200" alt="Reporting: step 1 of 3, what happened" />
 
 </div>
 
@@ -47,10 +47,10 @@ Anyone can browse and send an emergency quick report. A free account lets people
 | 🌍 **Five languages** | English, Nigerian Pidgin, and Yoruba, Hausa and Igbo (Beta). Settings follow your account across devices. |
 
 <div align="center">
-<img src="docs/screenshots/safety.svg" width="200" alt="Safety: emergency numbers and tips" />&nbsp;&nbsp;
-<img src="docs/screenshots/yoruba.svg" width="200" alt="The home screen in Yoruba" />&nbsp;&nbsp;
-<img src="docs/screenshots/reports.svg" width="200" alt="All reports across Nigeria with search and filters" />&nbsp;&nbsp;
-<img src="docs/screenshots/admin.svg" width="200" alt="Admin review queue" />
+<img src="docs/screenshots/safety.png" width="200" alt="Safety: emergency numbers and tips" />&nbsp;&nbsp;
+<img src="docs/screenshots/yoruba.png" width="200" alt="The home screen in Yoruba" />&nbsp;&nbsp;
+<img src="docs/screenshots/reports.png" width="200" alt="All reports across Nigeria with search and filters" />&nbsp;&nbsp;
+<img src="docs/screenshots/admin.png" width="200" alt="Admin review queue" />
 </div>
 
 ---
