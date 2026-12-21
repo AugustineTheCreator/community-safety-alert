@@ -430,5 +430,14 @@
 "Guest access isn't enabled yet.": "Wíwọlé gẹ́gẹ́ bí àlejò kò tíì ṣiṣẹ́.",
 "You're offline. Showing the reports saved on this device.": "O kò ní ìsopọ̀. À ń fi ìròyìn tí ó wà ní ìpamọ́ lórí ẹ̀rọ yìí hàn.",
 "A new version of the app is available.": "Ẹ̀dà tuntun áàpù ti dé.",
-"Later": "Nígbà míì"
+"Later": "Nígbà míì",
+"Refresh": "Sọ ọ́ dọ̀tun",
+"Couldn't get your location. Pick your state instead.": "A kò rí ibi tí o wà. Yan ìpínlẹ̀ rẹ dípò rẹ̀.",
+"Your location is saved only on this device.": "Orí ẹ̀rọ yìí nìkan ni a fi ibi tí o wà pamọ́ sí.",
+"{0}or choose a place{1}": "{0}tàbí yan ibì kan{1}",
+"State": "Ìpínlẹ̀",
+"Select your state…": "Yan ìpínlẹ̀ rẹ…",
+"Area in {0}": "Agbègbè ní {0}",
+"All of {0}": "Gbogbo {0}",
+"the FCT": "FCT"
 }

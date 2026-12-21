@@ -1,12 +1,4 @@
 {
-"As usual": "Normal",
-"Busier than usual": "E busy pass normal",
-"Picture: three weeks compared with the usual weeks": "Picture: three weeks wey dem compare with normal weeks",
-"Grey bars: usual weeks · coloured bar: this week": "Grey bars: normal weeks · colour bar: this week",
-"Shown next to the member's name on their reports": "E dey show near the member name for im reports",
-"Picture: a notification on a phone's lock screen": "Picture: notification for phone lock screen",
-"High and Critical only · up to 3 at once · never your own": "Na only High and Critical · up to 3 at once · never your own",
-"Fire at a shop on Allen Avenue · Allen Avenue, Ikeja": "Fire for one shop for Allen Avenue · Allen Avenue, Ikeja",
 "Picture: the three buttons and what each does": "Picture: the three buttons and wetin each one dey do",
 "counted as confirmed": "e count as confirmed",
 "2 people: it fades": "2 people: e go fade",
@@ -303,5 +295,13 @@
 "Everyone sees": "Everybody dey see",
 "Verified member": "Verified member",
 "Moderators see": "Moderators dey see",
-" +{0} more": " +{0} more"
+" +{0} more": " +{0} more",
+"Remove the phone number. Reports are public, so numbers can be misused. Tell people to call 112 instead.": "Comot the phone number. Everybody dey see reports, so people fit misuse numbers. Tell people make dem call 112 instead.",
+"Remove the link or email address. Reports can't contain links.": "Comot the link or email address. Reports no fit get link.",
+"Remove the insult or swear word. Describe what happened.": "Comot the insult or curse word. Talk wetin happen.",
+"Reports can't attack a people or a faith.": "Reports no fit attack any tribe or religion.",
+"Don't name people as suspects. Describe what you saw and let the police investigate.": "No name people as suspects. Talk wetin you see make police investigate.",
+"That looks like spam. Describe what happened in a few words.": "E be like spam. Talk wetin happen for few words.",
+"Hidden automatically": "Dem hide am automatically",
+"Your report was hidden automatically because it breaks the reporting rules (for example a phone number, a link, an insult or naming a suspect). Tap Edit to fix it: it will be checked again within about 30 minutes.": "Dem hide your report automatically because e break the reporting rules (like phone number, link, insult or to name suspect). Tap Edit to fix am: dem go check am again within like 30 minutes."
 }

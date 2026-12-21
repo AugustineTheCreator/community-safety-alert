@@ -294,5 +294,13 @@
 "Incident Type": "Type of wahala",
 "Severity": "How serious",
 "Keep the GPS point (shows this report on the map)": "Keep the GPS point (e dey show this report for map)",
-"Hide from the public dashboard": "Hide am from the public dashboard"
+"Hide from the public dashboard": "Hide am from the public dashboard",
+"As usual": "Normal",
+"Busier than usual": "E busy pass normal",
+"Picture: three weeks compared with the usual weeks": "Picture: three weeks wey dem compare with normal weeks",
+"Grey bars: usual weeks · coloured bar: this week": "Grey bars: normal weeks · colour bar: this week",
+"Shown next to the member's name on their reports": "E dey show near the member name for im reports",
+"Picture: a notification on a phone's lock screen": "Picture: notification for phone lock screen",
+"High and Critical only · up to 3 at once · never your own": "Na only High and Critical · up to 3 at once · never your own",
+"Fire at a shop on Allen Avenue · Allen Avenue, Ikeja": "Fire for one shop for Allen Avenue · Allen Avenue, Ikeja"
 }

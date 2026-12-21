@@ -270,7 +270,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['action','reportId','summary','details','adminUid','adminName','at','targetUid'])
         && request.resource.data.keys().hasAll(['action','adminUid','at'])
         && request.resource.data.action in ['status','hide','unhide','edit','delete','geocoding',
-                                            'badge','moderator','suspend','unsuspend','move','bin','restore','news','push','languages']
+                                            'badge','moderator','suspend','unsuspend','move','bin','restore','news','push','languages','moderation','ai']
         // Moderators can only log the report reviews they're allowed to do.
         && (isAdmin() || request.resource.data.action in ['status','hide','unhide'])
         && (request.resource.data.get('targetUid', null) == null || request.resource.data.targetUid is string)
@@ -345,13 +345,32 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // The free AI key for the news runner and auto-moderation, saved by admins in Admin → Settings.
+    // Nobody can read it from the app; the runner reads it with its service account.
+    match /secrets/{id} {
+      allow read: if false;
+      allow create, update: if isAdmin() && id == 'ai'
+        && request.resource.data.keys().hasOnly(['provider','key','updatedAt'])
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.provider in ['gemini','groq']
+        && request.resource.data.key is string
+        && request.resource.data.key.size() >= 10 && request.resource.data.key.size() <= 200;
+      allow delete: if isAdmin() && id == 'ai';
+    }
+
     // App settings: "geocoding" { provider: 'osm' | 'google' | 'off' } and the news runner's
     // switch "news" { mode: 'publish' | 'log' | 'off' }. Everyone reads them; only admins change them.
     match /settings/{id} {
       allow read: if true;
       allow write: if isAdmin()
         && request.resource.data.updatedAt == request.time
-        && ((id == 'languages'
+        && ((id == 'ai'
+             && request.resource.data.keys().hasOnly(['provider','updatedAt'])
+             && request.resource.data.provider in ['gemini','groq',''])
+          || (id == 'moderation'
+             && request.resource.data.keys().hasOnly(['enabled','autoHide','updatedAt'])
+             && request.resource.data.enabled is bool && request.resource.data.autoHide is bool)
+          || (id == 'languages'
              && request.resource.data.keys().hasOnly(['enabled','off','updatedAt'])
              && request.resource.data.enabled is bool
              && request.resource.data.off is list && request.resource.data.off.size() <= 4)

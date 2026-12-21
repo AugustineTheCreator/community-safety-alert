@@ -51,6 +51,11 @@ const STORY_COLUMNS = [
   { label: "Place", value: (s) => s.place || "" },
   { label: "Score", value: (s) => s.confidence ?? "" },
   { label: "Reason", value: (s) => s.reason || "" },
+  { label: "AI: incident?", value: (s) => (s.ai ? (s.ai.incident ? "yes" : "no") : "") },
+  { label: "AI: stage", value: (s) => s.ai?.phase || "" },
+  { label: "AI: how sure", value: (s) => (s.ai ? Math.round(s.ai.sure * 100) + "%" : "") },
+  { label: "AI: why", value: (s) => s.ai?.why || "" },
+  { label: "Rules alone would have", value: (s) => s.aiChanged || "" },
   { label: "Link", value: (s) => s.url || "" },
 ];
 async function exportStories(kind) {
@@ -89,7 +94,7 @@ function StoryList({ title, items, empty, requests, onPublish }) {
                 <ExternalLink size={12} className="inline ml-1 text-slate-400" aria-hidden="true" />
               </a>
               <p className="text-xs text-slate-500">
-                {[s.outlet, s.category && getCategory(s.category).short, s.place, s.confidence != null && `score ${s.confidence}`, s.reason && !/^score /.test(s.reason) && s.reason].filter(Boolean).join(" · ")}
+                {[s.outlet, s.category && getCategory(s.category).short, s.place, s.confidence != null && `score ${s.confidence}`, s.reason && !/^score /.test(s.reason) && s.reason, s.ai?.why && `AI: ${s.ai.why}`, s.aiChanged && `(rules alone: ${s.aiChanged})`].filter(Boolean).join(" · ")}
               </p>
               {req && (
                 <p className={`text-xs font-semibold mt-0.5 ${req.status === "failed" ? "text-rose-700" : req.status === "done" ? "text-green-700" : "text-indigo-700"}`}>
@@ -350,6 +355,13 @@ export default function AdminNews() {
             />
             <Tile label="Near misses" value={state.lastCounts?.near ?? 0} hint={`${state.lastCounts?.dropped ?? 0} skipped`} />
           </div>
+        )}
+        {state && (
+          <p className={`text-xs rounded-xl px-3 py-2 ${state.lastAi ? (state.lastAi.errors ? "bg-amber-50 text-amber-900" : "bg-teal-50 text-teal-900") : "bg-slate-50 text-slate-600"}`}>
+            {state.lastAi
+              ? `AI reader (${state.lastAi.provider}) on the last run: read ${state.lastCounts?.aiAsked ?? 0} stories, answered ${state.lastCounts?.aiAnswered ?? 0}, changed ${state.lastCounts?.aiChanged ?? 0} decisions.${state.lastAi.errors ? ` ${state.lastAi.errors} failed (${state.lastAi.quota ? "free daily limit reached, rules only until it resets" : state.lastAi.lastError}).` : ""}`
+              : "AI reader is off: the runner uses its rules only. Save a free Gemini or Groq key in Admin → Settings → AI reader to turn it on."}
+          </p>
         )}
       </Section>
 

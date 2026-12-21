@@ -210,6 +210,7 @@ export function decodeGoogleIdOffline(id) {
   try {
     const raw = Buffer.from(id.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("latin1");
     const m = raw.match(/https?:\/\/[\x21-\x7e]+/);
+  // eslint-disable-next-line no-control-regex -- strips control characters from feeds
     if (m && !/news\.google\./.test(m[0])) return m[0].replace(/[\x00-\x1f\x7f-\xff].*$/, "");
   } catch {
     /* not base64 */

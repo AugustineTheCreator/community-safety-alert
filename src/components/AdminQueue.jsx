@@ -13,6 +13,7 @@ import { ShowMoreButton } from "./FullList";
 const QUEUES = [
   { id: "review", label: "To review" },
   { id: "flagged", label: "Flagged" },
+  { id: "auto", label: "Auto-mod" },
   { id: "guests", label: "Guests" },
   { id: "all", label: "All" },
 ];
@@ -20,6 +21,10 @@ const QUEUES = [
 // News reports are published without review (they have their own tab); they come here only if flagged.
 const needsReview = (r) => getStatus(r.status).value === "unverified" && !r.hidden && r.reporterKind !== "news";
 const isFlagged = (r) => flagCount(r) > 0 && !r.hidden && getStatus(r.status).value !== "false";
+// Flagged or hidden by the auto-moderation job (scripts/news/moderate.js).
+const isAutoFlagged = (r) => r.mod && (r.mod.verdict === "review" || r.mod.verdict === "hide") && getStatus(r.status).value !== "false";
+const MOD_REASON = { phone: "phone number", link: "link or email", insult: "insult", hate: "hate", accuse: "names a suspect", spam: "spam", caps: "all capitals", gibberish: "not words", rude: "rude words" };
+const modText = (m) => (m.reasons || []).map((x) => MOD_REASON[x] || x).join(", ") || "breaks the reporting rules";
 
 function QueueCard({ report, hiddenBefore, onEdit, onNotice }) {
   const { user } = useAuth();
@@ -51,6 +56,11 @@ function QueueCard({ report, hiddenBefore, onEdit, onNotice }) {
         {report.reporterKind === "guest" && <span className="h-6 px-2.5 rounded-full bg-amber-100 text-amber-800 text-xs font-semibold inline-flex items-center">Unverified guest</span>}
         {report.reporterKind === "news" && <span className="h-6 px-2.5 rounded-full bg-indigo-100 text-indigo-800 text-xs font-semibold inline-flex items-center">From the news · {report.source?.outlet}</span>}
         {flags > 0 && <span className="h-6 px-2.5 rounded-full bg-rose-100 text-rose-800 text-xs font-semibold inline-flex items-center">{flags} say false</span>}
+        {report.mod && report.mod.verdict !== "ok" && (
+          <span title={`Checked by ${report.mod.by === "ai" ? "the AI" : "the rules"}`} className={`h-6 px-2.5 rounded-full text-xs font-semibold inline-flex items-center ${report.mod.verdict === "hide" ? "bg-rose-100 text-rose-800" : "bg-orange-100 text-orange-800"}`}>
+            Auto-mod {report.mod.verdict === "hide" ? "hid it" : "flagged"}: {modText(report.mod)}
+          </span>
+        )}
         {status !== "unverified" && <span className="h-6 px-2.5 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold inline-flex items-center">{getStatus(status).label}</span>}
         {report.hidden && <span className="h-6 px-2.5 rounded-full bg-yellow-100 text-yellow-800 text-xs font-semibold inline-flex items-center">Hidden</span>}
         <span className="ml-auto text-xs text-slate-500">{timeAgo(report.createdAt)}</span>
@@ -120,12 +130,13 @@ export default function AdminQueue({ reports, onEdit }) {
   const counts = {
     review: reports.filter(needsReview).length,
     flagged: reports.filter(isFlagged).length,
+    auto: reports.filter(isAutoFlagged).length,
     urgent: reports.filter((r) => getSeverity(r.severity).rank >= 3 && !isOver(r) && !r.hidden).length,
   };
 
   const list = reports
     .filter((r) =>
-      queue === "review" ? needsReview(r) : queue === "flagged" ? isFlagged(r) : queue === "guests" ? r.reporterKind === "guest" : true
+      queue === "review" ? needsReview(r) : queue === "flagged" ? isFlagged(r) : queue === "auto" ? isAutoFlagged(r) : queue === "guests" ? r.reporterKind === "guest" : true
     )
     .sort((a, b) => flagCount(b) - flagCount(a) || getSeverity(b.severity).rank - getSeverity(a.severity).rank);
   const page = useShowMore(list, 15, queue);
@@ -144,7 +155,7 @@ export default function AdminQueue({ reports, onEdit }) {
           </div>
         ))}
       </div>
-      <div role="tablist" aria-label="Queue" className="grid grid-cols-4 bg-slate-200 rounded-full p-[3px]">
+      <div role="tablist" aria-label="Queue" className="grid grid-cols-5 bg-slate-200 rounded-full p-[3px]">
         {QUEUES.map((q) => (
           <button
             key={q.id}

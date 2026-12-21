@@ -429,5 +429,14 @@
 "Guest access isn't enabled yet.": "Agbanyebeghị ịbanye dịka ọbịa.",
 "You're offline. Showing the reports saved on this device.": "Ị nweghị njikọ. Anyị na-egosi akụkọ echekwara na ngwaọrụ a.",
 "A new version of the app is available.": "Ụdị ọhụrụ nke ngwa a dị.",
-"Later": "Emechaa"
+"Later": "Emechaa",
+"Refresh": "Megharịa",
+"Couldn't get your location. Pick your state instead.": "Enweghị ike ịchọta ebe ị nọ. Họrọ steeti gị kama.",
+"Your location is saved only on this device.": "Ọ bụ naanị na ngwaọrụ a ka echekwara ebe ị nọ.",
+"{0}or choose a place{1}": "{0}ma ọ bụ họrọ ebe{1}",
+"State": "Steeti",
+"Select your state…": "Họrọ steeti gị…",
+"Area in {0}": "Mpaghara na {0}",
+"All of {0}": "{0} niile",
+"the FCT": "FCT"
 }

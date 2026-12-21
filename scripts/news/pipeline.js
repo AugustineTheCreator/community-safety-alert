@@ -417,7 +417,10 @@ export function describeFrom({ typeValue, fallback = "Incident", label, placeNam
 
 // A later story saying the incident is over.
 const OUTCOMES = [
-  { kinds: ["kidnapping"], re: /\b(?:(?<!to )(?:rescue[sd]?|frees?|freed|release[sd]?)\s+(?:[\w-]+\s+){0,4}(?:victims?|captives?|hostages?|abductees?|students?|pupils?|passengers?|travell?ers?|farmers?|villagers?|worshippers?|residents?|wom[ae]n|m[ae]n|boys?|girls?|children|persons?|people|kids|teachers?|chieftains?|monarchs?|priests?|pastors?)|(?:victims?|captives?|hostages?|abductees?|students?|pupils?|passengers?|travell?ers?|farmers?|villagers?|worshippers?|residents?|wom[ae]n|m[ae]n|boys?|girls?|children|persons?|people|kids|teachers?|chieftains?|monarchs?|priests?|pastors?)\s+(?:[\w-]+\s+){0,3}(?:were|have been|has been|are|now)\s+(?:rescued|freed|released)|regain(?:ed|s)? (?:their )?freedom|reunited with)\b/i, text: "victims rescued or released" },
+  { kinds: ["kidnapping"], re: /\b(?:(?<!to )(?:rescue[sd]?|frees?|freed|release[sd]?)\s+(?:[\w-]+\s+){0,4}(?:victims?|captives?|hostages?|abductees?|students?|pupils?|passengers?|travell?ers?|farmers?|villagers?|worshippers?|residents?|wom[ae]n|m[ae]n|boys?|girls?|children|persons?|people|kids|teachers?|chieftains?|monarchs?|priests?|pastors?)|(?:victims?|captives?|hostages?|abductees?|students?|pupils?|passengers?|travell?ers?|farmers?|villagers?|worshippers?|residents?|wom[ae]n|m[ae]n|boys?|girls?|children|persons?|people|kids|teachers?|chieftains?|monarchs?|priests?|pastors?)\s+(?:[\w-]+\s+){0,3}(?:were|have been|has been|are|now)\s+(?:rescued|freed|released)|regain(?:ed|s)? (?:their |his |her )?freedom|reunited with)\b/i, text: "victims rescued or released" },
+  // Further down the story: "the victim has since been rescued", "the 15-year-old was rescued on Sunday",
+  // "was found alive", "has returned home". Not "efforts to rescue" or "yet to be released".
+  { kinds: ["kidnapping"], re: /\b(?:victims?|captives?|hostages?|abductees?|teen(?:ager)?s?|girls?|boys?|students?|pupils?|children|kids|wom[ae]n|m[ae]n|minors?|she|he|they|all (?:the )?\w+|\d+-year-old|\d+ of them)\s+(?:[\w-]+\s+){0,3}?(?:was|were|has|have|had|is|are)\s+(?:since\s+|now\s+|finally\s+|safely\s+|eventually\s+)?(?:been\s+)?(?:since\s+|safely\s+)?(?:rescued|freed|released|found alive|found safe|reunited)\b(?![^.]{0,25}\b(?:from (?:hospital|custody|detention|prison)|on bail)\b)|\b(?:found alive|returned home safely|returned safely|regained (?:their |his |her )?freedom)\b/i, text: "victims rescued or released" },
   { kinds: ["fire", "hazard"], re: /\b(?:put out|extinguished|brought under control|contained the fire|fire was contained)\b|\b(?:contains?|contained|puts? out|extinguish(?:es|ed)?|quells?|quelled)\b.{0,30}\b(?:fire|inferno|blaze)\b/i, text: "fire put out" },
   { kinds: ["accident", "disaster", "hazard"], re: /\b(?:road (?:has been )?(?:re)?opened|traffic (?:has been )?restored|rescue operation (?:has )?ended|search (?:has been )?called off)\b/i, text: "rescue over / road reopened" },
 ];
@@ -558,7 +561,12 @@ export function assess(raw, outlet, ctx) {
   if (!cls.value && article) cls = classify(`${text} ${firstPara}`);
   // The fuller reading (verbs in every form, who, how many, where the story is in the incident's life).
   const u = understand(story.title, [story.summary, firstPara].filter(Boolean).join(" "));
-  if (!ctx.force && u.not && !(cls.value && cls.strongHit && !/sport|politics|life event/.test(u.not))) {
+  // The AI reader's verdict (ai.js), when there is one and it's sure: it has read the whole story.
+  const hint = ctx.force ? null : ctx.hint || null;
+  if (hint?.notIncident) return { ...base, decision: "drop", reason: `AI: not an incident (${hint.why || "not a report of one"})`, ai: hint, ...(cls.value ? { category: cls.value } : {}) };
+  if (hint?.phase) u.phase = hint.phase;
+  if (hint?.counts) for (const [k, v] of Object.entries(hint.counts)) if (Number.isFinite(v) && v > (u.counts[k] || 0)) u.counts[k] = v;
+  if (!ctx.force && u.not && !hint?.incident && !(cls.value && cls.strongHit && !/sport|politics|life event/.test(u.not))) {
     return { ...base, decision: "drop", reason: `not an incident (${u.not})`, ...(cls.value ? { category: cls.value } : {}) };
   }
   if (!cls.value && u.kind) cls = { value: u.kind, label: u.kind, score: u.score, matched: u.signals, cancelled: [], strongHit: u.score >= 4, understood: true };
@@ -569,6 +577,8 @@ export function assess(raw, outlet, ctx) {
       if (cls.score < 3) return { ...base, decision: "drop", reason: `learned: "${hits[0]}" was not an incident before`, category: cls.value };
     }
   }
+  if (!cls.value && hint?.incident && hint.kind) cls = { value: hint.kind, label: hint.kind, score: 4, matched: ["AI"], cancelled: [], strongHit: true, understood: true };
+  if (hint?.incident && hint.kind && cls.value !== hint.kind && hint.sure >= 0.85) cls = { ...cls, value: hint.kind, label: hint.kind, relabelled: true };
   if (!cls.value && ctx.force && ctx.forceCategory) cls = { value: ctx.forceCategory, label: ctx.forceCategory, score: 3, matched: [] };
   if (!cls.value) {
     return { ...base, decision: "drop", reason: cls.cancelled?.length ? `not an incident (${cls.cancelled[0]})` : "not about an incident" };
@@ -579,6 +589,11 @@ export function assess(raw, outlet, ctx) {
   }
   const blocked = learn?.blockedPlaces;
   let place = findPlace(text, ctx.gazetteer, blocked);
+  // The AI names the place from the whole article ("Ijebu-Ode, Ogun"): look it up the same way.
+  if (hint?.place && (!place || place.precision === "state")) {
+    const fromAi = findPlace(`in ${hint.place}${hint.state && !hint.place.includes(hint.state) ? `, ${hint.state} State` : ""}`, ctx.gazetteer, blocked);
+    if (fromAi && (!place || (fromAi.state === place.state && fromAi.precision !== "state"))) place = { ...fromAi, fromAi: true };
+  }
   // The article often names the exact place when the headline only names the state.
   if (article && (!place || place.precision === "state")) {
     // The first paragraphs first: later ones often mention other places (where victims came from,
@@ -604,7 +619,7 @@ export function assess(raw, outlet, ctx) {
   const c = { ...c0 };
   for (const k of Object.keys(uc)) if (uc[k] > (c[k] || 0)) c[k] = uc[k];
   const severity = severityOf(cls.value, article ? `${text} ${firstPara}` : text, c);
-  const outcome = detectOutcome(article ? `${text} ${firstPara}` : text, cls.value);
+  const outcome = hint?.phase === "live" && hint.sure >= 0.75 ? null : detectOutcome(article ? `${text} ${article.slice(0, 700)}` : text, cls.value);
   const placeKey = `${place.state}|${place.name}`.toLowerCase();
   const candidate = { ...story, typeValue: cls.value, placeKey, at: when.at || story.publishedAt || now, pubAt: story.publishedAt || now };
   const dup = ctx.force ? null : findDuplicate(candidate, ctx.existing || []);
@@ -625,12 +640,14 @@ export function assess(raw, outlet, ctx) {
     outcome,
     phase: u.phase,
     readArticle: Boolean(article),
+    ...(hint ? { ai: hint } : {}),
     description: describe(story, cls, place, c),
   };
   if (dup) return { ...out, decision: "merge", reason: dup.why, into: dup.report.id };
   if (ctx.force) return { ...out, decision: "publish", reason: "published by an admin (Publish anyway)" };
   if (isQuote(story.title)) return { ...out, decision: "drop", reason: "a quote or opinion, not a report of an incident" };
   const kind = storyKind(story.title);
+  if (hint?.phase === "stats") return { ...out, decision: "drop", reason: "AI: statistics or a report, not one incident" };
   if (u.phase === "stats" || /statistics/.test(kind?.reason || "")) return { ...out, decision: "drop", reason: "statistics or a report, not one incident" };
   if (/security forces/.test(kind?.reason || "")) return { ...out, decision: "drop", reason: kind.reason };
   // Past incidents: not a live alert, but kept on record (Resolved) for statistics and reference:
@@ -643,7 +660,8 @@ export function assess(raw, outlet, ctx) {
   if (outcome || u.phase === "outcome") return recordAs(`already over (${outcome || "victims back or fire out"}): on record`);
   if (isAftermath(story.title) || u.phase === "aftermath" || /burial/.test(kind?.reason || "")) return recordAs("arrest, court or burial story: on record");
   if (stale) return recordAs(`old (${stale}): on record`);
-  if (kind?.decision === "near" || u.phase === "reaction") {
+  const aiLive = hint?.incident && hint.phase === "live" && hint.sure >= 0.85;
+  if ((kind?.decision === "near" && !aiLive) || u.phase === "reaction") {
     // A reaction that names what happened ("mourns man killed in Sekona attack") is on record;
     // one that doesn't waits for an admin.
     if (c.killed || c.abducted || c.injured) return recordAs("a reaction to an incident: on record");
@@ -651,7 +669,7 @@ export function assess(raw, outlet, ctx) {
     return { ...out, decision: "drop", reason: kind?.reason || "a reaction or statement" };
   }
   // "ADC alleges…", "claims 2 killed": one side's claim; let an admin decide.
-  if (/\b(?:alleges?|alleged(?! to)|claims?)\b(?!\s+(?:\w+\s+)?lives?\b)(?!\s+the lives\b)/i.test(story.title) && score >= publishAt)
+  if (!aiLive && /\b(?:alleges?|alleged(?! to)|claims?)\b(?!\s+(?:\w+\s+)?lives?\b)(?!\s+the lives\b)/i.test(story.title) && score >= publishAt)
     return { ...out, decision: "near", reason: "a claim by one side; check before publishing" };
   if (score >= publishAt) return { ...out, decision: "publish", reason: `score ${score}` };
   if (score >= Math.min(NEAR_MISS_SCORE, publishAt - 10)) return { ...out, decision: "near", reason: `score ${score} (needs ${publishAt})` };

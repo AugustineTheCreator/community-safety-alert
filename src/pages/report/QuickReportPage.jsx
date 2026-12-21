@@ -17,6 +17,7 @@ import StepHeader from "../../components/report/StepHeader";
 import { Message } from "../../components/ui";
 import { useSuspension } from "../../lib/useSuspension";
 import { tr } from "../../i18n";
+import { firstProblem } from "../../lib/moderationRules";
 
 export default function QuickReportPage() {
   const { user, isGuest } = useAuth();
@@ -71,6 +72,8 @@ export default function QuickReportPage() {
 
   async function send() {
     if (!user) return;
+    const problem = firstProblem(detail);
+    if (problem) return setError(tr(problem));
     setSending(true);
     setError("");
     try {

@@ -8,7 +8,9 @@ import { MAX_AGE, PUBLISH_SCORE, saveNewsSettings, watchNewsSettings } from "../
 import { timeAgo } from "../lib/format";
 import { isVapidKey, savePushKey, watchPushSettings, watchPushState } from "../lib/pushAdmin";
 import { saveLanguageSettings, watchLanguageSettings } from "../lib/languageSettings";
+import { saveModerationSettings, watchModerationSettings, watchModerationState } from "../lib/moderationSettings";
 import { LANGUAGES } from "../i18n";
+import AiKeySettings from "./AdminAiKey";
 
 const PROVIDER_OPTIONS = [
   {
@@ -373,6 +375,61 @@ function PushSettings({ onNotice }) {
   );
 }
 
+// Auto-moderation: checks new and edited reports with every news-runner run, every 30 minutes (scripts/news/moderate.js).
+function ModerationSettings({ onNotice }) {
+  const { user } = useAuth();
+  const [s, setS] = useState(null);
+  const [last, setLast] = useState(null);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => watchModerationSettings(setS), []);
+  useEffect(() => watchModerationState(setLast), []);
+  const save = async (next, text) => {
+    setSaving(true);
+    try {
+      await saveModerationSettings(user, next);
+      onNotice({ kind: "success", text });
+    } catch (err) {
+      console.error(err);
+      onNotice({ kind: "error", text: "Couldn't change auto-moderation. Publish the latest Firestore rules first." });
+    } finally {
+      setSaving(false);
+    }
+  };
+  const st = last?.stats;
+  const lastAt = last?.lastRunAt?.toDate ? last.lastRunAt.toDate() : null;
+  return (
+    <section className={card}>
+      <h3 className="text-sm font-semibold text-gray-700">Auto-moderation</h3>
+      <p className="text-xs text-gray-600 mt-0.5 mb-2">
+        Every 30 minutes (with the news runner), new and edited reports are checked: phone numbers, links, insults, hate, naming suspects and spam by rules, and the rest by the AI once a free key is saved under AI reader below. Doubtful reports go to Review → Auto-moderation. Nothing is ever deleted, and each hide shows in Activity.
+      </p>
+      {!s ? (
+        <p className="text-sm text-gray-500">Loading…</p>
+      ) : (
+        <>
+          <Toggle checked={s.enabled} disabled={saving} onChange={(on) => save({ ...s, enabled: on }, on ? "Auto-moderation turned on." : "Auto-moderation turned off.")} label={s.enabled ? "Auto-moderation is on" : "Auto-moderation is off"} />
+          {s.enabled && (
+            <div className="pl-8">
+              <Toggle
+                checked={s.autoHide}
+                disabled={saving}
+                onChange={(on) => save({ ...s, autoHide: on }, on ? "Clear abuse will be hidden automatically." : "Auto-moderation will only flag reports.")}
+                label="Hide clear abuse automatically"
+                hint="Off: it only flags reports for you to decide. A hidden report comes back by itself if the reporter fixes it."
+              />
+            </div>
+          )}
+        </>
+      )}
+      <p className="mt-2 text-xs text-gray-500">
+        {lastAt
+          ? `Last check ${lastAt.toLocaleString()}${st ? `: ${st.checked} checked, ${st.hidden} hidden, ${st.review} flagged${last.provider ? ` · AI (${last.provider})${st.aiErrors ? `, ${st.aiErrors} AI errors (${st.lastError})` : ""}` : " · rules only (no AI key)"}` : ""}.`
+          : "Hasn't run yet. It runs with the next news-runner run (within 30 minutes)."}
+      </p>
+    </section>
+  );
+}
+
 // Languages: one switch for all of them, and one per language (e.g. to pause a Beta one).
 function LanguageSettings({ onNotice }) {
   const { user } = useAuth();
@@ -437,6 +494,8 @@ function LanguageSettings({ onNotice }) {
 export default function AdminSettings({ onNotice }) {
   return (
     <div className="space-y-4 max-w-3xl">
+      <AiKeySettings onNotice={onNotice} />
+      <ModerationSettings onNotice={onNotice} />
       <LanguageSettings onNotice={onNotice} />
       <PushSettings onNotice={onNotice} />
       <AutoCloseSettings onNotice={onNotice} />

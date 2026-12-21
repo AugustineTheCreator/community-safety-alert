@@ -30,6 +30,7 @@ import { useSuspension } from "../lib/useSuspension";
 import { ConfirmDeleteButton, Message } from "../components/ui";
 import { HowLink } from "../components/Explainer";
 import { tr, trn } from "../i18n";
+import { firstProblem } from "../lib/moderationRules";
 
 const STATUS_PILL = {
   verified: "bg-green-100 text-green-800",
@@ -179,6 +180,8 @@ export default function ReportDetailPage() {
   async function postUpdate(e) {
     e.preventDefault();
     if (!newUpdate.trim()) return;
+    const problem = firstProblem(newUpdate);
+    if (problem) return setNotice({ kind: "error", text: tr(problem) });
     setBusy("update");
     try {
       await addUpdate(id, user, newUpdate, mine ? "reporter" : "moderator");
@@ -244,7 +247,7 @@ export default function ReportDetailPage() {
           {!isNews(report) && report.newsLinks?.length > 0 && (
             <span className="h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center bg-indigo-100 text-indigo-800">{tr("Also in the news")}</span>
           )}
-          {report.hidden && !binned && <span className="h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center bg-yellow-100 text-yellow-800">{tr("Hidden by moderators")}</span>}
+          {report.hidden && !binned && <span className="h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center bg-yellow-100 text-yellow-800">{report.hiddenBy === "auto" ? tr("Hidden automatically") : tr("Hidden by moderators")}</span>}
         </div>
         <div>
           <h1 className="text-[19px] font-bold leading-snug break-words">{report.description}</h1>
@@ -399,6 +402,11 @@ export default function ReportDetailPage() {
             >
               {tr("Restore")}
             </button>
+          </div>
+        )}
+        {mine && !binned && report.hidden && report.hiddenBy === "auto" && (
+          <div role="status" className="bg-amber-50 border border-amber-200 rounded-[18px] p-3.5 text-sm text-amber-900">
+            {tr("Your report was hidden automatically because it breaks the reporting rules (for example a phone number, a link, an insult or naming a suspect). Tap Edit to fix it: it will be checked again within about 30 minutes.")}
           </div>
         )}
         {mine && !binned && (
