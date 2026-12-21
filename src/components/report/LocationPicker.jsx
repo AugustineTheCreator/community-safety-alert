@@ -3,10 +3,11 @@
 // The address lookup and the search follow the admin switch (OpenStreetMap / Google / Off).
 // If no address can be found for the point, the person names the place themselves.
 import { useEffect, useRef, useState } from "react";
-import { Loader2, LocateFixed, MapPin, MapPinned, Search, X } from "lucide-react";
+import { History, Loader2, LocateFixed, MapPin, MapPinned, Search, X } from "lucide-react";
 import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
-import { getMyPosition } from "../../lib/geo";
+import { distanceKm, lastFix, locate } from "../../lib/geo";
+import { timeAgo } from "../../lib/format";
 import { reverseGeocode } from "../../lib/geocode";
 import { SEARCH_PAUSE_MS, searchPlaces } from "../../lib/placeSearch";
 import { LAGOS, pickPinIcon } from "../../lib/mapIcons";
@@ -38,7 +39,14 @@ export default function LocationPicker({ value, onChange, near }) {
   const [looking, setLooking] = useState(false);
   const [showMap, setShowMap] = useState(Boolean(value.coords));
   const [error, setError] = useState("");
+  const [slow, setSlow] = useState(false); // GPS is taking a while (not an error yet)
+  const [accuracy, setAccuracy] = useState(null); // metres, for the GPS fix shown
+  const [improving, setImproving] = useState(false); // still watching for a better fix
   const lookupId = useRef(0);
+  const stopGps = useRef(null);
+  const valueRef = useRef(value);
+  valueRef.current = value;
+  useEffect(() => () => stopGps.current?.(), []);
 
   // Search as you type, after a short pause.
   useEffect(() => {
@@ -90,22 +98,66 @@ export default function LocationPicker({ value, onChange, near }) {
     }
   }
 
-  async function useGps() {
-    setError("");
-    setLocating(true);
-    try {
-      const pos = await getMyPosition({ precise: true });
-      setQuery("");
-      setResults([]);
-      await setPoint(pos, "gps");
-    } catch (err) {
-      setError(`${err.message} You can search for the place or pick it on the map instead.`);
-    } finally {
-      setLocating(false);
-    }
+  // Stop following GPS once the person places the pin themselves.
+  function stopFollowing() {
+    stopGps.current?.();
+    stopGps.current = null;
+    setImproving(false);
+    setLocating(false);
+    setSlow(false);
   }
 
+  // GPS: the first fix goes on the map straight away; better fixes move the pin while it's
+  // still following (and look the address up again only if the pin moved more than 80 m).
+  function startGps() {
+    stopFollowing();
+    setError("");
+    setLocating(true);
+    setAccuracy(null);
+    let shown = null;
+    const slowTimer = setTimeout(() => setSlow(true), 7000);
+    setImproving(true);
+    stopGps.current = locate({
+      maxMs: 45000,
+      goodM: 25,
+      onFix: (fix) => {
+        clearTimeout(slowTimer);
+        setSlow(false);
+        setLocating(false);
+        setAccuracy(fix.accuracy);
+        const pt = { lat: fix.lat, lng: fix.lng };
+        if (!shown) {
+          setQuery("");
+          setResults([]);
+          setPoint(pt, "gps");
+        } else if (distanceKm(shown, pt) > 0.08) setPoint(pt, "gps");
+        else onChange({ ...valueRef.current, coords: pt });
+        shown = pt;
+        if (fix.accuracy <= 25) setImproving(false);
+      },
+      onFail: (message) => {
+        clearTimeout(slowTimer);
+        setSlow(false);
+        setLocating(false);
+        setImproving(false);
+        if (!shown) setError(`${message} You can search for the place or pick it on the map instead.`);
+      },
+    });
+    // locate() stops itself after 45 s; show that we're done improving then.
+    setTimeout(() => setImproving(false), 45000);
+  }
+
+  function takeLast(fix) {
+    stopFollowing();
+    setError("");
+    setAccuracy(fix.accuracy || null);
+    setPoint({ lat: fix.lat, lng: fix.lng }, "gps");
+  }
+
+  const recent = slow || error ? lastFix() : null;
+
   function choose(r) {
+    stopFollowing();
     lookupId.current++;
     setLooking(false);
     setQuery("");
@@ -115,6 +167,7 @@ export default function LocationPicker({ value, onChange, near }) {
   }
 
   function pickOnMap() {
+    stopFollowing();
     setQuery("");
     setResults([]);
     setShowMap(true);
@@ -124,21 +177,41 @@ export default function LocationPicker({ value, onChange, near }) {
     }
   }
 
-  const sourceLabel = { gps: "GPS", search: "from search", map: "pin set" }[value.source] || "";
+  const sourceLabel =
+    { gps: accuracy ? `GPS · about ${accuracy < 1000 ? `${accuracy} m` : `${(accuracy / 1000).toFixed(1)} km`}${improving ? " · getting more exact…" : ""}` : "GPS", search: "from search", map: "pin set" }[value.source] || "";
   const center = value.coords ? [value.coords.lat, value.coords.lng] : near ? [near.lat, near.lng] : LAGOS;
 
   return (
     <div className="space-y-3">
       <button
         type="button"
-        onClick={useGps}
+        onClick={startGps}
         disabled={locating}
         className="w-full h-[52px] rounded-2xl bg-blue-600 text-white font-semibold flex items-center justify-center gap-2 hover:bg-blue-700 disabled:opacity-60"
       >
         {locating ? <Loader2 size={19} className="animate-spin" aria-hidden="true" /> : <LocateFixed size={19} aria-hidden="true" />}
         {locating ? "Finding you…" : "Use my current location"}
       </button>
+      {slow && !error && (
+        <div className="rounded-2xl border border-blue-200 bg-blue-50 px-3.5 py-3 text-[13px] text-blue-900" role="status">
+          <p className="font-semibold">Still looking for you…</p>
+          <p className="mt-0.5">This can take a while indoors. Keep this open, or search or pick the place below while we keep trying.</p>
+        </div>
+      )}
       {error && <Message kind="error" onClose={() => setError("")}>{error}</Message>}
+      {recent && (
+        <button
+          type="button"
+          onClick={() => takeLast(recent)}
+          className="w-full rounded-2xl border border-slate-200 bg-white px-3.5 py-3 flex items-center gap-3 text-left hover:bg-slate-50"
+        >
+          <History size={18} className="text-blue-600 shrink-0" aria-hidden="true" />
+          <span className="min-w-0">
+            <span className="block text-sm font-semibold">Use where you were {timeAgo({ toMillis: () => recent.at }).toLowerCase()}</span>
+            <span className="block text-xs text-slate-500">Your phone's last known location. Adjust the pin if you've moved.</span>
+          </span>
+        </button>
+      )}
 
       <div>
         <label htmlFor="place-search" className="block text-sm font-semibold mb-1.5">
@@ -208,13 +281,23 @@ export default function LocationPicker({ value, onChange, near }) {
                 url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
               />
               <FollowPoint point={value.coords} />
-              <TapToMove onMove={(c) => setPoint(c, "map")} />
+              <TapToMove
+                onMove={(c) => {
+                  stopFollowing();
+                  setPoint(c, "map");
+                }}
+              />
               {value.coords && (
                 <Marker
                   position={[value.coords.lat, value.coords.lng]}
                   icon={pickPinIcon}
                   draggable
-                  eventHandlers={{ dragend: (e) => setPoint({ lat: e.target.getLatLng().lat, lng: e.target.getLatLng().lng }, "map") }}
+                  eventHandlers={{
+                    dragend: (e) => {
+                      stopFollowing();
+                      setPoint({ lat: e.target.getLatLng().lat, lng: e.target.getLatLng().lng }, "map");
+                    },
+                  }}
                 />
               )}
             </MapContainer>
