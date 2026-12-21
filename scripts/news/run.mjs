@@ -9,10 +9,10 @@
 //   log      everything is checked and logged, nothing is published
 //   off      the runner only notes that it ran
 import { fileURLToPath } from "node:url";
-import { assess, linkKey } from "./pipeline.js";
-import { fetchFeeds, fetchGdelt, fetchGoogleSearch } from "./fetch.js";
+import { assess, classify, describeFrom, followUp, learnFrom, linkKey, normalize, skipReason } from "./pipeline.js";
+import { fetchArticle, fetchFeeds, fetchGdelt, fetchGoogleSearch, pool } from "./fetch.js";
 import { loadGazetteer } from "./gazetteer.js";
-import { MAX_AGE_HOURS, MERGE_HOURS, PUBLISH_SCORE, RUNNER_UID, SEEN_DAYS } from "./config.js";
+import { ARTICLE, MAX_AGE_HOURS, MERGE_HOURS, PUBLISH_SCORE, RUNNER_UID, SEEN_DAYS } from "./config.js";
 import { autoCloseOnce } from "./autoclose.js";
 
 const HOUR = 3600 * 1000;
@@ -57,6 +57,9 @@ export function reportDoc(r, runId, nowMs) {
       publishedAt: r.story.publishedAt ? new Date(r.story.publishedAt) : null,
       outlets: [{ name: r.outlet, url: r.url, headline: cut(r.title, 300), publishedAt: r.story.publishedAt || null }],
       precision: r.place.precision,
+      placeName: r.place.name,
+      casualties: r.casualties || {},
+      readArticle: Boolean(r.readArticle),
       confidence: r.confidence,
       matched: r.matched,
       runId,
@@ -143,17 +146,35 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
       outlets: r.source?.outlets?.length || 1,
       outletNames: (r.source?.outlets || []).map((o) => o.name),
       headlines: (r.source?.outlets || []).map((o) => o.headline).concat(r.source?.headline || []),
+      casualties: r.source?.casualties || {},
+      severity: r.severity,
+      status: r.status,
+      label: r.location,
+      placeName: r.source?.placeName || String(r.newsKey || "").split("|")[1] || "",
+      firstOutlet: r.source?.outlet,
     }));
 
   const gazetteer = loadGazetteer();
-  const ctx = { gazetteer, now, existing, seen, trackRecord, ...newsLimits(settings) };
+  const feedback = (await store.getFeedback(now - 180 * DAY)) || [];
+  const learn = learnFrom(feedback);
+  const ctx = { gazetteer, now, existing, seen, trackRecord, learn, ...newsLimits(settings) };
 
   // Oldest first, so the first outlet to report an incident is the one shown.
   const items = [];
   for (const s of sources) for (const it of s.items) items.push({ it, outlet: s.feed.id === "gdelt" || s.feed.id === "gnews" ? { id: it.outletId, name: it.outlet } : s.feed });
   items.sort((a, b) => (Date.parse(a.it.publishedAt) || 0) - (Date.parse(b.it.publishedAt) || 0));
 
-  const counts = { fetched: items.length, fresh: 0, published: 0, merged: 0, near: 0, dropped: 0 };
+  // Read the article itself for new stories that look like they might be incidents.
+  const candidates = items
+    .filter(({ it, outlet }) => {
+      const st = normalize(it, outlet);
+      return st.url && !seen.has(linkKey(st.url)) && !skipReason(st) && classify(`${st.title}. ${st.summary}`).score >= 1;
+    })
+    .slice(-ARTICLE.maxPerRun);
+  const fetched = await pool(candidates, ARTICLE.concurrency, async ({ it }) => (it.article = await fetchArticle(it.url, fetchImpl)));
+  const articlesRead = fetched.filter(Boolean).length;
+
+  const counts = { fetched: items.length, fresh: 0, published: 0, merged: 0, updated: 0, near: 0, dropped: 0, articles: articlesRead, requests: 0 };
   const published = [];
   const merged = [];
   const near = [];
@@ -174,7 +195,22 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
       docData.source.outletId = outlet.id;
       const id = mode === "publish" ? await store.newReportId() : `would-${counts.published}`;
       if (mode === "publish") writes.push(() => store.addReport(id, docData));
-      existing.push({ id, typeValue: r.category, placeKey: r.placeKey, at: r.at, pubAt: r.story.publishedAt || now, outlets: 1, outletNames: [r.outlet], headlines: [r.title] });
+      existing.push({
+        id,
+        typeValue: r.category,
+        placeKey: r.placeKey,
+        at: r.at,
+        pubAt: r.story.publishedAt || now,
+        outlets: 1,
+        outletNames: [r.outlet],
+        headlines: [r.title],
+        casualties: r.casualties || {},
+        severity: r.severity,
+        status: "unverified",
+        label: r.place.label,
+        placeName: r.place.name,
+        firstOutlet: r.outlet,
+      });
       counts.published += 1;
       published.push({ id, ...sample(r), severity: r.severity });
       log(`PUBLISH ${r.confidence} ${r.category} @ ${r.place.label}: ${r.title}`);
@@ -185,11 +221,29 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
       dropped.push(sample({ ...r, reason: "incident was binned by admins" }));
     } else if (r.decision === "merge") {
       const target = existing.find((e) => e.id === r.into);
+      const live = mode === "publish" && !String(r.into).startsWith("would-");
       if (target && !target.outletNames.includes(r.outlet)) {
         target.outletNames.push(r.outlet);
         target.outlets += 1;
         const entry = { name: r.outlet, url: r.url, headline: cut(r.title, 300), publishedAt: r.story.publishedAt || null };
-        if (mode === "publish" && !String(r.into).startsWith("would-")) writes.push(() => store.mergeReport(r.into, entry, r.confidence));
+        if (live) writes.push(() => store.mergeReport(r.into, entry, r.confidence));
+      }
+      // Follow-up: higher death toll, more injured, rescued, fire put out...
+      if (target && target.status !== "resolved" && target.status !== "false") {
+        const fu = followUp(target, r);
+        if (fu.any) {
+          const note = `Update from ${r.outlet}: ${[...fu.changed.map((c) => `now ${c}`), fu.outcome].filter(Boolean).join(", ")}`.slice(0, 280);
+          const fields = {
+            severity: fu.severity,
+            casualties: fu.casualties,
+            description: describeFrom({ typeValue: target.typeValue, label: target.label, placeName: target.placeName, casualties: fu.casualties, outlet: target.firstOutlet || r.outlet }),
+            ...(fu.outcome ? { status: "resolved" } : {}),
+          };
+          Object.assign(target, { casualties: fu.casualties, severity: fu.severity, ...(fu.outcome ? { status: "resolved" } : {}) });
+          if (live) writes.push(() => store.updateReport(r.into, fields, note));
+          counts.updated += 1;
+          log(`UPDATE  ${r.into}: ${note}`);
+        }
       }
       target?.headlines.push(r.title);
       counts.merged += 1;
@@ -205,6 +259,29 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
       dropReasons[why] = (dropReasons[why] || 0) + 1;
       // Keep the interesting drops: those that looked like incidents first.
       if (r.category || dropped.length < 15) dropped.push(sample(r));
+    }
+  }
+
+  // "Publish anyway" requests from admins (near misses they want posted).
+  const requests = mode === "publish" ? (await store.pendingRequests()) || [] : [];
+  for (const q of requests) {
+    counts.requests += 1;
+    const raw = { title: q.title, url: q.url, summary: "", publishedAt: q.publishedAt || null, outlet: q.outlet, article: await fetchArticle(q.url, fetchImpl) };
+    const r = assess(raw, { id: q.outletId || q.outlet || "request", name: q.outlet }, { ...ctx, force: true, forceCategory: q.category || null });
+    if (r.decision === "publish") {
+      const docData = reportDoc({ ...r }, runId, now);
+      docData.source.outletId = q.outletId || q.outlet || "request";
+      docData.source.requestedBy = q.by || null;
+      const id = await store.newReportId();
+      await store.addReport(id, docData);
+      seenMap[linkKey(r.url)] = nowSec;
+      await store.finishRequest(q.id, { status: "done", reportId: id });
+      published.push({ id, ...sample(r), severity: r.severity });
+      counts.published += 1;
+      log(`REQUEST published ${id}: ${r.title}`);
+    } else {
+      await store.finishRequest(q.id, { status: "failed", reason: cut(r.reason, 120) });
+      log(`REQUEST failed (${r.reason}): ${q.title}`);
     }
   }
 
@@ -239,6 +316,7 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
     const day = { runs: 0, fetched: 0, published: 0, merged: 0, near: 0, dropped: 0, ...(days[d] || {}) };
     day.runs += 1;
     for (const k of ["fetched", "published", "merged", "near", "dropped"]) day[k] += counts[k];
+    day.updated = (day.updated || 0) + counts.updated;
     days[d] = day;
     for (const k of Object.keys(days)) if (k < lagosDay(now - 30 * DAY)) delete days[k];
     await store.saveRun(runId, run);
@@ -251,6 +329,7 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
       feedCache,
       days,
       trackRecord,
+      learned: { feedback: learn.size, penalized: [...learn.penalized].slice(0, 30), kindFixes: learn.kindFix.size, blockedPlaces: [...learn.blockedPlaces].slice(0, 30) },
     });
   }
   log(`Done in ${run.ms} ms: ${JSON.stringify(counts)}`);
@@ -303,6 +382,25 @@ async function firestoreStore() {
         "source.confidence": confidence,
         updatedAt: FieldValue.serverTimestamp(),
       });
+    },
+    async updateReport(id, fields, note) {
+      const b = db.batch();
+      const u = { severity: fields.severity, description: fields.description, "source.casualties": fields.casualties, updatedAt: FieldValue.serverTimestamp() };
+      if (fields.status) u.status = fields.status;
+      b.update(db.doc(`incidents/${id}`), u);
+      b.set(db.collection(`incidents/${id}/updates`).doc(), { text: note, kind: "news", uid: RUNNER_UID, createdAt: FieldValue.serverTimestamp() });
+      await b.commit();
+    },
+    async getFeedback(sinceMs) {
+      const snap = await db.collection("newsFeedback").where("at", ">=", Timestamp.fromMillis(sinceMs)).get();
+      return snap.docs.map((d) => d.data());
+    },
+    async pendingRequests() {
+      const snap = await db.collection("newsRequests").where("status", "==", "pending").limit(20).get();
+      return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    },
+    async finishRequest(id, data) {
+      await db.doc(`newsRequests/${id}`).update({ ...data, doneAt: FieldValue.serverTimestamp() });
     },
     // ---- auto-close ----
     async getAutoClose() {
@@ -377,6 +475,15 @@ export function memoryStore(seed = {}) {
       r.source.confidence = confidence;
     },
     saveRun: async (id, run) => void (s.runs[id] = run),
+    updateReport: async (id, fields, note) => {
+      const r = s.reports.find((x) => x.id === id);
+      Object.assign(r, { severity: fields.severity, description: fields.description, ...(fields.status ? { status: fields.status } : {}) });
+      r.source.casualties = fields.casualties;
+      (s.newsNotes ||= {})[id] = note;
+    },
+    getFeedback: async () => s.feedback || [],
+    pendingRequests: async () => (s.requests || []).filter((q) => q.status === "pending"),
+    finishRequest: async (id, data) => Object.assign(s.requests.find((q) => q.id === id), data),
     getAutoClose: async () => s.autoClose || null,
     openReports: async () => (s.open || []).filter((r) => ["unverified", "verified"].includes(r.status)),
     lastNoteMs: async (id) => s.notes?.[id] || 0,

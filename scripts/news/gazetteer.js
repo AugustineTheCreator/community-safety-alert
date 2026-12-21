@@ -1,9 +1,14 @@
 // Nigerian places the runner can recognise in a story, with a map point for each:
 //   states and the FCT (from the app's own list), Lagos neighbourhoods (the app's list),
-//   and about 900 towns and LGA seats (GeoNames, via the all-the-cities package).
+//   all 774 LGAs at their centre point (@some19ice/nigeria-geo-core),
+//   named areas outside Lagos, pinned to their LGA's centre (nigeria-location-data),
+//   about 900 towns and LGA seats (GeoNames, via the all-the-cities package),
+//   and the main highways and bridges where crashes and attacks are often reported.
 // No address lookups are made while running: everything is in this list.
 import { createRequire } from "node:module";
 import { LAGOS_AREAS, STATES } from "../../src/constants/places.js";
+import { getLGAs } from "@some19ice/nigeria-geo-core";
+import { getPlaces } from "nigeria-location-data";
 
 const require = createRequire(import.meta.url);
 
@@ -33,7 +38,36 @@ const LANDMARKS = [
   { name: "Abuja-Kaduna Expressway", aliases: ["Abuja–Kaduna Expressway", "Kaduna-Abuja Expressway", "Abuja-Kaduna highway"], kind: "town", state: "Kaduna", lat: 9.9935, lng: 7.3456 },
   { name: "Benin-Ore Road", aliases: ["Benin-Ore Expressway", "Ore-Benin Road"], kind: "town", state: "Ondo", lat: 6.6735, lng: 5.1004 },
   { name: "Apapa-Oshodi Expressway", kind: "hood", state: "Lagos", lat: 6.4872, lng: 3.3352 },
+  { name: "Lagos-Badagry Expressway", kind: "hood", state: "Lagos", lat: 6.4612, lng: 3.2201 },
+  { name: "Ikorodu Road", kind: "hood", state: "Lagos", lat: 6.5532, lng: 3.3779 },
+  { name: "Lagos-Abeokuta Expressway", kind: "town", state: "Ogun", lat: 6.7561, lng: 3.2862 },
+  { name: "Sagamu-Benin Expressway", aliases: ["Ore-Sagamu Expressway", "Sagamu-Ore Road"], kind: "town", state: "Ondo", lat: 6.7489, lng: 4.8762 },
+  { name: "Kaduna-Zaria Expressway", aliases: ["Kaduna-Zaria Road", "Zaria-Kaduna Expressway"], kind: "town", state: "Kaduna", lat: 10.7512, lng: 7.5689 },
+  { name: "Kaduna-Kano Expressway", aliases: ["Zaria-Kano Road", "Kano-Zaria Road", "Kano-Kaduna Expressway"], kind: "town", state: "Kano", lat: 11.5167, lng: 8.0331 },
+  { name: "Abuja-Lokoja Road", aliases: ["Abuja-Lokoja Expressway", "Lokoja-Abuja Road"], kind: "town", state: "Kogi", lat: 8.4521, lng: 6.9587 },
+  { name: "Lokoja-Okene Road", aliases: ["Okene-Lokoja Road", "Lokoja-Okene Expressway"], kind: "town", state: "Kogi", lat: 7.7516, lng: 6.4479 },
+  { name: "Benin-Auchi Road", aliases: ["Auchi-Benin Road", "Benin-Auchi Expressway"], kind: "town", state: "Edo", lat: 6.7486, lng: 6.1513 },
+  { name: "Benin-Asaba Expressway", aliases: ["Asaba-Benin Expressway", "Benin-Agbor Road"], kind: "town", state: "Delta", lat: 6.2476, lng: 6.1925 },
+  { name: "Onitsha-Enugu Expressway", aliases: ["Enugu-Onitsha Expressway"], kind: "town", state: "Anambra", lat: 6.2535, lng: 7.1014 },
+  { name: "Enugu-Port Harcourt Expressway", aliases: ["Port Harcourt-Enugu Expressway", "Enugu-PH Expressway"], kind: "town", state: "Abia", lat: 5.6012, lng: 7.3529 },
+  { name: "Port Harcourt-Aba Expressway", aliases: ["Aba-Port Harcourt Expressway", "PH-Aba Expressway"], kind: "town", state: "Rivers", lat: 4.8823, lng: 7.1388 },
+  { name: "East-West Road", kind: "town", state: "Rivers", lat: 4.8951, lng: 6.9104 },
+  { name: "Kano-Maiduguri Road", aliases: ["Maiduguri-Kano Road", "Kano-Maiduguri Expressway"], kind: "town", state: "Yobe", lat: 11.7468, lng: 11.0012 },
+  { name: "Ilorin-Jebba Road", aliases: ["Jebba-Ilorin Road"], kind: "town", state: "Kwara", lat: 8.9014, lng: 4.6188 },
+  { name: "Gusau-Sokoto Road", aliases: ["Sokoto-Gusau Road"], kind: "town", state: "Zamfara", lat: 12.4031, lng: 6.4219 },
 ];
+
+// Area names in the place lists that are too common to mean one place.
+const GENERIC = new Set(
+  "garage market sabo agric railway junction airport estate central village station road park layout gra government reservation new extension phase quarters barracks motor tollgate express bridge roundabout beach mile school university hospital stadium plaza mall".split(" ")
+);
+const isGeneric = (n) => n.split(/[\s/-]+/).every((w) => GENERIC.has(w.toLowerCase()) || /^\d+$/.test(w));
+
+// The geo-core package spells state ids like "akwa-ibom" and "fct".
+const STATE_BY_ID = Object.fromEntries(
+  STATES.map((s) => [s.name === "Abuja (FCT)" ? "fct" : s.name.toLowerCase().replace(/\s+/g, "-"), s.name === "Abuja (FCT)" ? "FCT" : s.name])
+);
+const placesState = (n) => (n === "Abuja" || n === "FCT" || n === "Federal Capital Territory" ? "FCT" : n);
 
 export function loadGazetteer(cities = null) {
   if (cache && !cities) return cache;
@@ -59,6 +93,33 @@ export function loadGazetteer(cities = null) {
   for (const l of LANDMARKS) {
     const names = [l.name, ...(l.aliases || [])];
     entries.push({ ...l, aliases: [...new Set([...names, ...names.map(lowerLast)])], pop: 5e5 });
+  }
+
+  // All 774 LGAs at their centre point. An LGA named like a state ("Ekiti" in Kwara) is
+  // skipped, because the story almost always means the state.
+  const lgaByKey = {};
+  const stateNamesAll = new Set(STATES.map(stateName));
+  for (const l of getLGAs()) {
+    const state = STATE_BY_ID[l.stateId];
+    if (!state || stateNamesAll.has(l.name) || !l.coordinates) continue;
+    const names = new Set([l.name]);
+    if (l.name.includes("/")) {
+      names.add(l.name.replace(/\//g, "-"));
+      names.add(l.name.replace(/\//g, " "));
+    }
+    if (l.name.includes("-")) names.add(l.name.replace(/-/g, " "));
+    const e = { name: l.name, aliases: [...names], kind: "lga", state, lat: l.coordinates.latitude, lng: l.coordinates.longitude, pop: 2e5 };
+    lgaByKey[`${state}|${l.name.toLowerCase()}`] = e;
+    entries.push(e);
+  }
+
+  // Named areas outside Lagos (Lagos has its own, more exact list above), pinned to their LGA.
+  for (const p of getPlaces()) {
+    const state = placesState(p.state);
+    if (state === "Lagos" || !p.lga || !p.name || p.name.length < 4 || isGeneric(p.name)) continue;
+    const lga = lgaByKey[`${state}|${p.lga.toLowerCase()}`];
+    if (!lga || p.name === lga.name) continue;
+    entries.push({ name: p.name, aliases: [p.name], kind: "town", state, lat: lga.lat, lng: lga.lng, pop: 1e5 });
   }
 
   // Towns: GeoNames admin codes → our states, by majority of nearest state centres.

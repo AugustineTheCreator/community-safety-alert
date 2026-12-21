@@ -1,7 +1,7 @@
 // Reading the outlets' feeds and the GDELT news index. Each source is fetched at most once
 // per run, with a clear user agent, a 20-second time limit, and "only if changed" headers.
 import { XMLParser } from "fast-xml-parser";
-import { FEEDS, GDELT, GOOGLE_NEWS, USER_AGENT } from "./config.js";
+import { AGENCY_QUERY, ARTICLE, FEEDS, GDELT, GOOGLE_NEWS, USER_AGENT } from "./config.js";
 
 const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "@", textNodeName: "#text", cdataPropName: false });
 const asArray = (x) => (x == null ? [] : Array.isArray(x) ? x : [x]);
@@ -111,7 +111,10 @@ async function viaGoogle(f, fetchImpl, error, cache) {
 export async function fetchGoogleSearch(fetchImpl) {
   const feed = { id: "gnews", name: "Google News search" };
   try {
-    const items = (await googleNews(GOOGLE_NEWS.query, fetchImpl)).map((it) => {
+    const lists = await Promise.all([googleNews(GOOGLE_NEWS.query, fetchImpl), googleNews(AGENCY_QUERY, fetchImpl).catch(() => [])]);
+    const seenUrl = new Set();
+    const merged = lists.flat().filter((it) => it.url && !seenUrl.has(it.url) && seenUrl.add(it.url));
+    const items = merged.map((it) => {
       const known = DOMAIN_NAMES[it.host];
       return { ...it, outlet: known?.name || it.outlet || it.host, outletId: known?.id || it.host || "gnews" };
     });
@@ -159,4 +162,68 @@ export async function fetchGdelt(fetchImpl) {
   await new Promise((r) => setTimeout(r, 4000));
   const second = await fetchGdeltOnce(fetchImpl);
   return second.ok ? second : { ...second, error: second.error === "fetch failed" ? "couldn't connect (tried twice)" : second.error };
+}
+
+// ---- The article itself ----
+
+const NOISE = /\b(?:subscribe|newsletter|copyright|all rights reserved|click here|read also|also read|read more|advertisement|follow us|whatsapp channel|join our|sign up|cookie|disclaimer)\b/i;
+
+// The first real paragraphs of a news page: text inside <p> tags, in the article body when
+// there is one, skipping menus, captions and "read also" links.
+export function extractParagraphs(html, { paragraphs = ARTICLE.paragraphs, maxChars = ARTICLE.maxChars } = {}) {
+  let h = String(html || "")
+    .replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<noscript[\s\S]*?<\/noscript>/gi, " ")
+    .replace(/<(nav|footer|aside|header|form|figure|figcaption)[\s\S]*?<\/\1>/gi, " ");
+  const art = h.match(/<article[\s\S]*?<\/article>/i) || h.match(/<div[^>]+class="[^"]*(?:entry-content|post-content|article-body|article-content|story-body)[^"]*"[\s\S]*/i);
+  if (art) h = art[0];
+  const out = [];
+  let size = 0;
+  for (const m of h.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)) {
+    const t = m[1]
+      .replace(/<[^>]+>/g, " ")
+      .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+      .replace(/&nbsp;/g, " ")
+      .replace(/&amp;/g, "&")
+      .replace(/&quot;/g, '"')
+      .replace(/&#?\w+;/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (t.length < 60 || t.length > 900 || NOISE.test(t)) continue;
+    out.push(t);
+    size += t.length;
+    if (out.length >= paragraphs || size >= maxChars) break;
+  }
+  return out.join(" ").slice(0, maxChars);
+}
+
+// Google News links don't lead straight to the story, so those are skipped.
+export async function fetchArticle(url, fetchImpl) {
+  if (!url || /news\.google\.com/.test(url)) return "";
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), ARTICLE.timeoutMs);
+  try {
+    const res = await fetchImpl(url, { headers: { "User-Agent": USER_AGENT, Accept: "text/html" }, signal: ctrl.signal, redirect: "follow" });
+    if (!res.ok || !/html/i.test(res.headers.get("content-type") || "html")) return "";
+    const html = (await res.text()).slice(0, ARTICLE.maxBytes);
+    return extractParagraphs(html);
+  } catch {
+    return "";
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+// Runs `fn` over items, a few at a time.
+export async function pool(items, size, fn) {
+  const out = new Array(items.length);
+  let i = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(size, items.length) }, async () => {
+      while (i < items.length) {
+        const k = i++;
+        out[k] = await fn(items[k], k);
+      }
+    })
+  );
+  return out;
 }

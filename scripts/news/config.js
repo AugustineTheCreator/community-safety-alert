@@ -14,7 +14,23 @@ export const FEEDS = [
   { id: "guardian", name: "The Guardian Nigeria", url: "https://guardian.ng/feed/" },
   { id: "sahara", name: "Sahara Reporters", url: "https://saharareporters.com/feeds/latest/feed" },
   { id: "punch", name: "Punch", url: "https://punchng.com/feed/" },
+  { id: "thenation", name: "The Nation", url: "https://thenationonlineng.net/feed/" },
+  { id: "leadership", name: "Leadership", url: "https://leadership.ng/feed/" },
+  { id: "tribune", name: "Nigerian Tribune", url: "https://tribuneonlineng.com/feed/" },
+  { id: "independent", name: "Independent", url: "https://independent.ng/feed/" },
+  { id: "arise", name: "Arise News", url: "https://www.arise.tv/feed/" },
+  { id: "tvc", name: "TVC News", url: "https://www.tvcnews.tv/feed/" },
+  { id: "humangle", name: "HumAngle", url: "https://humanglemedia.com/feed/" },
+  { id: "ripples", name: "Ripples Nigeria", url: "https://www.ripplesnigeria.com/feed/" },
 ];
+
+// Official agencies have no feeds of their own; their warnings and statements are found by
+// this extra Google News search (stories that quote them).
+export const AGENCY_QUERY =
+  '(NEMA OR LASEMA OR NIHSA OR FRSC OR SEMA OR "Fire Service" OR NSCDC) (flood OR fire OR collapse OR crash OR explosion OR warning OR rescue OR evacuate) Nigeria when:1d';
+
+// Reading the article itself (first paragraphs) for stories that look like incidents.
+export const ARTICLE = { maxPerRun: 40, concurrency: 5, timeoutMs: 10000, maxBytes: 1_500_000, paragraphs: 6, maxChars: 2500 };
 
 // One GDELT search per run: emergency words, Nigerian outlets, recent hours.
 export const GDELT = {

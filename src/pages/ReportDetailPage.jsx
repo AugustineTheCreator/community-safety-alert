@@ -46,8 +46,8 @@ function useMyVote(type, reportId, uid, enabled) {
 
 function Timeline({ report, updates }) {
   const items = [...updates, { id: "created", text: report.quick ? "Reported (quick report)" : "Reported", kind: "created", createdAt: report.createdAt }];
-  const dot = { reporter: "bg-blue-600", moderator: "bg-purple-600", status: "bg-green-600", created: "bg-slate-400" };
-  const who = { reporter: "Reporter", moderator: "Moderator", status: "Moderator", created: "" };
+  const dot = { reporter: "bg-blue-600", moderator: "bg-purple-600", status: "bg-green-600", news: "bg-indigo-600", created: "bg-slate-400" };
+  const who = { reporter: "Reporter", moderator: "Moderator", status: "Moderator", news: "From the news", created: "" };
   return (
     <ol className="space-y-2.5">
       {items.map((u) => (
