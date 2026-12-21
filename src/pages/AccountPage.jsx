@@ -13,7 +13,7 @@ import PageHeader from "../components/shell/PageHeader";
 import { Avatar } from "../components/shell/TopPills";
 import { InstallSheet } from "../components/InstallPrompt";
 import ShareSheet from "../components/ShareSheet";
-import { APP_SHARE_TEXT, appUrl } from "../lib/share";
+import { APP_SHARE_TEXT, INVITE_TEMPLATES, appUrl } from "../lib/share";
 import { ReportList } from "../components/ReportRow";
 import ReporterBadge from "../components/ReporterBadge";
 import { useReporterBadge } from "../lib/useReporterBadge";
@@ -242,7 +242,7 @@ export default function AccountPage() {
           }}
         />
       )}
-      {inviting && <ShareSheet text={APP_SHARE_TEXT} url={appUrl()} title="Invite people" onClose={() => setInviting(false)} />}
+      {inviting && <ShareSheet text={APP_SHARE_TEXT} url={appUrl()} templates={INVITE_TEMPLATES} title="Invite people" onClose={() => setInviting(false)} />}
     </div>
   );
 }

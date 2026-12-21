@@ -4,7 +4,7 @@ import { addDoc, collection, serverTimestamp } from "firebase/firestore";
 import { db } from "../firebase";
 import { getCategory, getSeverity, getStatus } from "../constants/categories";
 import { confirmCount } from "./community";
-import { placeLabel } from "./format";
+import { placeLabel, timeAgo } from "./format";
 
 const APP_URL = () => `${window.location.origin}${import.meta.env.BASE_URL}`;
 
@@ -16,25 +16,53 @@ export function reportUrl(id) {
 }
 export const appUrl = () => `${APP_URL()}?s=invite`;
 
+// The message sent with a report: what, where, when, and how many people confirmed it.
 export function shareText(report) {
   const cat = getCategory(report.typeValue).short;
-  const desc = (report.description || "").length > 140 ? `${report.description.slice(0, 137)}…` : report.description || "";
+  const desc = (report.description || "").length > 180 ? `${report.description.slice(0, 177)}…` : report.description || "";
   const sev = getSeverity(report.severity);
   const n = confirmCount(report);
-  const confirmed = n > 0 ? ` (${n} ${n === 1 ? "person" : "people"} confirmed)` : "";
-  return `⚠️ ${cat}${sev.rank >= 3 ? ` (${sev.label})` : ""} at ${placeLabel(report)}: ${desc}${confirmed}`;
+  const when = timeAgo(report.createdAt);
+  const lines = [
+    `⚠️ ${cat}${sev.rank >= 3 ? ` (${sev.label})` : ""}: ${placeLabel(report)}`,
+    desc,
+    `Reported ${when === "Just now" ? "just now" : when}${n > 0 ? ` · ${n} ${n === 1 ? "person" : "people"} confirmed` : ""}`,
+    "Stay safe, and pass it on to people nearby.",
+  ];
+  return lines.filter(Boolean).join("\n");
 }
 
-export const APP_SHARE_TEXT =
-  "I use Community Safety Alert to see and report fires, accidents, crime and other emergencies near me in real time. Join so we can keep each other safe:";
+// Ready messages for inviting people to the app.
+export const INVITE_TEMPLATES = [
+  {
+    id: "friends",
+    label: "Friends",
+    text: "I use Community Safety Alert to see fires, accidents, kidnappings and other emergencies near me as they happen, and to report them in seconds. It's free. Join me so we can keep each other safe 👇",
+  },
+  {
+    id: "family",
+    label: "Family group",
+    text: "Family, please install Community Safety Alert. It warns you about emergencies around you, and you can tap “I'm safe” to let us know you're okay when something happens nearby. It's free 👇",
+  },
+  {
+    id: "estate",
+    label: "Estate / street",
+    text: "Neighbours, let's use Community Safety Alert for our area: report fires, robberies, accidents and suspicious activity in seconds, and see what others report nearby in real time. It's free 👇",
+  },
+];
+export const APP_SHARE_TEXT = INVITE_TEMPLATES[0].text;
+
+// One block of text with the link at the end. Sent as text alone, because many apps
+// (WhatsApp on Android among them) keep only the link when given text and a link separately.
+export const fullMessage = (text, url) => [String(text || "").trim(), url].filter(Boolean).join("\n\n");
 
 export function whatsappLink(text, url) {
-  return `https://wa.me/?text=${encodeURIComponent(`${text}\n${url}`)}`;
+  return `https://wa.me/?text=${encodeURIComponent(fullMessage(text, url))}`;
 }
 
 // Apps we can open directly with the message filled in.
 export function shareTargets(text, url, subject = "Community Safety Alert") {
-  const both = encodeURIComponent(`${text}\n${url}`);
+  const both = encodeURIComponent(fullMessage(text, url));
   return [
     { id: "whatsapp", label: "WhatsApp", href: `https://wa.me/?text=${both}`, bg: "#25D366", glyph: "W" },
     { id: "telegram", label: "Telegram", href: `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`, bg: "#229ED9", glyph: "T" },
@@ -52,7 +80,7 @@ export async function nativeShare({ title = "Community Safety Alert", text, url,
   if (!canNativeShare()) return "unavailable";
   if (files && !(navigator.canShare && navigator.canShare({ files }))) return "unavailable";
   try {
-    await navigator.share(files ? { title, text: `${text}\n${url}`, files } : { title, text, url });
+    await navigator.share(files ? { title, text: fullMessage(text, url), files } : { title, text: fullMessage(text, url) });
     return "shared";
   } catch (err) {
     return err?.name === "AbortError" ? "cancelled" : "unavailable";
@@ -61,7 +89,7 @@ export async function nativeShare({ title = "Community Safety Alert", text, url,
 
 export async function copyLink(text, url) {
   try {
-    await navigator.clipboard.writeText(text ? `${text}\n${url}` : url);
+    await navigator.clipboard.writeText(text ? fullMessage(text, url) : url);
     return true;
   } catch {
     return false;
@@ -234,6 +262,81 @@ export async function reportImage(report) {
   ctx.fillStyle = "#475569";
   ctx.font = "500 29px Inter, system-ui, sans-serif";
   ctx.fillText("Open the app for live updates · Stay safe", 206, fy + 82);
+
+  return new Promise((resolve) => c.toBlob((b) => resolve(b), "image/png"));
+}
+
+// ---- A picture inviting people to the app (1080 × 1350), for WhatsApp Status and the like ----
+
+export async function inviteImage(link) {
+  try {
+    await Promise.all([document.fonts?.load("800 80px Inter"), document.fonts?.load("700 44px Inter"), document.fonts?.load("500 32px Inter")]);
+  } catch {
+    /* the system font is fine */
+  }
+  const W = 1080;
+  const H = 1350;
+  const c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext("2d");
+  const g = ctx.createLinearGradient(0, 0, 0, 620);
+  g.addColorStop(0, "#1d4ed8");
+  g.addColorStop(1, "#2563eb");
+  ctx.fillStyle = "#F4F6FA";
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, 620);
+
+  const icon = await loadImage(`${import.meta.env.BASE_URL}icons/icon.svg`);
+  if (icon) ctx.drawImage(icon, 90, 100, 130, 130);
+  ctx.fillStyle = "rgba(255,255,255,0.85)";
+  ctx.font = "700 34px Inter, system-ui, sans-serif";
+  ctx.fillText("COMMUNITY SAFETY ALERT", 90, 310);
+  ctx.fillStyle = "#fff";
+  ctx.font = "800 76px Inter, system-ui, sans-serif";
+  wrap(ctx, "Know what's happening around you", W - 180, 2).forEach((l, i) => ctx.fillText(l, 90, 405 + i * 92));
+
+  roundRect(ctx, 50, 560, W - 100, 560, 44);
+  ctx.fillStyle = "#fff";
+  ctx.shadowColor = "rgba(15,23,42,0.10)";
+  ctx.shadowBlur = 40;
+  ctx.shadowOffsetY = 12;
+  ctx.fill();
+  ctx.shadowColor = "transparent";
+
+  const points = [
+    ["#dc2626", "See emergencies near you", "Fires, accidents, kidnappings, floods, in real time"],
+    ["#ea580c", "Report in seconds", "One tap, your location attached"],
+    ["#16a34a", "Tell your people you're safe", "With one tap on WhatsApp or SMS"],
+  ];
+  points.forEach(([color, title, sub], i) => {
+    const y = 650 + i * 160;
+    ctx.beginPath();
+    ctx.arc(128, y + 22, 30, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.fillStyle = "#fff";
+    ctx.font = "800 34px Inter, system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(String(i + 1), 128, y + 34);
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "700 44px Inter, system-ui, sans-serif";
+    ctx.fillText(title, 190, y + 22);
+    ctx.fillStyle = "#475569";
+    ctx.font = "500 32px Inter, system-ui, sans-serif";
+    ctx.fillText(sub, 190, y + 72);
+  });
+
+  ctx.fillStyle = "#0f172a";
+  ctx.font = "700 40px Inter, system-ui, sans-serif";
+  ctx.fillText("Free · Works on any phone", 90, 1200);
+  ctx.fillStyle = "#2563eb";
+  ctx.font = "600 32px Inter, system-ui, sans-serif";
+  let shown = String(link || "").replace(/^https?:\/\//, "").replace(/\?.*$/, "");
+  while (ctx.measureText(shown).width > W - 180 && shown.length > 10) shown = shown.slice(0, -1);
+  ctx.fillText(shown, 90, 1260);
 
   return new Promise((resolve) => c.toBlob((b) => resolve(b), "image/png"));
 }
