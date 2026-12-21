@@ -1,4 +1,5 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { PREFS_EVENT } from "../lib/cloudPrefs";
 import { getSavedArea, saveArea } from "../lib/area";
 import { AppStateContext } from "./appState";
 import SignInSheet from "../components/shell/SignInSheet";
@@ -12,6 +13,13 @@ export default function AppStateProvider({ children }) {
   const setArea = useCallback((a) => {
     saveArea(a);
     setAreaState(a);
+  }, []);
+
+  // Changed on another phone signed in to the same account.
+  useEffect(() => {
+    const on = (e) => e.detail?.field === "area" && setAreaState(getSavedArea());
+    window.addEventListener(PREFS_EVENT, on);
+    return () => window.removeEventListener(PREFS_EVENT, on);
   }, []);
 
   const value = useMemo(

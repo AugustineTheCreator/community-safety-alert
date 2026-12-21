@@ -1,5 +1,7 @@
-// Areas the person watches for alerts, and when they last opened Alerts. Saved on this phone.
+// Areas the person watches for alerts (also saved to their account when signed in, see
+// cloudPrefs.js), and when they last opened Alerts (this phone only).
 import { readJson, writeJson } from "./storage";
+import { savePref } from "./cloudPrefs";
 
 const WATCH_KEY = "csa.watch.v1";
 const SEEN_KEY = "csa.alertsSeen.v1";
@@ -10,7 +12,7 @@ export function getWatched() {
   const list = readJson(WATCH_KEY, null);
   return Array.isArray(list) ? list.filter((a) => Number.isFinite(a?.lat) && Number.isFinite(a?.lng)) : null;
 }
-export const saveWatched = (list) => writeJson(WATCH_KEY, list.slice(0, MAX_WATCHED));
+export const saveWatched = (list) => savePref("watched", list.slice(0, MAX_WATCHED));
 
 // { at, ids }: when Alerts was last opened and which items were on screen then.
 export function getAlertsSeen() {
