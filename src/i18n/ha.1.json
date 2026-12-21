@@ -431,5 +431,14 @@
 "Guest access isn't enabled yet.": "Ba a kunna shiga a matsayin baƙo ba tukuna.",
 "You're offline. Showing the reports saved on this device.": "Ba ka da intanet. Ana nuna rahotannin da aka ajiye a wannan na'urar.",
 "A new version of the app is available.": "Akwai sabon juzu'in manhajar.",
-"Later": "Daga baya"
+"Later": "Daga baya",
+"Refresh": "Sabunta",
+"Couldn't get your location. Pick your state instead.": "Ba a iya gano inda kake ba. Zaɓi jiharka maimakon haka.",
+"Your location is saved only on this device.": "A wannan na'urar kawai aka ajiye inda kake.",
+"{0}or choose a place{1}": "{0}ko zaɓi wuri{1}",
+"State": "Jiha",
+"Select your state…": "Zaɓi jiharka…",
+"Area in {0}": "Yanki a {0}",
+"All of {0}": "Dukan {0}",
+"the FCT": "FCT"
 }
