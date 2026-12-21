@@ -1,7 +1,7 @@
 // One report: map, badges, "Is it still happening?", updates timeline, confirm and share.
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ChevronLeft, Copy, ExternalLink, Flag, Loader2, Navigation, Newspaper, SearchX, Send, Share2, UserCheck } from "lucide-react";
+import { ChevronLeft, ChevronRight, Copy, ExternalLink, Flag, Loader2, Navigation, Newspaper, SearchX, Send, Share2, UserCheck, Users } from "lucide-react";
 import { doc, onSnapshot, updateDoc } from "firebase/firestore";
 import { Circle, MapContainer, Marker, TileLayer } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
@@ -209,6 +209,7 @@ export default function ReportDetailPage() {
           {over && status !== "resolved" && status !== "false" && <span className="h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center bg-slate-200 text-slate-700">Probably over</span>}
           {report.reporterKind === "guest" && <span className="h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center bg-amber-100 text-amber-800">Unverified guest</span>}
           {isNews(report) && <span className="h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center bg-indigo-100 text-indigo-800">From the news</span>}
+          {!isNews(report) && report.newsLinks?.length > 0 && <span className="h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center bg-indigo-100 text-indigo-800">Also in the news</span>}
           {report.hidden && !binned && <span className="h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center bg-yellow-100 text-yellow-800">Hidden by moderators</span>}
         </div>
         <div>
@@ -249,6 +250,53 @@ export default function ReportDetailPage() {
                     </span>
                     <ExternalLink size={15} className="shrink-0 mt-0.5 text-indigo-500" aria-hidden="true" />
                   </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {!isNews(report) && report.newsLinks?.length > 0 && (
+          <div className="bg-indigo-50 border border-indigo-100 rounded-[18px] p-3.5 space-y-2">
+            <p className="text-sm font-semibold text-indigo-900 flex items-center gap-1.5">
+              <Newspaper size={16} aria-hidden="true" />
+              Also in the news
+            </p>
+            <p className="text-[13px] text-indigo-900/80">News outlets reported something like this nearby, around the same time. It may be the same incident.</p>
+            <ul className="space-y-1.5">
+              {report.newsLinks.map((l) => (
+                <li key={l.id} className="bg-white rounded-xl border border-indigo-100 px-3 py-2 flex items-start gap-2">
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-xs font-semibold text-indigo-700">{l.outlet}</span>
+                    {l.headline && <span className="block text-[13px] text-slate-800 line-clamp-2">{l.headline}</span>}
+                    <Link to={`/report/${l.id}`} className="text-xs font-semibold text-indigo-700">
+                      See the news report
+                    </Link>
+                  </span>
+                  {l.url && (
+                    <a href={l.url} target="_blank" rel="noreferrer" aria-label={`Read on ${l.outlet}`} className="shrink-0 mt-0.5 text-indigo-500">
+                      <ExternalLink size={15} aria-hidden="true" />
+                    </a>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {isNews(report) && report.peopleLinks?.length > 0 && (
+          <div className="bg-white border border-slate-200 rounded-[18px] p-3.5 space-y-2">
+            <p className="text-sm font-semibold text-slate-900 flex items-center gap-1.5">
+              <Users size={16} aria-hidden="true" />
+              People nearby reported this too
+            </p>
+            <ul className="space-y-1.5">
+              {report.peopleLinks.map((id, i) => (
+                <li key={id}>
+                  <Link to={`/report/${id}`} className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 px-3 py-2 text-[13px] font-semibold text-slate-800">
+                    Report {i + 1} from someone nearby
+                    <ChevronRight size={16} className="text-slate-400" aria-hidden="true" />
+                  </Link>
                 </li>
               ))}
             </ul>
