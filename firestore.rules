@@ -252,7 +252,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['action','reportId','summary','details','adminUid','adminName','at','targetUid'])
         && request.resource.data.keys().hasAll(['action','adminUid','at'])
         && request.resource.data.action in ['status','hide','unhide','edit','delete','geocoding',
-                                            'badge','moderator','suspend','unsuspend','move','bin','restore']
+                                            'badge','moderator','suspend','unsuspend','move','bin','restore','news']
         // Moderators can only log the report reviews they're allowed to do.
         && (isAdmin() || request.resource.data.action in ['status','hide','unhide'])
         && (request.resource.data.get('targetUid', null) == null || request.resource.data.targetUid is string)
@@ -326,15 +326,65 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // App settings. Only "geocoding" exists: { provider: 'osm' | 'google' | 'off' }.
-    // Everyone reads it (the report form needs it); only admins change it.
+    // App settings: "geocoding" { provider: 'osm' | 'google' | 'off' } and the news runner's
+    // switch "news" { mode: 'publish' | 'log' | 'off' }. Everyone reads them; only admins change them.
     match /settings/{id} {
       allow read: if true;
       allow write: if isAdmin()
-        && id == 'geocoding'
-        && request.resource.data.keys().hasOnly(['provider','updatedAt'])
-        && request.resource.data.provider in ['osm','google','off']
-        && request.resource.data.updatedAt == request.time;
+        && request.resource.data.updatedAt == request.time
+        && ((id == 'geocoding'
+             && request.resource.data.keys().hasOnly(['provider','updatedAt'])
+             && request.resource.data.provider in ['osm','google','off'])
+          || (id == 'news'
+             && request.resource.data.keys().hasOnly(['mode','publishScore','maxAgeHours','updatedAt'])
+             && request.resource.data.mode in ['publish','log','off']
+             && (!('publishScore' in request.resource.data)
+                 || (request.resource.data.publishScore is number
+                     && request.resource.data.publishScore >= 30 && request.resource.data.publishScore <= 95))
+             && (!('maxAgeHours' in request.resource.data)
+                 || (request.resource.data.maxAgeHours is number
+                     && request.resource.data.maxAgeHours >= 6 && request.resource.data.maxAgeHours <= 168)))
+          // The auto-close rule (run by the news runner on GitHub Actions).
+          || (id == 'autoClose'
+             && request.resource.data.keys().hasOnly(['enabled','includeVerified','countConfirmations','hours','updatedAt'])
+             && request.resource.data.enabled is bool
+             && request.resource.data.includeVerified is bool
+             && request.resource.data.countConfirmations is bool
+             && request.resource.data.hours is map
+             && request.resource.data.hours.size() <= 12));
+    }
+
+    // News runner run log, written by the runner (GitHub Actions, Admin SDK). Admins read it.
+    match /runnerRuns/{id} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // Admin corrections to news reports; the news runner learns from them.
+    match /newsFeedback/{id} {
+      allow read, delete: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['kind','reportId','headline','outlet','matched','fromType','toType','fromPlace','by','at'])
+        && request.resource.data.kind in ['not-incident','wrong-kind','wrong-place']
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.at == request.time
+        && request.resource.data.reportId is string
+        && request.resource.data.get('headline', '') is string && request.resource.data.get('headline', '').size() <= 300
+        && request.resource.data.get('matched', []) is list && request.resource.data.get('matched', []).size() <= 8;
+      allow update: if false;
+    }
+
+    // "Publish anyway" requests; the news runner posts them and marks them done.
+    match /newsRequests/{id} {
+      allow read, delete: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['status','title','url','outlet','category','by','at'])
+        && request.resource.data.status == 'pending'
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.at == request.time
+        && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 300
+        && request.resource.data.url is string && request.resource.data.url.size() <= 1000;
+      allow update: if false;
     }
 
     match /incidents/{id} {
@@ -447,7 +497,7 @@ service cloud.firestore {
             && request.resource.data.get('status', 'unverified') in ['unverified','verified','resolved','false']
             && request.resource.data.get('hidden', false) is bool
             && request.resource.data.get('userId', '') is string
-            && request.resource.data.get('reporterKind', 'member') in ['member','guest'])
+            && request.resource.data.get('reporterKind', 'member') in ['member','guest','news'])
           ||
           // Moderator: review only (status and visibility).
           (isModerator()
