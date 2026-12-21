@@ -1,5 +1,4 @@
 {
-"Edit your report": "Ṣàtúnṣe ìròyìn rẹ",
 "Incident Type": "Oríṣi ìṣẹ̀lẹ̀",
 "Severity": "Bí ó ṣe le tó",
 "Description": "Àpèjúwe",
@@ -446,5 +445,8 @@
 "Urgent today": "Kánjúkánjú lónìí",
 "Still going on": "Ó ṣì ń lọ lọ́wọ́",
 "On the map": "Lórí máàpù",
-"Open the map": "Ṣí máàpù"
+"Open the map": "Ṣí máàpù",
+"Getting the latest version…": "À ń mú ẹ̀dà tuntun wá…",
+"You're on the latest version": "O wà lórí ẹ̀dà tuntun jùlọ",
+"Everything looks good.": "Gbogbo nǹkan wà dáadáa."
 }

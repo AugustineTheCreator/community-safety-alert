@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { WifiOff } from "lucide-react";
 import { useAutoUpdate } from "../lib/autoUpdate";
+import UpdateNote from "./UpdateNote";
 import { tr } from "../i18n";
 
 // "You're offline" bar, shown on every page. Also keeps the app up to date (lib/autoUpdate.js).
 export default function AppStatus() {
   const [online, setOnline] = useState(() => navigator.onLine !== false);
-  useAutoUpdate();
+  const updating = useAutoUpdate();
 
   useEffect(() => {
     const on = () => setOnline(true);
@@ -21,6 +22,7 @@ export default function AppStatus() {
 
   return (
     <>
+      <UpdateNote updating={updating} />
       {!online && (
         <div role="status" className="bg-slate-800 text-white text-sm px-4 py-2 pt-[calc(8px+env(safe-area-inset-top))] flex items-center justify-center gap-2">
           <WifiOff size={16} aria-hidden="true" />

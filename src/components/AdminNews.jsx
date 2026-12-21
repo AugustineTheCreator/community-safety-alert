@@ -13,13 +13,13 @@ import Sheet from "./shell/Sheet";
 import { downloadCsv, tsDate } from "../lib/csv";
 import { placeLabel, timeAgo } from "../lib/format";
 import { newsOutlets } from "../lib/news";
-import { Message } from "./ui";
 import { Bars, DayBars, ExportButton, Section, Tile, card } from "./StatsParts";
 import BulkBar, { SelectAllRow, SelectBox } from "./BulkBar";
 import { PreviewList } from "./FullList";
 import { AiDecisions, AiTuning } from "./AdminAiDecisions";
 import { reportActions, useSelection } from "../lib/bulkActions";
 import * as bulk from "../lib/bulk";
+import AdminNotice from "./AdminNotice";
 
 const HOUR = 3600 * 1000;
 const DAY = 24 * HOUR;
@@ -304,11 +304,7 @@ export default function AdminNews() {
   return (
     // Desktop: two columns, with the chart and the reports across both.
     <div className="space-y-6 xl:space-y-0 xl:grid xl:grid-cols-2 xl:gap-x-5 xl:gap-y-7 xl:items-start">
-      {notice && (
-        <div className="xl:col-span-2 lg:sticky lg:top-4 z-20">
-          <Message kind={notice.kind} onClose={() => setNotice(null)}>{notice.text}</Message>
-        </div>
-      )}
+      <AdminNotice notice={notice} onClose={() => setNotice(null)} />
 
       <Section title="News runner" subtitle="Reads Nigerian news every 30 minutes and posts incidents as “From the news” reports.">
         <div className={`${card} space-y-3`}>

@@ -1,5 +1,4 @@
 {
-"Exact spot": "Exact place",
 "Picture: what the public sees and what moderators see": "Picture: wetin people see and wetin moderators see",
 "Got it": "I don understand",
 "Nothing matches.": "Nothing match.",
@@ -309,5 +308,8 @@
 "Urgent today": "Urgent today",
 "Still going on": "E still dey happen",
 "On the map": "For map",
-"Open the map": "Open the map"
+"Open the map": "Open the map",
+"Getting the latest version…": "We dey bring the latest version…",
+"You're on the latest version": "You dey for the latest version",
+"Everything looks good.": "Everything dey okay."
 }

@@ -1,47 +1,5 @@
 [
  {
-  "en": "Use a password with at least 6 characters.",
-  "where": [
-   "auth/authContext"
-  ]
- },
- {
-  "en": "An account with this email already exists. Sign in instead.",
-  "where": [
-   "auth/authContext"
-  ]
- },
- {
-  "en": "Email or password is incorrect.",
-  "where": [
-   "auth/authContext"
-  ]
- },
- {
-  "en": "Too many attempts. Please wait a few minutes and try again.",
-  "where": [
-   "auth/authContext"
-  ]
- },
- {
-  "en": "The sign-in window was closed before finishing.",
-  "where": [
-   "auth/authContext"
-  ]
- },
- {
-  "en": "Your browser blocked the sign-in window. Allow pop-ups for this site and try again.",
-  "where": [
-   "auth/authContext"
-  ]
- },
- {
-  "en": "Network error. Check your connection and try again.",
-  "where": [
-   "auth/authContext"
-  ]
- },
- {
   "en": "This sign-in method isn't enabled yet.",
   "where": [
    "auth/authContext"
@@ -61,24 +19,6 @@
  },
  {
   "en": "You're offline. Showing the reports saved on this device.",
-  "where": [
-   "components/AppStatus"
-  ]
- },
- {
-  "en": "A new version of the app is available.",
-  "where": [
-   "components/AppStatus"
-  ]
- },
- {
-  "en": "Later",
-  "where": [
-   "components/AppStatus"
-  ]
- },
- {
-  "en": "Refresh",
   "where": [
    "components/AppStatus"
   ]
@@ -895,6 +835,24 @@
   "en": "Dismiss",
   "where": [
    "components/ui"
+  ]
+ },
+ {
+  "en": "Getting the latest version…",
+  "where": [
+   "components/UpdateNote"
+  ]
+ },
+ {
+  "en": "You're on the latest version",
+  "where": [
+   "components/UpdateNote"
+  ]
+ },
+ {
+  "en": "Everything looks good.",
+  "where": [
+   "components/UpdateNote"
   ]
  },
  {
@@ -1973,6 +1931,84 @@
   "en": "Groq",
   "where": [
    "lib/aiSettings"
+  ]
+ },
+ {
+  "en": "AI reader",
+  "where": [
+   "lib/aiTuning"
+  ]
+ },
+ {
+  "en": "Remove stories that aren't incidents",
+  "where": [
+   "lib/aiTuningRules"
+  ]
+ },
+ {
+  "en": "Rallies, opinions, statistics, news from other countries.",
+  "where": [
+   "lib/aiTuningRules"
+  ]
+ },
+ {
+  "en": "Say an incident is already over",
+  "where": [
+   "lib/aiTuningRules"
+  ]
+ },
+ {
+  "en": "Rescues, arrests, court cases: kept on record, no live alert.",
+  "where": [
+   "lib/aiTuningRules"
+  ]
+ },
+ {
+  "en": "Add incidents the rules missed",
+  "where": [
+   "lib/aiTuningRules"
+  ]
+ },
+ {
+  "en": "It also looks through the headlines the rules threw out.",
+  "where": [
+   "lib/aiTuningRules"
+  ]
+ },
+ {
+  "en": "Correct the type",
+  "where": [
+   "lib/aiTuningRules"
+  ]
+ },
+ {
+  "en": "For example Robbery instead of Attack.",
+  "where": [
+   "lib/aiTuningRules"
+  ]
+ },
+ {
+  "en": "Correct the place",
+  "where": [
+   "lib/aiTuningRules"
+  ]
+ },
+ {
+  "en": "Only to a place the story names and the app knows.",
+  "where": [
+   "lib/aiTuningRules"
+  ]
+ },
+ {
+  "en": "Join stories about the same incident",
+  "where": [
+   "lib/aiTuningRules"
+  ]
+ },
+ {
+  "en": "So one incident isn't posted twice.",
+  "where": [
+   "lib/aiTuningRules"
   ]
  },
  {

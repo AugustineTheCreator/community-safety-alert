@@ -27,6 +27,7 @@ import { reportActions, useSelection } from "../lib/bulkActions";
 import * as bulk from "../lib/bulk";
 import { adminBinReport, isBinned } from "../lib/bin";
 import PageHeader from "./shell/PageHeader";
+import AdminNotice from "./AdminNotice";
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -399,7 +400,7 @@ export default function AdminDashboard() {
         ))}
       </div>
 
-      {notice && <Message kind={notice.kind} onClose={() => setNotice(null)}>{notice.text}</Message>}
+      <AdminNotice notice={notice} onClose={() => setNotice(null)} />
 
       {isAdmin && view === "activity" && <AdminActivity />}
       {isAdmin && view === "stats" && <AdminStats />}

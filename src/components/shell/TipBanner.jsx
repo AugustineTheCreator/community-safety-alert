@@ -1,15 +1,17 @@
 import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { X } from "lucide-react";
 import { useAuth } from "../../auth/authContext";
 import { markTipShown, nextTip } from "../../lib/tips";
+import NoteSpot from "./NoteSpot";
+import { justUpdated } from "../../lib/autoUpdate";
 import { tr } from "../../i18n";
 
 // A tip that drops in from the top a few seconds after Home opens, at most once per visit,
 // and closes itself after 8 seconds. A bar along the bottom shrinks to show the time left;
 // it pauses while the tip is touched or hovered. Turned off from the account page.
-// Rendered into <body>, so showing or hiding it never moves the page underneath.
+// Rendered into <body>, so showing or hiding it never moves the page underneath; on desktop it
+// appears in an empty part of the page (NoteSpot.jsx).
 const SHOW_MS = 8000;
 const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
@@ -33,7 +35,8 @@ export default function TipBanner() {
         setLeaving(false);
         setTip(next);
       }
-    }, 2500);
+      // Right after an update, let the "latest version" note finish first.
+    }, justUpdated ? 6000 : 2500);
     return () => clearTimeout(t);
   }, [ready, isGuest]);
 
@@ -46,17 +49,17 @@ export default function TipBanner() {
 
   if (!tip) return null;
   const Icon = tip.icon;
-  return createPortal(
-    <div className="fixed-layer fixed top-0 inset-x-0 lg:left-[264px] z-[950] px-3 pt-[calc(10px+env(safe-area-inset-top))] pointer-events-none">
+  return (
+    <NoteSpot height={132}>
       <section
         role="status"
         aria-label={tr(tip.kicker)}
-        onAnimationEnd={(e) => e.animationName === "csa-lift" && setTip(null)}
+        onAnimationEnd={(e) => ["csa-lift", "csa-note-out"].includes(e.animationName) && setTip(null)}
         onPointerEnter={() => setHeld(true)}
         onPointerLeave={() => setHeld(false)}
         onFocus={() => setHeld(true)}
         onBlur={() => setHeld(false)}
-        className={`glass ${leaving ? "anim-lift" : "anim-drop"} pointer-events-auto relative overflow-hidden max-w-lg mx-auto rounded-[22px] shadow-[0_12px_32px_rgba(15,23,42,0.16)] p-3.5 pb-4 flex gap-3`}
+        className={`glass ${leaving ? "anim-lift" : "anim-drop"} note-corner pointer-events-auto relative overflow-hidden w-full max-w-lg rounded-[22px] shadow-[0_12px_32px_rgba(15,23,42,0.16)] p-3.5 pb-4 flex gap-3`}
       >
         <span className="h-10 w-10 shrink-0 rounded-xl flex items-center justify-center" style={{ background: tip.bg, color: tip.color }}>
           <Icon size={20} aria-hidden="true" />
@@ -89,7 +92,6 @@ export default function TipBanner() {
           />
         </span>
       </section>
-    </div>,
-    document.body,
+    </NoteSpot>
   );
 }

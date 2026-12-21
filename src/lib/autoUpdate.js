@@ -5,10 +5,30 @@
 //   - when they come back after being away for a minute or more
 // and never while something is being written, a sheet is open, or sign-in is under way, here or
 // in another tab (switching reloads every open tab).
-import { useCallback, useEffect, useRef } from "react";
+// A small note says it's updating, and after the reload another says the app is up to date
+// (components/UpdateNote.jsx).
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useRegisterSW } from "virtual:pwa-register/react";
 import { hasBeenWelcomed } from "./area";
+import { APP_VERSION } from "./activity";
+
+// The version this tab was on before it reloaded itself, read once.
+const FROM_KEY = "csa.updatedFrom";
+function readUpdatedFrom() {
+  try {
+    const v = sessionStorage.getItem(FROM_KEY);
+    sessionStorage.removeItem(FROM_KEY);
+    return v;
+  } catch {
+    return null;
+  }
+}
+const updatedFrom = readUpdatedFrom();
+// This page load is the first on a new version.
+export const justUpdated = Boolean(updatedFrom) && updatedFrom !== APP_VERSION;
+const NOTE_MS = 1200; // long enough to read "updating" before the page reloads
+const GIVE_UP_MS = 10 * 1000;
 
 const JUST_OPENED_MS = 10 * 1000;
 const AWAY_MS = 60 * 1000;
@@ -44,6 +64,7 @@ export function useAutoUpdate() {
   const registration = useRef(null);
   const channel = useRef(null);
   const switching = useRef(false);
+  const [updating, setUpdating] = useState(false);
   const {
     needRefresh: [ready],
     updateServiceWorker,
@@ -63,7 +84,21 @@ export function useAutoUpdate() {
       switching.current = false;
       return;
     }
+    setUpdating(true);
+    await new Promise((r) => setTimeout(r, NOTE_MS));
+    const stop = () => {
+      switching.current = false;
+      setUpdating(false);
+    };
+    if (isBusy()) return stop();
+    try {
+      sessionStorage.setItem(FROM_KEY, APP_VERSION);
+    } catch {
+      /* no storage: the "up to date" note just won't show */
+    }
     updateServiceWorker(true);
+    // The page normally reloads within a moment. If it doesn't, carry on as before.
+    setTimeout(stop, GIVE_UP_MS);
   }, [updateServiceWorker]);
 
   // Answer other tabs that want to switch.
@@ -119,4 +154,6 @@ export function useAutoUpdate() {
       document.removeEventListener("visibilitychange", onChange);
     };
   }, [tryUpdate]);
+
+  return updating;
 }
