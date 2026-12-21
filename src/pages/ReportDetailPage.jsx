@@ -28,6 +28,7 @@ import ReporterBadge from "../components/ReporterBadge";
 import { useReporterBadge } from "../lib/useReporterBadge";
 import { useSuspension } from "../lib/useSuspension";
 import { ConfirmDeleteButton, Message } from "../components/ui";
+import { HowLink } from "../components/Explainer";
 
 const STATUS_PILL = {
   verified: "bg-green-100 text-green-800",
@@ -242,10 +243,15 @@ export default function ReportDetailPage() {
             {placeLabel(report)} · {timeAgo(report.createdAt)} · by {mine ? "you" : reporterLabel(report)}
           </p>
           {report.location && report.location !== report.locationName && <p className="text-xs text-slate-500 mt-0.5 break-words">{report.location}</p>}
-          {approxLabel(report) && <p className="text-xs text-slate-500 mt-0.5">Approximate area: {approxLabel(report).toLowerCase()}</p>}
+          {approxLabel(report) && (
+            <p className="text-xs text-slate-500 mt-0.5">
+              Approximate area: {approxLabel(report).toLowerCase()} · <HowLink id="approx">Why?</HowLink>
+            </p>
+          )}
           {badge && (
-            <div className="mt-2">
+            <div className="mt-2 flex items-center gap-2">
               <ReporterBadge badge={badge} />
+              <HowLink id="badges" className="text-xs text-slate-500">What's this?</HowLink>
             </div>
           )}
         </div>
@@ -471,7 +477,7 @@ export default function ReportDetailPage() {
             </div>
             <p className="text-xs text-slate-500">
               {nConfirm > 0 ? `${nConfirm} ${nConfirm === 1 ? "person" : "people"} confirmed` : "No one has confirmed yet"}
-              {nOver > 0 ? ` · ${nOver} said it's over` : ""} · reports fade from the map when people say it's over
+              {nOver > 0 ? ` · ${nOver} said it's over` : ""} · <HowLink id="buttons">What do these do?</HowLink>
             </p>
           </div>
         )}

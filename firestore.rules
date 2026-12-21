@@ -134,15 +134,20 @@ service cloud.firestore {
 
     // Per-user rate limiting: { lastReportAt } — the time of this user's latest report.
     // A member's own settings that follow them to every phone: "My people" (names and numbers
-    // for "I'm safe"), their area and alert areas. Only that member can read or change them.
+    // for "I'm safe"), their area and alert areas, which alerts they've seen, the 7 pm summary
+    // and tips choices, and language. Only that member can read or change them.
     match /prefs/{uid} {
       allow get: if isMember() && request.auth.uid == uid;
       allow create, update: if isMember() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['myPeople', 'area', 'watched', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['myPeople', 'area', 'watched', 'alertsSeen', 'dailySummary', 'tipsOff', 'language', 'updatedAt'])
         && request.resource.data.updatedAt == request.time
         && (!('myPeople' in request.resource.data) || (request.resource.data.myPeople is list && request.resource.data.myPeople.size() <= 8))
         && (!('watched' in request.resource.data) || request.resource.data.watched == null || (request.resource.data.watched is list && request.resource.data.watched.size() <= 4))
-        && (!('area' in request.resource.data) || request.resource.data.area == null || request.resource.data.area is map);
+        && (!('area' in request.resource.data) || request.resource.data.area == null || request.resource.data.area is map)
+        && (!('alertsSeen' in request.resource.data) || request.resource.data.alertsSeen == null || (request.resource.data.alertsSeen is map && request.resource.data.alertsSeen.get('ids', []).size() <= 200))
+        && (!('dailySummary' in request.resource.data) || request.resource.data.dailySummary == null || request.resource.data.dailySummary is bool)
+        && (!('tipsOff' in request.resource.data) || request.resource.data.tipsOff == null || request.resource.data.tipsOff is bool)
+        && (!('language' in request.resource.data) || request.resource.data.language == null || (request.resource.data.language is string && request.resource.data.language.size() <= 10));
       allow list, delete: if false;
     }
 
