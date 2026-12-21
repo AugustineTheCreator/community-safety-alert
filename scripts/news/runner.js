@@ -9,6 +9,7 @@ import { assess, classify, describeFrom, followUp, learnFrom, linkKey, normalize
 import { fetchFeeds, fetchGdelt, fetchGoogleSearch, googleArticleId, pool, readArticle } from "./fetch.js";
 import { mightBeIncident } from "./understand.js";
 import { loadGazetteer } from "./gazetteer.js";
+import { readWithAi } from "./ai.js";
 import { ARTICLE, MAX_AGE_HOURS, MERGE_HOURS, PUBLISH_SCORE, RUNNER_UID, SEEN_DAYS } from "./config.js";
 
 const HOUR = 3600 * 1000;
@@ -75,6 +76,8 @@ const sample = (r) => ({
   ...(r.category ? { category: r.category } : {}),
   ...(r.confidence != null ? { confidence: r.confidence } : {}),
   ...(r.place ? { place: r.place.label } : {}),
+  ...(r.ai ? { ai: { sure: r.ai.sure, why: cut(r.ai.why, 100), ...r.ai.raw } } : {}),
+  ...(r.aiChanged ? { aiChanged: r.aiChanged } : {}),
 });
 
 // The admin can tweak these two in the News tab (settings/news); out-of-range values are ignored.
@@ -87,7 +90,7 @@ export function newsLimits(settings) {
   };
 }
 
-export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false, log = console.log }) {
+export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false, log = console.log, env = process.env, aiFetch = null }) {
   const started = Date.now();
   const runId = new Date(now).toISOString().replace(/[:.]/g, "-");
   const settings = (await store.getSettings()) || {};
@@ -185,7 +188,24 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
   const articlesRead = fetched.filter(Boolean).length;
   const googleResolved = candidates.filter(({ it }) => it.realUrl).length;
 
-  const counts = { fetched: items.length, fresh: 0, published: 0, recorded: 0, merged: 0, updated: 0, near: 0, dropped: 0, articles: articlesRead, googleTried, googleResolved, requests: 0 };
+  // The AI reader (ai.js, only with a key): the rules read every new story first; the ones that
+  // look like they might matter are sent to the AI, most important first, and its verdict is a hint
+  // the rules use on the second, real pass below.
+  const firstLook = [];
+  for (const { it, outlet } of items) {
+    const r = assess(it, outlet, ctx);
+    if (r.decision === "skip" || r.decision === "merge") continue;
+    const rank = r.decision === "publish" ? 0 : r.decision === "record" ? 1 : r.decision === "near" ? 2 : r.category ? 3 : mightBeIncident(r.title) ? 4 : 9;
+    if (rank < 9) {
+      const st = normalize(it, outlet);
+      firstLook.push({ rank, key: linkKey(r.url), title: st.title, summary: st.summary, article: it.article });
+    }
+  }
+  firstLook.sort((a, b) => a.rank - b.rank);
+  const { hints, stats: ai } = await readWithAi(firstLook, { fetchImpl: aiFetch || fetchImpl, env });
+  if (ai.provider) log(`AI reader (${ai.provider}): ${ai.answered}/${ai.asked} answered in ${ai.calls} calls${ai.errors ? `, ${ai.errors} errors (${ai.lastError})` : ""}`);
+
+  const counts = { fetched: items.length, fresh: 0, published: 0, recorded: 0, merged: 0, updated: 0, near: 0, dropped: 0, articles: articlesRead, googleTried, googleResolved, requests: 0, aiAsked: ai.asked, aiAnswered: ai.answered, aiChanged: 0, aiErrors: ai.errors };
   const published = [];
   const recorded = [];
   const merged = [];
@@ -195,8 +215,16 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
   const writes = [];
 
   for (const { it, outlet } of items) {
-    const r = assess(it, outlet, ctx);
+    const hint = hints.get(linkKey(normalize(it, outlet).url));
+    let r = assess(it, outlet, hint ? { ...ctx, hint } : ctx);
     if (r.decision === "skip") continue;
+    if (hint) {
+      const before = assess(it, outlet, ctx).decision;
+      if (before !== r.decision) {
+        counts.aiChanged += 1;
+        r = { ...r, aiChanged: before };
+      }
+    }
     counts.fresh += 1;
     const key = linkKey(r.url);
     seen.add(key);
@@ -327,6 +355,7 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
     mode,
     ms: Date.now() - started,
     counts,
+    ...(ai.provider ? { ai: { provider: ai.provider, calls: ai.calls, errors: ai.errors, lastError: ai.lastError, quota: ai.quota } } : {}),
     feeds: feedStatus,
     published: published.slice(0, 40),
     recorded: recorded.slice(0, 40),
@@ -354,6 +383,7 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
       lastMode: mode,
       lastMs: run.ms,
       lastCounts: counts,
+      lastAi: run.ai || null,
       lastFeeds: feedStatus,
       feedCache,
       days,
