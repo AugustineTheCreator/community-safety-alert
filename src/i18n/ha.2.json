@@ -1,8 +1,4 @@
 {
-"Local government areas": "Ƙananan hukumomi",
-"Description and location can't be empty.": "Bayani da wuri ba za su iya zama fanko ba.",
-"You don't have permission to change this report.": "Ba ka da izinin canza wannan rahoto.",
-"Couldn't save changes. Check your connection and try again.": "Ba a iya ajiye canje-canje ba. Duba haɗin intanet ɗinka ka sake gwadawa.",
 "Edit report (admin)": "Gyara rahoto (mai gudanarwa)",
 "Edit your report": "Gyara rahotonka",
 "Incident Type": "Nau'in abin da ya faru",
@@ -443,5 +439,13 @@
 "Pick your state and area below instead.": "Zaɓi jiharka da yankinka a ƙasa maimakon haka.",
 "We couldn't pinpoint you": "Ba mu iya gano ainihin inda kake ba",
 "Search for the place or pick it on the map instead. We'll keep trying in the background.": "Nemi wurin ko zaɓe shi a taswira maimakon haka. Za mu ci gaba da ƙoƙari a bayan fage.",
-"On a phone, turning on precise location (or Wi-Fi) usually fixes this.": "A waya, kunna wuri mai daidaito (ko Wi-Fi) yawanci yana gyara wannan."
+"On a phone, turning on precise location (or Wi-Fi) usually fixes this.": "A waya, kunna wuri mai daidaito (ko Wi-Fi) yawanci yana gyara wannan.",
+"What's happening in {0}": "Abin da ke faruwa a {0}",
+"What's happening right now": "Abin da ke faruwa yanzu",
+"Live reports from people and the news, updated as they come in.": "Rahotanni kai tsaye daga mutane da kafafen labarai, ana sabunta su yayin da suke shigowa.",
+"Reports this week": "Rahotannin wannan makon",
+"Urgent today": "Na gaggawa yau",
+"Still going on": "Har yanzu yana faruwa",
+"On the map": "A taswira",
+"Open the map": "Buɗe taswira"
 }
