@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Eye, Mail, Megaphone, Shield, ShieldCheck, TriangleAlert, UserCheck } from "lucide-react";
 import { getSeverity, getStatus } from "../constants/categories";
@@ -9,6 +9,7 @@ import { useAuth, authErrorMessage } from "../auth/authContext";
 import { useAppState } from "../state/appState";
 import AreaPicker from "../components/AreaPicker";
 import TopPills from "../components/shell/TopPills";
+import HomeSearch from "../components/home/HomeSearch";
 import TipBanner from "../components/shell/TipBanner";
 import GoogleButton from "../components/shell/GoogleButton";
 import InstallStrip from "../components/InstallPrompt";
@@ -181,11 +182,13 @@ function Home() {
     [local]
   );
   const latest = active.slice(0, 5);
+  const [searching, setSearching] = useState(false);
+  const closeSearch = useCallback(() => setSearching(false), []);
 
   return (
     <div className="max-w-lg mx-auto px-4 pt-[calc(20px+env(safe-area-inset-top))] pb-nav space-y-3.5">
-      <TipBanner />
-      <TopPills />
+      {!searching && <TipBanner />}
+      {searching ? <HomeSearch onClose={closeSearch} /> : <TopPills onSearch={() => setSearching(true)} />}
       <InstallStrip />
       <EmergencyCard area={area} />
       <WeatherCard area={area} />

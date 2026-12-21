@@ -16,6 +16,8 @@ export function useBackToClose(onClose, enabled = true) {
     window.history.pushState({ ...(window.history.state || {}), csaPopup: id }, "");
     let popped = false;
     const onPop = () => {
+      // A pop-up opened on top of this one went back to *our* entry: that isn't for us.
+      if (window.history.state?.csaPopup === id) return;
       popped = true;
       closeRef.current?.();
     };

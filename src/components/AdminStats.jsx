@@ -2,6 +2,7 @@
 // reporters, each exportable as CSV. Loads everything once when opened.
 // "Refresh stats and badges" reloads and also saves reporter badges.
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import { PreviewList, SeeAllButton } from "./FullList";
 import { ArrowDownRight, ArrowRight, ArrowUpRight, ChevronDown, Loader2, RefreshCw } from "lucide-react";
 import { CircleMarker, MapContainer, TileLayer, Tooltip, useMap } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
@@ -104,6 +105,8 @@ export default function AdminStats() {
   const [level, setLevel] = useState("hood");
   const [withBin, setWithBin] = useState(false);
   const [openArea, setOpenArea] = useState(null);
+  const [allAreas, setAllAreas] = useState(false);
+  const [allReporters, setAllReporters] = useState(false);
 
   const load = useCallback(async () => {
     const next = await loadAdminData();
@@ -271,8 +274,15 @@ export default function AdminStats() {
             }
           />
         </div>
-        <ul className={`${card} p-0 divide-y divide-slate-100`}>
-          {[...v.newPeople].sort((a, b) => b.joined - a.joined).slice(0, 10).map((p) => (
+        <div className={`${card} p-0 pb-1`}>
+          <PreviewList
+            title="New people"
+            items={[...v.newPeople].sort((a, b) => b.joined - a.joined)}
+            preview={5}
+            searchFields={(p) => [p.label, p.email, p.uid]}
+            pageWrapClass="bg-white rounded-2xl border border-slate-200"
+            empty={<p className="px-3.5 py-4 text-sm text-slate-500">Nobody new in this period.</p>}
+            renderItem={(p) => (
             <li key={p.uid} className="px-3.5 py-2.5 flex items-center gap-3 text-[13px]">
               <span className="flex-1 min-w-0">
                 <span className="block font-semibold truncate">{p.label}</span>
@@ -281,9 +291,9 @@ export default function AdminStats() {
               <span className="text-slate-600 whitespace-nowrap">{dateText(p.joined)}</span>
               <span className="w-16 text-right text-slate-600 tabular-nums">{p.reports} rep.</span>
             </li>
-          ))}
-          {v.newPeople.length === 0 && <li className="px-3.5 py-4 text-sm text-slate-500">Nobody new in this period.</li>}
-        </ul>
+            )}
+          />
+        </div>
       </Section>
 
       <StatsUsage data={data} range={range} now={now} rangeLabel={rangeLabel} />
@@ -442,7 +452,7 @@ export default function AdminStats() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {v.areas.rows.slice(0, 40).map((a) => {
+                  {v.areas.rows.slice(0, allAreas ? 500 : 10).map((a) => {
                     const T = TREND[a.trend];
                     const isOpen = openArea === a.key;
                     return (
@@ -494,6 +504,11 @@ export default function AdminStats() {
                   })}
                 </tbody>
               </table>
+              {v.areas.rows.length > 10 && (
+                <div className="px-3.5 pb-3">
+                  <SeeAllButton label={allAreas ? "Show top 10" : "Show all"} count={allAreas ? "" : v.areas.rows.length} onClick={() => setAllAreas((x) => !x)} />
+                </div>
+              )}
             </div>
             {v.areas.untagged > 0 && (
               <p className="text-xs text-slate-500">
@@ -544,7 +559,7 @@ export default function AdminStats() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {v.reporters.slice(0, 25).map((r, i) => {
+                {v.reporters.slice(0, allReporters ? 500 : 10).map((r, i) => {
                   const saved = data.profiles[r.uid]?.badge || "none";
                   const shown = BADGES[saved];
                   const next = BADGES[r.shown];
@@ -570,6 +585,11 @@ export default function AdminStats() {
                 })}
               </tbody>
             </table>
+            {v.reporters.length > 10 && (
+              <div className="px-3.5 pb-3">
+                <SeeAllButton label={allReporters ? "Show top 10" : "Show all"} count={allReporters ? "" : v.reporters.length} onClick={() => setAllReporters((x) => !x)} />
+              </div>
+            )}
           </div>
         )}
         <p className="text-xs text-slate-500">

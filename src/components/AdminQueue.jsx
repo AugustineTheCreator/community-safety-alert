@@ -7,6 +7,8 @@ import { confirmCount, flagCount, isOver } from "../lib/community";
 import { adminModerate, adminSetStatus } from "../lib/reports";
 import { placeLabel, timeAgo } from "../lib/format";
 import { Message } from "./ui";
+import { useShowMore } from "../lib/useShowMore";
+import { ShowMoreButton } from "./FullList";
 
 const QUEUES = [
   { id: "review", label: "To review" },
@@ -125,8 +127,8 @@ export default function AdminQueue({ reports, onEdit }) {
     .filter((r) =>
       queue === "review" ? needsReview(r) : queue === "flagged" ? isFlagged(r) : queue === "guests" ? r.reporterKind === "guest" : true
     )
-    .sort((a, b) => flagCount(b) - flagCount(a) || getSeverity(b.severity).rank - getSeverity(a.severity).rank)
-    .slice(0, 60);
+    .sort((a, b) => flagCount(b) - flagCount(a) || getSeverity(b.severity).rank - getSeverity(a.severity).rank);
+  const page = useShowMore(list, 15, queue);
 
   return (
     <div className="space-y-3">
@@ -158,9 +160,10 @@ export default function AdminQueue({ reports, onEdit }) {
       </div>
       {notice && <Message kind={notice.kind} onClose={() => setNotice(null)}>{notice.text}</Message>}
       {list.length === 0 && <p className="text-sm text-slate-600 text-center py-6">Nothing here. All caught up.</p>}
-      {list.map((r) => (
+      {page.visible.map((r) => (
         <QueueCard key={r.id} report={r} hiddenBefore={(hiddenByUser[r.userId] || 0) - (r.hidden ? 1 : 0)} onEdit={onEdit} onNotice={setNotice} />
       ))}
+      <ShowMoreButton more={page.more} onClick={page.showMore} />
     </div>
   );
 }

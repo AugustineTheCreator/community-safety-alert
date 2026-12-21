@@ -15,7 +15,7 @@ export function Tile({ label, value, hint, tone = "text-ink" }) {
 
 export function ExportButton({ onClick, label = "Export CSV" }) {
   return (
-    <button type="button" onClick={onClick} className="h-9 px-3 rounded-xl border border-slate-300 bg-white text-[13px] font-semibold inline-flex items-center gap-1.5 hover:bg-slate-50">
+    <button type="button" onClick={onClick} className="h-9 px-3.5 rounded-full border border-slate-200 bg-white text-[13px] font-semibold inline-flex items-center gap-1.5 hover:bg-slate-50 disabled:opacity-50">
       <Download size={15} aria-hidden="true" />
       {label}
     </button>

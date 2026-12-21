@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { BarChart3, Search, EyeOff, Newspaper, Settings, Trash2, Flag, History, ListChecks, Lock, MapPin, ShieldCheck, UserRound, Users } from "lucide-react";
 import { Link } from "react-router-dom";
 import { collection, onSnapshot, query, where } from "firebase/firestore";
@@ -19,6 +19,9 @@ import AdminBin from "./AdminBin";
 import AdminNews from "./AdminNews";
 import AdminSettings from "./AdminSettings";
 import AdminSearch from "./AdminSearch";
+import PillSelect from "./PillSelect";
+import { ShowMoreButton } from "./FullList";
+import { useShowMore } from "../lib/useShowMore";
 import BulkBar, { SelectAllRow, SelectBox } from "./BulkBar";
 import { reportActions, useSelection } from "../lib/bulkActions";
 import * as bulk from "../lib/bulk";
@@ -258,6 +261,11 @@ export default function AdminDashboard() {
   const [period, setPeriod] = useState(DEFAULT_PERIOD);
   const [view, setView] = useState("review"); // "review" | "reports" | "activity"
   const [personUid, setPersonUid] = useState(null); // opened from Search
+  const tabsRef = useRef(null);
+  // Keep the chosen tab in view in the scrolling tab bar (phones).
+  useEffect(() => {
+    tabsRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ block: "nearest", inline: "nearest", behavior: "smooth" });
+  }, [view]);
 
   useEffect(() => {
     if (!isStaff) return;
@@ -307,6 +315,7 @@ export default function AdminDashboard() {
 
   const outlets = useMemo(() => [...new Set(reports.map((r) => r.source?.outlet).filter(Boolean))].sort(), [reports]);
   const selection = useSelection(filtered);
+  const page = useShowMore(filtered, 24, [filterStatus, filterCategory, filterSeverity, filterVisibility, filterCommunity, filterAge, filterReporter, filterOutlet, search, period].join("|"));
   const legacy = reports.filter(isLegacy);
 
   if (!ready) return <p className="text-center text-gray-500 py-12">Loading…</p>;
@@ -328,8 +337,6 @@ export default function AdminDashboard() {
     );
   }
 
-  const selectClass =
-    "w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500";
 
   return (
     <div className="max-w-6xl mx-auto px-4 pt-[calc(20px+env(safe-area-inset-top))] space-y-5 pb-12">
@@ -341,22 +348,13 @@ export default function AdminDashboard() {
           />
         </div>
         {(view === "review" || view === "reports") && (
-          <select
-            aria-label="Time period"
-            value={period}
-            onChange={(e) => setPeriod(e.target.value)}
-            className="px-3 py-2.5 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 self-start sm:self-auto"
-          >
-            {PERIODS.map((p) => (
-              <option key={p.value} value={p.value}>
-                {p.label}
-              </option>
-            ))}
-          </select>
+          <div className="self-start sm:self-auto">
+            <PillSelect label="Time period" value={period} onChange={setPeriod} options={PERIODS.map((p) => ({ value: p.value, label: p.label }))} />
+          </div>
         )}
       </div>
 
-      <div className="flex gap-1 bg-slate-200 p-1 rounded-full self-start w-fit max-w-full overflow-x-auto" role="tablist" aria-label="Admin sections">
+      <div ref={tabsRef} className="flex gap-1 bg-slate-200 p-1 rounded-full self-start w-fit max-w-full overflow-x-auto scroll-smooth [scrollbar-width:none]" role="tablist" aria-label="Admin sections">
         {[
           { value: "search", label: "Search", icon: Search, adminOnly: true },
           { value: "review", label: "Review", icon: ShieldCheck },
@@ -377,7 +375,7 @@ export default function AdminDashboard() {
               setView(t.value);
             }}
             className={`px-3.5 sm:px-5 py-2 rounded-full text-sm font-medium transition inline-flex items-center gap-1.5 whitespace-nowrap ${
-              view === t.value ? "bg-blue-600 text-white shadow-md" : "text-gray-700 hover:bg-gray-300"
+              view === t.value ? "bg-blue-600 text-white shadow-sm" : "text-slate-700 hover:bg-slate-300/60"
             }`}
           >
             <t.icon size={17} aria-hidden="true" />
@@ -446,75 +444,48 @@ export default function AdminDashboard() {
           <Stats reports={reports} />
 
           <section className="space-y-4">
-            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-3 sm:p-4">
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                <select aria-label="Filter by status" value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} className={selectClass}>
-                  <option value="all">All statuses</option>
-                  {STATUSES.map((s) => (
-                    <option key={s.value} value={s.value}>
-                      {s.label}
-                    </option>
-                  ))}
-                </select>
-                <select aria-label="Filter by category" value={filterCategory} onChange={(e) => setFilterCategory(e.target.value)} className={selectClass}>
-                  <option value="all">All categories</option>
-                  {CATEGORIES.map((c) => (
-                    <option key={c.value} value={c.value}>
-                      {c.label}
-                    </option>
-                  ))}
-                </select>
-                <select aria-label="Filter by severity" value={filterSeverity} onChange={(e) => setFilterSeverity(e.target.value)} className={selectClass}>
-                  <option value="all">All severities</option>
-                  {SEVERITIES.map((s) => (
-                    <option key={s.value} value={s.value}>
-                      {s.label}
-                    </option>
-                  ))}
-                </select>
-                <select aria-label="Filter by visibility" value={filterVisibility} onChange={(e) => setFilterVisibility(e.target.value)} className={selectClass}>
-                  <option value="all">Visible and hidden</option>
-                  <option value="visible">Visible only</option>
-                  <option value="hidden">Hidden only</option>
-                </select>
-                <select aria-label="Filter by community feedback" value={filterCommunity} onChange={(e) => setFilterCommunity(e.target.value)} className={selectClass}>
-                  <option value="all">Any community feedback</option>
-                  <option value="flagged">Flagged as false</option>
-                  <option value="confirmed">Confirmed by people</option>
-                </select>
-                <select aria-label="Filter by age" value={filterAge} onChange={(e) => setFilterAge(e.target.value)} className={selectClass}>
-                  {AGES.map((a) => (
-                    <option key={a.value} value={a.value}>
-                      {a.label}
-                    </option>
-                  ))}
-                </select>
-                <select aria-label="Filter by who reported" value={filterReporter} onChange={(e) => setFilterReporter(e.target.value)} className={selectClass}>
-                  {REPORTERS.map((a) => (
-                    <option key={a.value} value={a.value}>
-                      Reported by: {a.label}
-                    </option>
-                  ))}
-                </select>
-                {outlets.length > 0 && (
-                  <select aria-label="Filter by news source" value={filterOutlet} onChange={(e) => setFilterOutlet(e.target.value)} className={selectClass}>
-                    <option value="all">Any news source</option>
-                    {outlets.map((o) => (
-                      <option key={o} value={o}>
-                        {o}
-                      </option>
-                    ))}
-                  </select>
-                )}
+            <div className="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4">
+              <div className="relative">
+                <Search size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true" />
                 <input
                   type="search"
                   placeholder="Search text, place or reporter ID…"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className={selectClass}
+                  className="w-full h-11 rounded-xl border border-slate-200 bg-white pl-10 pr-3 text-[15px] focus:outline-none focus:ring-2 focus:ring-blue-500"
                   aria-label="Search reports"
                 />
               </div>
+              <div className="mt-3 -mx-3 sm:-mx-4 px-3 sm:px-4 flex gap-2 overflow-x-auto pb-1">
+                <PillSelect label="Status" value={filterStatus} onChange={setFilterStatus} active={filterStatus !== "all"} options={[{ value: "all", label: "All statuses" }, ...STATUSES.map((x) => ({ value: x.value, label: x.label }))]} />
+                <PillSelect label="Category" value={filterCategory} onChange={setFilterCategory} active={filterCategory !== "all"} options={[{ value: "all", label: "All types" }, ...CATEGORIES.map((c) => ({ value: c.value, label: c.short || c.label }))]} />
+                <PillSelect label="Severity" value={filterSeverity} onChange={setFilterSeverity} active={filterSeverity !== "all"} options={[{ value: "all", label: "Any severity" }, ...SEVERITIES.map((x) => ({ value: x.value, label: x.label }))]} />
+                <PillSelect label="Reported by" value={filterReporter} onChange={setFilterReporter} active={filterReporter !== "all"} options={REPORTERS.map((x) => ({ ...x, label: x.value === "all" ? "Anyone" : x.label }))} />
+                <PillSelect label="Visibility" value={filterVisibility} onChange={setFilterVisibility} active={filterVisibility !== "all"} options={[{ value: "all", label: "Visible and hidden" }, { value: "visible", label: "Visible only" }, { value: "hidden", label: "Hidden only" }]} />
+                <PillSelect label="Community feedback" value={filterCommunity} onChange={setFilterCommunity} active={filterCommunity !== "all"} options={[{ value: "all", label: "Any feedback" }, { value: "flagged", label: "Flagged as false" }, { value: "confirmed", label: "Confirmed by people" }]} />
+                <PillSelect label="Age" value={filterAge} onChange={setFilterAge} active={filterAge !== "all"} options={AGES} />
+                {outlets.length > 0 && (
+                  <PillSelect label="News source" value={filterOutlet} onChange={setFilterOutlet} active={filterOutlet !== "all"} options={[{ value: "all", label: "Any news source" }, ...outlets.map((o) => ({ value: o, label: o }))]} />
+                )}
+              </div>
+              {[filterStatus, filterCategory, filterSeverity, filterVisibility, filterCommunity, filterAge, filterReporter, filterOutlet].some((x) => x !== "all") && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFilterStatus("all");
+                    setFilterCategory("all");
+                    setFilterSeverity("all");
+                    setFilterVisibility("all");
+                    setFilterCommunity("all");
+                    setFilterAge("all");
+                    setFilterReporter("all");
+                    setFilterOutlet("all");
+                  }}
+                  className="mt-2 text-[13px] font-semibold text-blue-700"
+                >
+                  Clear filters
+                </button>
+              )}
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm text-gray-500">
                   Showing <b>{filtered.length}</b> of {reports.length}
@@ -525,7 +496,7 @@ export default function AdminDashboard() {
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {filtered.map((r) => (
+              {page.visible.map((r) => (
                 <AdminReportCard key={r.id} report={r} onEdit={setEditing} onNotice={setNotice} selected={selection.isSelected(r.id)} onSelect={() => selection.toggle(r.id)} />
               ))}
               {filtered.length === 0 && (
@@ -534,6 +505,7 @@ export default function AdminDashboard() {
                 </div>
               )}
             </div>
+            <ShowMoreButton more={page.more} onClick={page.showMore} />
           </section>
           <BulkBar selection={selection} actions={reportActions({ user, isAdmin, bulk })} onDone={(text) => setNotice({ kind: "success", text })} />
         </>

@@ -16,6 +16,7 @@ import { newsOutlets } from "../lib/news";
 import { Message } from "./ui";
 import { Bars, DayBars, ExportButton, Section, Tile, card } from "./StatsParts";
 import BulkBar, { SelectAllRow, SelectBox } from "./BulkBar";
+import { PreviewList } from "./FullList";
 import { reportActions, useSelection } from "../lib/bulkActions";
 import * as bulk from "../lib/bulk";
 
@@ -68,11 +69,17 @@ async function exportStories(kind) {
 
 const REQUEST_TEXT = { pending: "Queued: posts on the next run", done: "Posted", failed: "Couldn't post" };
 
-function StoryList({ items, empty, requests, onPublish }) {
-  if (!items.length) return <p className="text-[13px] text-slate-500">{empty}</p>;
+const storyFields = (s) => [s.title, s.outlet, s.place, s.reason, s.category && getCategory(s.category).label];
+
+function StoryList({ title, items, empty, requests, onPublish }) {
   return (
-    <ul className="divide-y divide-slate-100">
-      {items.map((s, i) => {
+    <PreviewList
+      title={title}
+      items={items}
+      preview={5}
+      searchFields={storyFields}
+      empty={<p className="text-[13px] text-slate-500">{empty}</p>}
+      renderItem={(s, i) => {
         const req = requests?.[s.url];
         return (
           <li key={`${s.url}-${i}`} className="py-2 flex items-start gap-2">
@@ -111,8 +118,8 @@ function StoryList({ items, empty, requests, onPublish }) {
             )}
           </li>
         );
-      })}
-    </ul>
+      }}
+    />
   );
 }
 
@@ -256,9 +263,12 @@ export default function AdminNews() {
 
   const near = useMemo(() => {
     const seen = new Set();
-    return (runs || []).flatMap((r) => r.near || []).filter((s) => !seen.has(s.url) && seen.add(s.url)).slice(0, 25);
+    return (runs || []).flatMap((r) => r.near || []).filter((s) => !seen.has(s.url) && seen.add(s.url));
   }, [runs]);
-  const dropped = useMemo(() => (runs || []).flatMap((r) => (r.dropped || []).filter((s) => s.category)).slice(0, 25), [runs]);
+  const dropped = useMemo(() => {
+    const seen = new Set();
+    return (runs || []).flatMap((r) => (r.dropped || []).filter((s) => s.category)).filter((s) => !seen.has(s.url) && seen.add(s.url));
+  }, [runs]);
   const reasons = useMemo(() => {
     const sum = {};
     for (const r of runs || []) for (const [k, v] of Object.entries(r.dropReasons || {})) sum[k] = (sum[k] || 0) + v;
@@ -270,7 +280,7 @@ export default function AdminNews() {
   const list = (reports || []).slice().sort((a, b) => msOf(b.createdAt) - msOf(a.createdAt));
   const live = list.filter((r) => !isBinned(r));
   const binnedCount = list.length - live.length;
-  const shownLive = live.slice(0, 200);
+  const shownLive = live;
   const selection = useSelection(shownLive);
   const byOutlet = useMemo(() => {
     const m = {};
@@ -379,8 +389,13 @@ export default function AdminNews() {
               <SelectAllRow shown={shownLive} selection={selection} />
             </div>
           )}
-          <ul className="divide-y divide-slate-100">
-            {shownLive.map((r) => {
+          <PreviewList
+            title="News reports"
+            items={shownLive}
+            preview={8}
+            searchFields={(r) => [r.source?.headline, placeLabel(r), getCategory(r.typeValue).label, ...newsOutlets(r).map((o) => o.name), r.status, r.id]}
+            pageActions={<SelectAllRow shown={shownLive} selection={selection} />}
+            renderItem={(r) => {
               const cat = getCategory(r.typeValue);
               const outlets = newsOutlets(r);
               return (
@@ -406,8 +421,8 @@ export default function AdminNews() {
                   </button>
                 </li>
               );
-            })}
-          </ul>
+            }}
+          />
         </div>
       </Section>
 
@@ -431,7 +446,7 @@ export default function AdminNews() {
         }
       >
         <div className={card}>
-          <StoryList items={near} empty={runs ? "None in recent runs." : "Loading…"} requests={requestByUrl} onPublish={publishAnyway} />
+          <StoryList title="Near misses" items={near} empty={runs ? "None in recent runs." : "Loading…"} requests={requestByUrl} onPublish={publishAnyway} />
         </div>
       </Section>
 
@@ -441,42 +456,36 @@ export default function AdminNews() {
         action={<ExportButton onClick={() => exportStories("dropped")} />}
       >
         <div className={card}>
-          <StoryList items={dropped} empty={runs ? "None in recent runs." : "Loading…"} requests={requestByUrl} onPublish={publishAnyway} />
+          <StoryList title="Skipped incidents" items={dropped} empty={runs ? "None in recent runs." : "Loading…"} requests={requestByUrl} onPublish={publishAnyway} />
         </div>
       </Section>
 
       <Section title="Recent runs">
-        <div className={`${card} overflow-x-auto`}>
+        <div className={card}>
           {runs && !runs.length && <p className="text-[13px] text-slate-500">No runs yet.</p>}
           {!!runs?.length && (
-            <table className="w-full text-[13px]">
-              <thead>
-                <tr className="text-left text-xs text-slate-500">
-                  <th className="py-1 pr-3 font-medium">When</th>
-                  <th className="py-1 pr-3 font-medium">Mode</th>
-                  <th className="py-1 pr-3 font-medium text-right">Read</th>
-                  <th className="py-1 pr-3 font-medium text-right">New</th>
-                  <th className="py-1 pr-3 font-medium text-right">Published</th>
-                  <th className="py-1 pr-3 font-medium text-right">Merged</th>
-                  <th className="py-1 pr-3 font-medium text-right">Near</th>
-                  <th className="py-1 font-medium text-right">Sources down</th>
-                </tr>
-              </thead>
-              <tbody className="tabular-nums">
-                {runs.map((r) => (
-                  <tr key={r.id} className="border-t border-slate-100">
-                    <td className="py-1.5 pr-3 whitespace-nowrap">{ago(r.at)}</td>
-                    <td className="py-1.5 pr-3">{NEWS_MODES.find((m) => m.value === r.mode)?.label || r.mode}</td>
-                    <td className="py-1.5 pr-3 text-right">{r.counts?.fetched ?? 0}</td>
-                    <td className="py-1.5 pr-3 text-right">{r.counts?.fresh ?? 0}</td>
-                    <td className="py-1.5 pr-3 text-right font-semibold text-indigo-700">{r.counts?.published ?? 0}</td>
-                    <td className="py-1.5 pr-3 text-right">{r.counts?.merged ?? 0}</td>
-                    <td className="py-1.5 pr-3 text-right">{r.counts?.near ?? 0}</td>
-                    <td className="py-1.5 text-right">{(r.feeds || []).filter((f) => !f.ok).length}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <PreviewList
+              title="Recent runs"
+              items={runs}
+              preview={6}
+              renderItem={(r) => {
+                const down = (r.feeds || []).filter((f) => !f.ok).length;
+                return (
+                  <li key={r.id} className="py-2 flex items-center gap-3 text-[13px]">
+                    <span className="w-20 shrink-0 text-slate-600 whitespace-nowrap">{ago(r.at)}</span>
+                    <span className="flex-1 min-w-0 flex flex-wrap gap-x-3 gap-y-0.5 tabular-nums text-slate-600">
+                      <span>Read {r.counts?.fetched ?? 0}</span>
+                      <span>New {r.counts?.fresh ?? 0}</span>
+                      <span className="font-semibold text-indigo-700">Published {r.counts?.published ?? 0}</span>
+                      <span>Merged {r.counts?.merged ?? 0}</span>
+                      <span>Near {r.counts?.near ?? 0}</span>
+                      {down > 0 && <span className="text-amber-700">{down} source{down === 1 ? "" : "s"} down</span>}
+                    </span>
+                    {r.mode !== "publish" && <span className="shrink-0 text-xs text-slate-500">{NEWS_MODES.find((m) => m.value === r.mode)?.label || r.mode}</span>}
+                  </li>
+                );
+              }}
+            />
           )}
         </div>
       </Section>

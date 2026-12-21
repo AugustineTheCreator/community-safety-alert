@@ -13,6 +13,9 @@ import { CategoryBadge, ConfirmDeleteButton, Message } from "./ui";
 import BulkBar, { SelectAllRow, SelectBox } from "./BulkBar";
 import { useSelection } from "../lib/bulkActions";
 import { bulkDeleteForever, bulkRestore } from "../lib/bulk";
+import { useShowMore } from "../lib/useShowMore";
+import { ShowMoreButton } from "./FullList";
+import PillSelect from "./PillSelect";
 
 const card = "bg-white border border-slate-200 rounded-[20px]";
 const ms = (ts) => (ts?.toMillis ? ts.toMillis() : Date.now());
@@ -135,6 +138,7 @@ export default function AdminBin() {
   }, [list, who, search]);
 
   const selection = useSelection(shown);
+  const page = useShowMore(shown, 24, `${who}|${search}`);
   const s = (n) => `${n} report${n === 1 ? "" : "s"}`;
   const actions = [
     { id: "restore", label: "Restore", tone: "primary", title: "Restore from the Bin?", text: (n) => `${s(n)} go back as they were before they were binned.`, confirmLabel: (n) => `Restore ${n}`, run: (sel) => bulkRestore(user, sel) },
@@ -151,7 +155,7 @@ export default function AdminBin() {
           Deleted reports wait here, hidden from everyone but admins. They still count in People, and in Stats if you choose.
           Restore puts a report back as it was. Delete forever can't be undone.
         </p>
-        <div className="flex flex-col sm:flex-row gap-2">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2">
           <label className="relative flex-1">
             <span className="sr-only">Search the Bin</span>
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true" />
@@ -159,31 +163,22 @@ export default function AdminBin() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search description, place, user ID, reason"
-              className="w-full h-10 pl-9 pr-3 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full h-11 pl-9 pr-3 rounded-xl border border-slate-200 text-[15px] focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </label>
-          <select
-            aria-label="Who deleted it"
-            value={who}
-            onChange={(e) => setWho(e.target.value)}
-            className="h-10 px-3 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-          >
-            {WHO.map((w) => (
-              <option key={w.value} value={w.value}>
-                {w.label}
-              </option>
-            ))}
-          </select>
+          <div className="flex flex-wrap items-center gap-2">
+          <PillSelect label="Who deleted it" value={who} onChange={setWho} active={who !== "all"} options={WHO} />
           <SelectAllRow shown={shown} selection={selection} />
           <button
             type="button"
             disabled={!shown.length}
             onClick={() => downloadCsv("bin", shown, COLUMNS)}
-            className="h-10 px-3 rounded-xl border border-slate-300 text-sm font-medium hover:bg-slate-50 disabled:opacity-50 inline-flex items-center gap-1.5 justify-center"
+            className="h-9 px-3.5 rounded-full border border-slate-200 bg-white text-[13px] font-semibold hover:bg-slate-50 disabled:opacity-50 inline-flex items-center gap-1.5 justify-center"
           >
             <Download size={16} aria-hidden="true" />
             Export {shown.length}
           </button>
+          </div>
         </div>
       </div>
 
@@ -195,11 +190,12 @@ export default function AdminBin() {
         <p className={`${card} p-6 text-center text-sm text-slate-500`}>Nothing in the Bin matches.</p>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {shown.map((r) => (
+          {page.visible.map((r) => (
             <BinCard key={r.id} report={r} onNotice={setNotice} selected={selection.isSelected(r.id)} onSelect={() => selection.toggle(r.id)} />
           ))}
         </div>
       )}
+      <ShowMoreButton more={page.more} onClick={page.showMore} />
       <BulkBar selection={selection} actions={actions} onDone={(text) => setNotice({ kind: "success", text })} />
     </section>
   );
