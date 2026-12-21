@@ -1,2717 +1,2753 @@
 [
-{
-"en": "An account with this email already exists. Sign in instead.",
-"where": [
-"auth/authContext"
-]
-},
-{
-"en": "Email or password is incorrect.",
-"where": [
-"auth/authContext"
-]
-},
-{
-"en": "Too many attempts. Please wait a few minutes and try again.",
-"where": [
-"auth/authContext"
-]
-},
-{
-"en": "The sign-in window was closed before finishing.",
-"where": [
-"auth/authContext"
-]
-},
-{
-"en": "Your browser blocked the sign-in window. Allow pop-ups for this site and try again.",
-"where": [
-"auth/authContext"
-]
-},
-{
-"en": "Network error. Check your connection and try again.",
-"where": [
-"auth/authContext"
-]
-},
-{
-"en": "This sign-in method isn't enabled yet.",
-"where": [
-"auth/authContext"
-]
-},
-{
-"en": "Guest access isn't enabled yet.",
-"where": [
-"auth/authContext"
-]
-},
-{
-"en": "This website isn't authorized for sign-in yet.",
-"where": [
-"auth/authContext"
-]
-},
-{
-"en": "You're offline. Showing the reports saved on this device.",
-"where": [
-"components/AppStatus"
-]
-},
-{
-"en": "A new version of the app is available.",
-"where": [
-"components/AppStatus"
-]
-},
-{
-"en": "Later",
-"where": [
-"components/AppStatus"
-]
-},
-{
-"en": "Refresh",
-"where": [
-"components/AppStatus"
-]
-},
-{
-"en": "Couldn't get your location. Pick your state instead.",
-"where": [
-"components/AreaPicker"
-]
-},
-{
-"en": "Your location is saved only on this device.",
-"where": [
-"components/AreaPicker"
-]
-},
-{
-"en": "{0}or choose a place{1}",
-"where": [
-"components/AreaPicker"
-]
-},
-{
-"en": "State",
-"where": [
-"components/AreaPicker"
-]
-},
-{
-"en": "Select your state…",
-"where": [
-"components/AreaPicker"
-]
-},
-{
-"en": "Area in {0}",
-"where": [
-"components/AreaPicker"
-]
-},
-{
-"en": "All of {0}",
-"where": [
-"components/AreaPicker"
-]
-},
-{
-"en": "the FCT",
-"where": [
-"components/AreaPicker"
-]
-},
-{
-"en": "{0} State",
-"where": [
-"components/AreaPicker"
-]
-},
-{
-"en": "Neighbourhoods",
-"where": [
-"components/AreaPicker"
-]
-},
-{
-"en": "Local government areas",
-"where": [
-"components/AreaPicker"
-]
-},
-{
-"en": "Description and location can't be empty.",
-"where": [
-"components/EditReportModal"
-]
-},
-{
-"en": "You don't have permission to change this report.",
-"where": [
-"components/EditReportModal"
-]
-},
-{
-"en": "Couldn't save changes. Check your connection and try again.",
-"where": [
-"components/EditReportModal"
-]
-},
-{
-"en": "Edit report (admin)",
-"where": [
-"components/EditReportModal"
-]
-},
-{
-"en": "Edit your report",
-"where": [
-"components/EditReportModal"
-]
-},
-{
-"en": "Incident Type",
-"where": [
-"components/EditReportModal"
-]
-},
-{
-"en": "Severity",
-"where": [
-"components/EditReportModal"
-]
-},
-{
-"en": "Description",
-"where": [
-"components/EditReportModal"
-]
-},
-{
-"en": "Location",
-"where": [
-"components/EditReportModal"
-]
-},
-{
-"en": "Keep the GPS point (shows this report on the map)",
-"where": [
-"components/EditReportModal"
-]
-},
-{
-"en": "Moderation",
-"where": [
-"components/EditReportModal"
-]
-},
-{
-"en": "Status",
-"where": [
-"components/EditReportModal"
-]
-},
-{
-"en": "Hide from the public dashboard",
-"where": [
-"components/EditReportModal"
-]
-},
-{
-"en": "Save changes",
-"where": [
-"components/EditReportModal"
-]
-},
-{
-"en": "Emergency numbers",
-"where": [
-"components/EmergencyNumbers"
-]
-},
-{
-"en": "Call {0}, {1}",
-"where": [
-"components/EmergencyNumbers"
-]
-},
-{
-"en": "Call {0}",
-"where": [
-"components/EmergencyNumbers"
-]
-},
-{
-"en": "Calm",
-"where": [
-"components/Explainer",
-"lib/areaSummary"
-]
-},
-{
-"en": "As usual",
-"where": [
-"components/Explainer",
-"lib/areaSummary"
-]
-},
-{
-"en": "Busier than usual",
-"where": [
-"components/Explainer",
-"lib/areaSummary"
-]
-},
-{
-"en": "Picture: three weeks compared with the usual weeks",
-"where": [
-"components/Explainer"
-]
-},
-{
-"en": "Grey bars: usual weeks · coloured bar: this week",
-"where": [
-"components/Explainer"
-]
-},
-{
-"en": "Picture: the two reporter badges",
-"where": [
-"components/Explainer"
-]
-},
-{
-"en": "Shown next to the member's name on their reports",
-"where": [
-"components/Explainer"
-]
-},
-{
-"en": "Trusted reporter",
-"where": [
-"components/Explainer",
-"constants/explainers"
-]
-},
-{
-"en": "Top reporter this month",
-"where": [
-"components/Explainer",
-"constants/explainers"
-]
-},
-{
-"en": "Picture: a notification on a phone's lock screen",
-"where": [
-"components/Explainer"
-]
-},
-{
-"en": "High and Critical only · up to 3 at once · never your own",
-"where": [
-"components/Explainer"
-]
-},
-{
-"en": "Community Safety Alert · now",
-"where": [
-"components/Explainer"
-]
-},
-{
-"en": "High: Fire near Ikeja",
-"where": [
-"components/Explainer"
-]
-},
-{
-"en": "Fire at a shop on Allen Avenue · Allen Avenue, Ikeja",
-"where": [
-"components/Explainer"
-]
-},
-{
-"en": "Picture: the three buttons and what each does",
-"where": [
-"components/Explainer"
-]
-},
-{
-"en": "counted as confirmed",
-"where": [
-"components/Explainer"
-]
-},
-{
-"en": "2 people: it fades",
-"where": [
-"components/Explainer"
-]
-},
-{
-"en": "Seems false",
-"where": [
-"components/Explainer"
-]
-},
-{
-"en": "moderators check",
-"where": [
-"components/Explainer"
-]
-},
-{
-"en": "Picture: an exact pin next to an approximate dashed circle",
-"where": [
-"components/Explainer"
-]
-},
-{
-"en": "Approximate area",
-"where": [
-"components/Explainer"
-]
-},
-{
-"en": "Exact spot",
-"where": [
-"components/Explainer"
-]
-},
-{
-"en": "Picture: what the public sees and what moderators see",
-"where": [
-"components/Explainer"
-]
-},
-{
-"en": "Everyone sees",
-"where": [
-"components/Explainer"
-]
-},
-{
-"en": "Verified member",
-"where": [
-"components/Explainer"
-]
-},
-{
-"en": "Moderators see",
-"where": [
-"components/Explainer"
-]
-},
-{
-"en": "Ada Okafor",
-"where": [
-"components/Explainer"
-]
-},
-{
-"en": "Got it",
-"where": [
-"components/Explainer",
-"components/InstallPrompt",
-"components/NewsExplainer"
-]
-},
-{
-"en": "{0} in total",
-"where": [
-"components/FullList"
-]
-},
-{
-"en": "{0} of {1}",
-"where": [
-"components/FullList"
-]
-},
-{
-"en": "Search {0}",
-"where": [
-"components/FullList"
-]
-},
-{
-"en": "Nothing matches.",
-"where": [
-"components/FullList"
-]
-},
-{
-"en": "Name (e.g. Mum)",
-"where": [
-"components/ImSafeSheet"
-]
-},
-{
-"en": "Name",
-"where": [
-"components/ImSafeSheet"
-]
-},
-{
-"en": "Phone (e.g. 0803 123 4567)",
-"where": [
-"components/ImSafeSheet"
-]
-},
-{
-"en": "Phone number",
-"where": [
-"components/ImSafeSheet"
-]
-},
-{
-"en": "That doesn't look like a phone number. Numbers outside Nigeria need their + code.",
-"where": [
-"components/ImSafeSheet"
-]
-},
-{
-"en": "Tell your people you're safe",
-"where": [
-"components/ImSafeSheet"
-]
-},
-{
-"en": "The people you tell when you're safe.",
-"where": [
-"components/ImSafeSheet"
-]
-},
-{
-"en": "Send it with one tap. Edit the message if you like.",
-"where": [
-"components/ImSafeSheet"
-]
-},
-{
-"en": "You're counted as safe on this report.",
-"where": [
-"components/ImSafeSheet"
-]
-},
-{
-"en": "Undo",
-"where": [
-"components/ImSafeSheet"
-]
-},
-{
-"en": "Message",
-"where": [
-"components/ImSafeSheet",
-"components/ShareSheet"
-]
-},
-{
-"en": "Opened {0}",
-"where": [
-"components/ImSafeSheet"
-]
-},
-{
-"en": "Remove {0}",
-"where": [
-"components/ImSafeSheet"
-]
-},
-{
-"en": "WhatsApp {0}",
-"where": [
-"components/ImSafeSheet"
-]
-},
-{
-"en": "WhatsApp",
-"where": [
-"components/ImSafeSheet",
-"lib/share"
-]
-},
-{
-"en": "Text {0}",
-"where": [
-"components/ImSafeSheet"
-]
-},
-{
-"en": "SMS",
-"where": [
-"components/ImSafeSheet"
-]
-},
-{
-"en": "Add someone",
-"where": [
-"components/ImSafeSheet"
-]
-},
-{
-"en": "Add the people you'd tell",
-"where": [
-"components/ImSafeSheet"
-]
-},
-{
-"en": "Other apps",
-"where": [
-"components/ImSafeSheet"
-]
-},
-{
-"en": "Copied",
-"where": [
-"components/ImSafeSheet",
-"components/ShareSheet"
-]
-},
-{
-"en": "Copy message",
-"where": [
-"components/ImSafeSheet"
-]
-},
-{
-"en": "{0} The app never sends anything for you; your WhatsApp or SMS app opens with the message ready.",
-"where": [
-"components/ImSafeSheet"
-]
-},
-{
-"en": "As a guest, names and numbers stay on this phone only. Sign in to have them on every phone you use.",
-"where": [
-"components/ImSafeSheet"
-]
-},
-{
-"en": "Saved privately to your account, so they're on every phone you sign in on. Only you can see them.",
-"where": [
-"components/ImSafeSheet"
-]
-},
-{
-"en": "Install Safety Alert",
-"where": [
-"components/InstallPrompt"
-]
-},
-{
-"en": "Free. No app store needed.",
-"where": [
-"components/InstallPrompt"
-]
-},
-{
-"en": "Open it in one tap from your Home Screen. It works on slow networks and shows the last reports even offline.",
-"where": [
-"components/InstallPrompt"
-]
-},
-{
-"en": "It's already installed on this phone.",
-"where": [
-"components/InstallPrompt"
-]
-},
-{
-"en": "Install app",
-"where": [
-"components/InstallPrompt"
-]
-},
-{
-"en": "On iPhone, in Safari:",
-"where": [
-"components/InstallPrompt"
-]
-},
-{
-"en": "Tap",
-"where": [
-"components/InstallPrompt"
-]
-},
-{
-"en": "{0} at the bottom of the screen.",
-"where": [
-"components/InstallPrompt"
-]
-},
-{
-"en": "Choose",
-"where": [
-"components/InstallPrompt"
-]
-},
-{
-"en": "Add to Home Screen",
-"where": [
-"components/InstallPrompt"
-]
-},
-{
-"en": "Tap {0} in the top corner.",
-"where": [
-"components/InstallPrompt"
-]
-},
-{
-"en": "Add",
-"where": [
-"components/InstallPrompt"
-]
-},
-{
-"en": "On Android, in Chrome:",
-"where": [
-"components/InstallPrompt"
-]
-},
-{
-"en": "the menu",
-"where": [
-"components/InstallPrompt"
-]
-},
-{
-"en": "at the top right.",
-"where": [
-"components/InstallPrompt"
-]
-},
-{
-"en": "Choose {0} or {1}.",
-"where": [
-"components/InstallPrompt"
-]
-},
-{
-"en": "Add to Home screen",
-"where": [
-"components/InstallPrompt"
-]
-},
-{
-"en": "Tap {0}.",
-"where": [
-"components/InstallPrompt"
-]
-},
-{
-"en": "Install",
-"where": [
-"components/InstallPrompt"
-]
-},
-{
-"en": "Add Safety Alert to your Home Screen",
-"where": [
-"components/InstallPrompt"
-]
-},
-{
-"en": "The app's words change straight away. Reports people write stay in the language they were written in.",
-"where": [
-"components/LanguageSheet"
-]
-},
-{
-"en": "This language is in Beta: some words may be wrong or sound unnatural. If you speak it well, please help correct it.",
-"where": [
-"components/LanguageSheet"
-]
-},
-{
-"en": "Spot a word that sounds wrong? You can help correct it.",
-"where": [
-"components/LanguageSheet"
-]
-},
-{
-"en": "Download the words to correct",
-"where": [
-"components/LanguageSheet"
-]
-},
-{
-"en": "A spreadsheet with every line in English and in this language. Fill in the last column where it's wrong, then send the file to the app's team.",
-"where": [
-"components/LanguageSheet"
-]
-},
-{
-"en": "On record",
-"where": [
-"components/ReportRow"
-]
-},
-{
-"en": "In the news",
-"where": [
-"components/ReportRow"
-]
-},
-{
-"en": "· {0} confirmed",
-"where": [
-"components/ReportRow"
-]
-},
-{
-"en": "Picture: an urgent report near you, you tap I'm safe, and your people hear you're okay",
-"where": [
-"components/SafeExplainer"
-]
-},
-{
-"en": "Fire near Ikeja · 5 min ago",
-"where": [
-"components/SafeExplainer"
-]
-},
-{
-"en": "To Mum · on WhatsApp",
-"where": [
-"components/SafeExplainer"
-]
-},
-{
-"en": "I'm safe. There's a report of fire near Ikeja (5 min ago), but I'm okay.{0}",
-"where": [
-"components/SafeExplainer"
-]
-},
-{
-"en": "now",
-"where": [
-"components/SafeExplainer"
-]
-},
-{
-"en": "One tap writes it. You choose who gets it and press send.",
-"where": [
-"components/SafeExplainer"
-]
-},
-{
-"en": "Picture saved. Post it to your WhatsApp Status or anywhere else.",
-"where": [
-"components/ShareSheet"
-]
-},
-{
-"en": "Picture of the report that can be shared",
-"where": [
-"components/ShareSheet"
-]
-},
-{
-"en": "Picture inviting people to the app",
-"where": [
-"components/ShareSheet"
-]
-},
-{
-"en": "Message · {0}",
-"where": [
-"components/ShareSheet"
-]
-},
-{
-"en": "Reset",
-"where": [
-"components/ShareSheet"
-]
-},
-{
-"en": "Message to send",
-"where": [
-"components/ShareSheet"
-]
-},
-{
-"en": "Share to any app",
-"where": [
-"components/ShareSheet"
-]
-},
-{
-"en": "Copy",
-"where": [
-"components/ShareSheet"
-]
-},
-{
-"en": "Picture",
-"where": [
-"components/ShareSheet"
-]
-},
-{
-"en": "The message and link go together to any app. The link opens the {0} with live updates; no account needed to view it.{1}",
-"where": [
-"components/ShareSheet"
-]
-},
-{
-"en": "report",
-"where": [
-"components/ShareSheet"
-]
-},
-{
-"en": "app",
-"where": [
-"components/ShareSheet"
-]
-},
-{
-"en": " Picture: great for WhatsApp Status.",
-"where": [
-"components/ShareSheet"
-]
-},
-{
-"en": "Dismiss",
-"where": [
-"components/ui"
-]
-},
-{
-"en": "House, market or vehicle fire, explosion, gas leak.",
-"where": [
-"constants/categories"
-]
-},
-{
-"en": "Fire/Explosion",
-"where": [
-"constants/categories"
-]
-},
-{
-"en": "Robbery, break-in, phone snatching, vandalism.",
-"where": [
-"constants/categories"
-]
-},
-{
-"en": "Crime or theft",
-"where": [
-"constants/categories"
-]
-},
-{
-"en": "Crime/Theft",
-"where": [
-"constants/categories"
-]
-},
-{
-"en": "Fights, cult or gang clashes, riots, mob action.",
-"where": [
-"constants/categories"
-]
-},
-{
-"en": "Violence",
-"where": [
-"constants/categories"
-]
-},
-{
-"en": "Violence/Unrest",
-"where": [
-"constants/categories"
-]
-},
-{
-"en": "Abduction, attempted abduction, someone missing.",
-"where": [
-"constants/categories"
-]
-},
-{
-"en": "Kidnapping / missing",
-"where": [
-"constants/categories"
-]
-},
-{
-"en": "Kidnapping/Missing person",
-"where": [
-"constants/categories"
-]
-},
-{
-"en": "Vehicle, okada or keke crash, road blocked, gridlock.",
-"where": [
-"constants/categories"
-]
-},
-{
-"en": "Road accident",
-"where": [
-"constants/categories",
-"constants/safety"
-]
-},
-{
-"en": "Road Accident/Traffic",
-"where": [
-"constants/categories"
-]
-},
-{
-"en": "Flooding, storm damage, erosion or landslide.",
-"where": [
-"constants/categories"
-]
-},
-{
-"en": "Flood or storm",
-"where": [
-"constants/categories"
-]
-},
-{
-"en": "Natural Disaster",
-"where": [
-"constants/categories"
-]
-},
-{
-"en": "Someone collapsed, serious injury, labour, poisoning.",
-"where": [
-"constants/categories"
-]
-},
-{
-"en": "Medical emergency",
-"where": [
-"constants/categories",
-"constants/safety"
-]
-},
-{
-"en": "Medical Emergency",
-"where": [
-"constants/categories"
-]
-},
-{
-"en": "Collapse, fallen power line, open manhole, burst pipe.",
-"where": [
-"constants/categories"
-]
-},
-{
-"en": "Hazard",
-"where": [
-"constants/categories"
-]
-},
-{
-"en": "Infrastructure hazard",
-"where": [
-"constants/categories"
-]
-},
-{
-"en": "People casing a street, unattended bag, odd-hour visitors.",
-"where": [
-"constants/categories"
-]
-},
-{
-"en": "Suspicious activity",
-"where": [
-"constants/categories"
-]
-},
-{
-"en": "Any safety concern that doesn't fit above.",
-"where": [
-"constants/categories"
-]
-},
-{
-"en": "Low",
-"where": [
-"constants/categories"
-]
-},
-{
-"en": "Minor, no one in immediate danger",
-"where": [
-"constants/categories"
-]
-},
-{
-"en": "Medium",
-"where": [
-"constants/categories"
-]
-},
-{
-"en": "Needs attention soon",
-"where": [
-"constants/categories"
-]
-},
-{
-"en": "High",
-"where": [
-"constants/categories"
-]
-},
-{
-"en": "Serious, people could get hurt",
-"where": [
-"constants/categories"
-]
-},
-{
-"en": "Critical",
-"where": [
-"constants/categories"
-]
-},
-{
-"en": "Life in danger right now",
-"where": [
-"constants/categories"
-]
-},
-{
-"en": "Unverified",
-"where": [
-"constants/categories",
-"lib/share"
-]
-},
-{
-"en": "Verified",
-"where": [
-"constants/categories"
-]
-},
-{
-"en": "Resolved",
-"where": [
-"constants/categories"
-]
-},
-{
-"en": "False report",
-"where": [
-"constants/categories"
-]
-},
-{
-"en": "How the safety level is worked out",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "It compares this week's reports in your area with a usual week.",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "This week vs a usual week",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "The app counts reports in your area in the last 7 days, and compares that with the average week over the 7 weeks before.",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "Calm, As usual or Busier than usual",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "Busier than usual means at least half as many reports again as a usual week (and at least 3). Calm means fewer than about two thirds of a usual week. Quiet means no reports at all this week.",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "Not enough data yet",
-"where": [
-"constants/explainers",
-"lib/areaSummary"
-]
-},
-{
-"en": "A new area, or one with very few reports, can't be compared fairly yet, so it says so instead of guessing.",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "What isn't counted",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "Reports marked false and deleted reports are left out. Past incidents from the news on record do count, so the history is complete.",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "It's a guide, not a guarantee",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "Not everything gets reported. A calm week doesn't mean nothing can happen, so keep the usual care.",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "What reporter badges mean",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "Badges show members whose reports moderators have found to be true.",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "At least 5 reports, at least 3 of them checked and verified by moderators, and none found to be false.",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "The member with the most verified reports this calendar month (at least 2). It can change every month.",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "Only moderators' decisions count",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "Badges come from what moderators decide about each report, not from likes or the number of reports alone. A report found to be false removes the Trusted badge.",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "Updated from time to time",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "Badges are refreshed by the admins, so a new badge can take a little while to appear.",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "What phone notifications you get",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "Only urgent things in the areas you watch, so you're not disturbed for nothing.",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "High and Critical reports only",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "You get a notification for new High or Critical reports inside the areas you watch in Alerts. Lower ones show in the app but don't buzz your phone.",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "About every 30 minutes",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "The app checks for new reports about every 30 minutes, so a notification can arrive up to about half an hour after a report. Reports older than 6 hours never send one.",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "Never more than 3 at once",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "If more than 3 come in for you at the same time, you get one summary instead. You're never notified about your own reports.",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "7 pm daily summary (optional)",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "Turn it on to get one message each evening about your areas, even \"All quiet\" days. It follows your account to your other phones.",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "Each phone allows it once",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "Every phone has to allow notifications itself. If they're blocked, change it in your phone's settings for this site or app.",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "What “Yes, still there”, “It's over” and “This seems false” do",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "People nearby keep reports accurate with one tap.",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "Tells everyone you can see it's still happening. The number of people who confirmed shows on the report, and it helps moderators verify it faster.",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "When 2 people say it's over (or 1 person after 2 hours), the report fades on the map and drops below active ones. The reporter or a moderator can also close it.",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "Sends the report to moderators to check. It isn't hidden straight away; moderators decide. Reports found false are removed and count against the reporter.",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "Members only, one tap each",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "You need an account to use these, so they can't be faked. You can tap again to undo. Guests can still say \"I'm safe\".",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "Why some places are approximate",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "When the exact spot isn't known, the map says so instead of pretending.",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "A pin means the exact spot",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "Reports sent with GPS or a place picked on the map show a normal pin.",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "A dashed circle means somewhere around here",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "When only a street, area, town or state is known (often with news reports), the map shows a dashed circle over the whole area, and the report says \"Approximate area\".",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "Help make it exact",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "If you're there and you know the spot, add an update saying exactly where. Moderators can move the pin.",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "Who can see your name",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "Hide your name on any report when you need to.",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "What everyone else sees",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "With \"Hide my name\" on, the report shows \"Verified member\" instead of your name. It still counts as a trusted member's report, and your reporter badge still shows.",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "Who can still see it's you",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "Only the app's moderators and admins, so they can deal with false reports. Your name is never shown publicly on that report.",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "Your choice each time",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "It's set per report. Your other reports keep their own setting.",
-"where": [
-"constants/explainers"
-]
-},
-{
-"en": "Emergency, nationwide",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Lagos emergency line",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Get out, stay out, then call 112. Never go back in for belongings.",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Flooding",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Never walk or drive through moving floodwater. Water just knee-deep can sweep a car away. Find another route.",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Don't resist. Your life is worth more than your phone or money. Report once you're safe.",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Turn on hazard lights and move away from traffic before you call. Don't move injured people unless there's fire.",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Travelling at night",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Share your live location with someone you trust, and stick to busy, well-lit roads.",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Call 112, check the person is breathing, and stay with them until help arrives.",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Fallen power line",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Stay at least 10 metres away, even if it looks dead. Keep others back and report it.",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "At home",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Lock gates early, and agree a code word with family for emergencies.",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Phone scams",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Banks never ask for your PIN or OTP. Hang up and call the number on your card.",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Crowds and protests",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Stay at the edges, know two ways out, and leave early if the mood changes.",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Only report what you saw or know is true",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Rumours spread fear. If you're not sure, say so in the description.",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Get to safety first",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Report when you're out of danger. Call 112 first if a life is at risk.",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Location matters most",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "A report without the right place can't help anyone. Use your GPS, search, or drop the pin.",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Keep it short and factual",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "What happened, roughly how many people, and what's happening now.",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "No names, faces or accusations",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Don't name or describe private people as suspects. Moderators remove reports that do.",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Update it, or say it's over",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Add an update if things change. When it's over, tap \"It's over\" so the map stays accurate.",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "False reports are removed",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "People can flag reports as false. Moderators remove them, and accounts that post false reports lose access.",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Old reports close by themselves",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "If nothing new happens on a report for a while (hours for a crash or fire, days for a flood or missing person), it's marked Resolved so the map only shows what's current.",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Members",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "People with an account. Their reports show as from a verified member, and they can confirm or flag others' reports.",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Guests",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "People without an account can send one emergency quick report a day. These show as \"Unverified guest\".",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "The app also reads Nigerian news sites every 30 minutes and posts emergencies it finds there. These carry a \"From the news\" label.",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Found and posted automatically",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Every 30 minutes the app reads trusted Nigerian news sites. Stories about emergencies like kidnappings, fires, floods, crashes and attacks are turned into reports. No person checks each one first, so they appear quickly.",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Checked before posting",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "The app reads each story, and the article itself when it can: what happened, who did it, how many people were hurt or taken, and where. Each story is scored on how clearly it describes an incident, how precise the place is, how recent it is, and how many outlets reported it. Only stories that score high enough are posted as live alerts. Sport, politics talk and statistics are skipped.",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Past incidents are kept on record",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Stories about something that's already over (victims rescued, arrests, burials) or that happened days ago aren't live alerts, but they're kept as \"Past incident · on record\" so the area's history and statistics are complete. They never send notifications.",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Kidnappings are followed up",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "When later stories say some victims were rescued or released, the report is updated: how many were taken, how many are back, and how many are still held. It's only marked over when everyone is accounted for.",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "The place may be approximate",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "News often names only a town or state. Then the map shows a dashed circle instead of an exact pin, and the report says \"Approximate area\".",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Read the full story at the source",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "The app keeps only the headline and a link, and writes its own short summary. Open the outlet's story for the details. When more outlets report the same incident, they're added to the same report.",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Help keep it accurate",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "If you're there, tap \"Yes, still there\" or \"It's over\". If it's wrong, tap \"This seems false\". Moderators remove wrong news reports, and outlets with many wrong reports count for less.",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "It shows up when something serious is near",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "When there's a High or Critical report near your area, or an area you watch, an \"I'm safe\" button appears on Home, in Alerts and on the report itself. You can also open it any time from Account → My people.",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Your message is written for you",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "The app writes a short message saying what happened, where, and that you're okay, with a link to the report. You can change the words before sending.",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Send it in one tap",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Tap WhatsApp or SMS next to each person and your own app opens with the message ready. Or use \"Other apps\" or \"Copy message\". The app never sends anything by itself: you press send.",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "On a report, you're counted as safe",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Tapping \"I'm safe\" on a report also adds you to \"people nearby are safe\", so others can see the area is getting through it. Only the number shows, never your name. Tap Undo to take it back.",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Your people follow your account",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Save up to 8 people (name and number). When you're signed in, they're saved privately to your account, so they're on every phone you sign in on. Only you can see them. As a guest, they stay on this phone only.",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Your reports are trusted",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "They show as \"Verified member\". Guest reports show as unverified.",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Confirm and flag reports",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Only members can confirm what others report or flag false ones.",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Hide your name when you need to",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Choose \"Hide my name\" on any report. Only moderators can see who posted it.",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Keep everything on any phone",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Your reports, your area, alert areas and \"My people\" follow you to every phone you sign in on.",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "More safety tips",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Report responsibly",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Only report what you saw",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "False reports scare people and get removed. If you're unsure, say so.",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Keep the map accurate",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Tap \"It's over\" when it's over",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Old reports fade from the map when people say they've ended.",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Some reports come from the news",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "The app posts emergencies it finds in Nigerian news. The place can be approximate.",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Why sign in",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Make your reports count",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Members' reports are trusted, and you can confirm what others share.",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "See why",
-"where": [
-"constants/safety"
-]
-},
-{
-"en": "Around your location",
-"where": [
-"lib/area"
-]
-},
-{
-"en": "Abuja (FCT)",
-"where": [
-"lib/area"
-]
-},
-{
-"en": "Mon",
-"where": [
-"lib/areaSummary"
-]
-},
-{
-"en": "Tue",
-"where": [
-"lib/areaSummary"
-]
-},
-{
-"en": "Wed",
-"where": [
-"lib/areaSummary"
-]
-},
-{
-"en": "Thu",
-"where": [
-"lib/areaSummary"
-]
-},
-{
-"en": "Fri",
-"where": [
-"lib/areaSummary"
-]
-},
-{
-"en": "Sat",
-"where": [
-"lib/areaSummary"
-]
-},
-{
-"en": "Sun",
-"where": [
-"lib/areaSummary"
-]
-},
-{
-"en": "Night",
-"where": [
-"lib/areaSummary"
-]
-},
-{
-"en": "12 am – 6 am",
-"where": [
-"lib/areaSummary"
-]
-},
-{
-"en": "Morning",
-"where": [
-"lib/areaSummary"
-]
-},
-{
-"en": "6 am – 12 pm",
-"where": [
-"lib/areaSummary"
-]
-},
-{
-"en": "Afternoon",
-"where": [
-"lib/areaSummary"
-]
-},
-{
-"en": "12 pm – 6 pm",
-"where": [
-"lib/areaSummary"
-]
-},
-{
-"en": "Evening",
-"where": [
-"lib/areaSummary"
-]
-},
-{
-"en": "6 pm – 12 am",
-"where": [
-"lib/areaSummary"
-]
-},
-{
-"en": "Fewer reports than usual this week.",
-"where": [
-"lib/areaSummary"
-]
-},
-{
-"en": "About as many reports as a usual week.",
-"where": [
-"lib/areaSummary"
-]
-},
-{
-"en": "More reports than a usual week. Take extra care.",
-"where": [
-"lib/areaSummary"
-]
-},
-{
-"en": "Quiet",
-"where": [
-"lib/areaSummary"
-]
-},
-{
-"en": "No reports this week.",
-"where": [
-"lib/areaSummary"
-]
-},
-{
-"en": "There aren't enough reports here yet to compare weeks.",
-"where": [
-"lib/areaSummary"
-]
-},
-{
-"en": "Just now",
-"where": [
-"lib/format",
-"lib/share"
-]
-},
-{
-"en": "Location not provided",
-"where": [
-"lib/format"
-]
-},
-{
-"en": "{0} min ago",
-"where": [
-"lib/format"
-]
-},
-{
-"en": "{0} h ago",
-"where": [
-"lib/format"
-]
-},
-{
-"en": "Yesterday",
-"where": [
-"lib/format"
-]
-},
-{
-"en": "{0} days ago",
-"where": [
-"lib/format"
-]
-},
-{
-"en": "{0} away",
-"where": [
-"lib/geo"
-]
-},
-{
-"en": "Any distance",
-"where": [
-"lib/geo"
-]
-},
-{
-"en": "Within 1 km",
-"where": [
-"lib/geo"
-]
-},
-{
-"en": "Within 5 km",
-"where": [
-"lib/geo"
-]
-},
-{
-"en": "Within 10 km",
-"where": [
-"lib/geo"
-]
-},
-{
-"en": "Within 25 km",
-"where": [
-"lib/geo"
-]
-},
-{
-"en": "Location is blocked for this site. Tap the icon to the left of the address bar, choose Permissions (or Site settings), and allow Location. Then try again.",
-"where": [
-"lib/geo"
-]
-},
-{
-"en": "Your phone couldn't find where you are. Check that Location is turned on (swipe down from the top of the screen and tap Location), then try again.",
-"where": [
-"lib/geo"
-]
-},
-{
-"en": "Finding your location took too long. Try again near a window or with Wi-Fi on.",
-"where": [
-"lib/geo"
-]
-},
-{
-"en": "Your browser doesn't support location.",
-"where": [
-"lib/geo"
-]
-},
-{
-"en": "I'm safe. There's a report of {0} near {1} ({2}), but I'm okay. {3}",
-"where": [
-"lib/myPeople"
-]
-},
-{
-"en": "I'm safe. There are urgent reports around {0}, but I'm okay.",
-"where": [
-"lib/myPeople"
-]
-},
-{
-"en": "I'm safe, just letting you know I'm okay.",
-"where": [
-"lib/myPeople"
-]
-},
-{
-"en": "Somewhere in this state",
-"where": [
-"lib/news"
-]
-},
-{
-"en": "Somewhere in or near this town",
-"where": [
-"lib/news"
-]
-},
-{
-"en": "It was already over when the news reported it (victims freed or rescued, fire put out).",
-"where": [
-"lib/news"
-]
-},
-{
-"en": "The news reported what came after (arrests, court, burial), so the danger had passed.",
-"where": [
-"lib/news"
-]
-},
-{
-"en": "A long-running case: it started earlier than this report.",
-"where": [
-"lib/news"
-]
-},
-{
-"en": "Reported through leaders' reactions after it happened.",
-"where": [
-"lib/news"
-]
-},
-{
-"en": "It happened more than 3 days before the app found it.",
-"where": [
-"lib/news"
-]
-},
-{
-"en": "Last 30 days",
-"where": [
-"lib/periods"
-]
-},
-{
-"en": "Last 90 days",
-"where": [
-"lib/periods"
-]
-},
-{
-"en": "Place search failed (HTTP {0})",
-"where": [
-"lib/placeSearch"
-]
-},
-{
-"en": "The app's background helper isn't running yet. Close and reopen the app, then try again.",
-"where": [
-"lib/push"
-]
-},
-{
-"en": "This browser can't receive notifications.",
-"where": [
-"lib/push"
-]
-},
-{
-"en": "Turn on phone notifications first.",
-"where": [
-"lib/push"
-]
-},
-{
-"en": "Please wait a moment and try again.",
-"where": [
-"lib/push"
-]
-},
-{
-"en": "Phone notifications aren't switched on for the app yet. Please try again later.",
-"where": [
-"lib/push"
-]
-},
-{
-"en": "Notifications are blocked for this site in your phone's settings.",
-"where": [
-"lib/push"
-]
-},
-{
-"en": "Notifications weren't allowed.",
-"where": [
-"lib/push"
-]
-},
-{
-"en": "Couldn't set up notifications on this phone. Please try again.",
-"where": [
-"lib/push"
-]
-},
-{
-"en": "Community Safety Alert",
-"where": [
-"lib/push"
-]
-},
-{
-"en": "Notifications are working. You'll get alerts like this for urgent reports in the areas you watch.",
-"where": [
-"lib/push"
-]
-},
-{
-"en": "Reported {0}",
-"where": [
-"lib/share"
-]
-},
-{
-"en": "just now",
-"where": [
-"lib/share"
-]
-},
-{
-"en": "Stay safe, and pass it on to people nearby.",
-"where": [
-"lib/share"
-]
-},
-{
-"en": "Friends",
-"where": [
-"lib/share"
-]
-},
-{
-"en": "I use Community Safety Alert to see fires, accidents, kidnappings and other emergencies near me as they happen, and to report them in seconds. It's free. Join me so we can keep each other safe 👇",
-"where": [
-"lib/share"
-]
-},
-{
-"en": "Family group",
-"where": [
-"lib/share"
-]
-},
-{
-"en": "Family, please install Community Safety Alert. It warns you about emergencies around you, and you can tap “I'm safe” to let us know you're okay when something happens nearby. It's free 👇",
-"where": [
-"lib/share"
-]
-},
-{
-"en": "Estate / street",
-"where": [
-"lib/share"
-]
-},
-{
-"en": "Neighbours, let's use Community Safety Alert for our area: report fires, robberies, accidents and suspicious activity in seconds, and see what others report nearby in real time. It's free 👇",
-"where": [
-"lib/share"
-]
-},
-{
-"en": "Telegram",
-"where": [
-"lib/share"
-]
-},
-{
-"en": "Facebook",
-"where": [
-"lib/share"
-]
-},
-{
-"en": "Text",
-"where": [
-"lib/share"
-]
-},
-{
-"en": "Open the app for live updates · Stay safe",
-"where": [
-"lib/share"
-]
-},
-{
-"en": "Know what's happening around you",
-"where": [
-"lib/share"
-]
-},
-{
-"en": "Free · Works on any phone",
-"where": [
-"lib/share"
-]
-},
-{
-"en": "Please wait before posting another report",
-"where": [
-"lib/submitReport"
-]
-},
-{
-"en": "in {0} hour",
-"where": [
-"lib/submitReport"
-]
-},
-{
-"en": "in {0} hours",
-"where": [
-"lib/submitReport"
-]
-},
-{
-"en": "in {0} minutes",
-"where": [
-"lib/submitReport"
-]
-},
-{
-"en": "in {0} seconds",
-"where": [
-"lib/submitReport"
-]
-},
-{
-"en": "the news ({0})",
-"where": [
-"lib/submitReport"
-]
-},
-{
-"en": "news report",
-"where": [
-"lib/submitReport"
-]
-},
-{
-"en": " +{0} more",
-"where": [
-"lib/submitReport"
-]
-},
-{
-"en": "an unverified guest",
-"where": [
-"lib/submitReport"
-]
-},
-{
-"en": "a verified member",
-"where": [
-"lib/submitReport"
-]
-},
-{
-"en": "a community member",
-"where": [
-"lib/submitReport"
-]
-},
-{
-"en": "Marked verified by moderators",
-"where": [
-"lib/updates"
-]
-},
-{
-"en": "Marked resolved by moderators",
-"where": [
-"lib/updates"
-]
-},
-{
-"en": "Marked as a false report by moderators",
-"where": [
-"lib/updates"
-]
-},
-{
-"en": "Moved back to unverified by moderators",
-"where": [
-"lib/updates"
-]
-},
-{
-"en": "Partly cloudy",
-"where": [
-"lib/weather"
-]
-},
-{
-"en": "Cloudy",
-"where": [
-"lib/weather"
-]
-},
-{
-"en": "Fog",
-"where": [
-"lib/weather"
-]
-},
-{
-"en": "Drizzle",
-"where": [
-"lib/weather"
-]
-},
-{
-"en": "Light rain",
-"where": [
-"lib/weather"
-]
-},
-{
-"en": "Rain",
-"where": [
-"lib/weather"
-]
-},
-{
-"en": "Heavy rain",
-"where": [
-"lib/weather"
-]
-},
-{
-"en": "Thunderstorm",
-"where": [
-"lib/weather"
-]
-},
-{
-"en": "midnight",
-"where": [
-"lib/weather"
-]
-},
-{
-"en": "noon",
-"where": [
-"lib/weather"
-]
-},
-{
-"en": "{0} am",
-"where": [
-"lib/weather"
-]
-},
-{
-"en": "{0} pm",
-"where": [
-"lib/weather"
-]
-},
-{
-"en": "{0} now",
-"where": [
-"lib/weather"
-]
-},
-{
-"en": "Flood-prone roads may be blocked. Avoid driving through water.",
-"where": [
-"lib/weather"
-]
-},
-{
-"en": "Roads may be slippery. Drive carefully.",
-"where": [
-"lib/weather"
-]
-},
-{
-"en": "Storms from {0}",
-"where": [
-"lib/weather"
-]
-},
-{
-"en": "Heavy rain from {0}",
-"where": [
-"lib/weather"
-]
-},
-{
-"en": "Flood-prone roads may be blocked later. Plan your trip early.",
-"where": [
-"lib/weather"
-]
-},
-{
-"en": "Rain likely from {0}",
-"where": [
-"lib/weather"
-]
-},
-{
-"en": "Carry an umbrella and allow extra travel time.",
-"where": [
-"lib/weather"
-]
-},
-{
-"en": "Very hot. Drink water and avoid the midday sun.",
-"where": [
-"lib/weather"
-]
-},
-{
-"en": "No rain expected in the next 12 hours.",
-"where": [
-"lib/weather"
-]
-},
-{
-"en": "{0} from {1}",
-"where": [
-"state/AlertsProvider"
-]
-},
-{
-"en": "in {0}",
-"where": [
-"state/AlertsProvider"
-]
-},
-{
-"en": "{0} reported {1}",
-"where": [
-"state/AlertsProvider"
-]
-},
-{
-"en": "{0} at {1}",
-"where": [
-"state/AlertsProvider"
-]
-},
-{
-"en": "Weather · {0}",
-"where": [
-"state/AlertsProvider"
-]
-},
-{
-"en": "Your report was verified",
-"where": [
-"state/AlertsProvider"
-]
-},
-{
-"en": "Your report was marked resolved",
-"where": [
-"state/AlertsProvider"
-]
-},
-{
-"en": "Your report was marked false",
-"where": [
-"state/AlertsProvider"
-]
-},
-{
-"en": "{0} person confirmed your report",
-"where": [
-"state/AlertsProvider"
-]
-},
-{
-"en": "{0} people confirmed your report",
-"where": [
-"state/AlertsProvider"
-]
-},
-{
-"en": "{0} person says your report is over",
-"where": [
-"state/AlertsProvider"
-]
-},
-{
-"en": "{0} people say your report is over",
-"where": [
-"state/AlertsProvider"
-]
-},
-{
-"en": "{0} · tap to confirm it's ended",
-"where": [
-"state/AlertsProvider"
-]
-}
+ {
+  "en": "The sign-in window was closed before finishing.",
+  "where": [
+   "auth/authContext"
+  ]
+ },
+ {
+  "en": "Your browser blocked the sign-in window. Allow pop-ups for this site and try again.",
+  "where": [
+   "auth/authContext"
+  ]
+ },
+ {
+  "en": "Network error. Check your connection and try again.",
+  "where": [
+   "auth/authContext"
+  ]
+ },
+ {
+  "en": "This sign-in method isn't enabled yet.",
+  "where": [
+   "auth/authContext"
+  ]
+ },
+ {
+  "en": "Guest access isn't enabled yet.",
+  "where": [
+   "auth/authContext"
+  ]
+ },
+ {
+  "en": "This website isn't authorized for sign-in yet.",
+  "where": [
+   "auth/authContext"
+  ]
+ },
+ {
+  "en": "You're offline. Showing the reports saved on this device.",
+  "where": [
+   "components/AppStatus"
+  ]
+ },
+ {
+  "en": "A new version of the app is available.",
+  "where": [
+   "components/AppStatus"
+  ]
+ },
+ {
+  "en": "Later",
+  "where": [
+   "components/AppStatus"
+  ]
+ },
+ {
+  "en": "Refresh",
+  "where": [
+   "components/AppStatus"
+  ]
+ },
+ {
+  "en": "Couldn't get your location. Pick your state instead.",
+  "where": [
+   "components/AreaPicker"
+  ]
+ },
+ {
+  "en": "Your location is saved only on this device.",
+  "where": [
+   "components/AreaPicker"
+  ]
+ },
+ {
+  "en": "{0}or choose a place{1}",
+  "where": [
+   "components/AreaPicker"
+  ]
+ },
+ {
+  "en": "State",
+  "where": [
+   "components/AreaPicker"
+  ]
+ },
+ {
+  "en": "Select your state…",
+  "where": [
+   "components/AreaPicker"
+  ]
+ },
+ {
+  "en": "Area in {0}",
+  "where": [
+   "components/AreaPicker"
+  ]
+ },
+ {
+  "en": "All of {0}",
+  "where": [
+   "components/AreaPicker"
+  ]
+ },
+ {
+  "en": "the FCT",
+  "where": [
+   "components/AreaPicker"
+  ]
+ },
+ {
+  "en": "{0} State",
+  "where": [
+   "components/AreaPicker"
+  ]
+ },
+ {
+  "en": "Neighbourhoods",
+  "where": [
+   "components/AreaPicker"
+  ]
+ },
+ {
+  "en": "Local government areas",
+  "where": [
+   "components/AreaPicker"
+  ]
+ },
+ {
+  "en": "Description and location can't be empty.",
+  "where": [
+   "components/EditReportModal"
+  ]
+ },
+ {
+  "en": "You don't have permission to change this report.",
+  "where": [
+   "components/EditReportModal"
+  ]
+ },
+ {
+  "en": "Couldn't save changes. Check your connection and try again.",
+  "where": [
+   "components/EditReportModal"
+  ]
+ },
+ {
+  "en": "Edit report (admin)",
+  "where": [
+   "components/EditReportModal"
+  ]
+ },
+ {
+  "en": "Edit your report",
+  "where": [
+   "components/EditReportModal"
+  ]
+ },
+ {
+  "en": "Incident Type",
+  "where": [
+   "components/EditReportModal"
+  ]
+ },
+ {
+  "en": "Severity",
+  "where": [
+   "components/EditReportModal"
+  ]
+ },
+ {
+  "en": "Description",
+  "where": [
+   "components/EditReportModal"
+  ]
+ },
+ {
+  "en": "Location",
+  "where": [
+   "components/EditReportModal"
+  ]
+ },
+ {
+  "en": "Keep the GPS point (shows this report on the map)",
+  "where": [
+   "components/EditReportModal"
+  ]
+ },
+ {
+  "en": "Moderation",
+  "where": [
+   "components/EditReportModal"
+  ]
+ },
+ {
+  "en": "Status",
+  "where": [
+   "components/EditReportModal"
+  ]
+ },
+ {
+  "en": "Hide from the public dashboard",
+  "where": [
+   "components/EditReportModal"
+  ]
+ },
+ {
+  "en": "Save changes",
+  "where": [
+   "components/EditReportModal"
+  ]
+ },
+ {
+  "en": "Emergency numbers",
+  "where": [
+   "components/EmergencyNumbers"
+  ]
+ },
+ {
+  "en": "Call {0}, {1}",
+  "where": [
+   "components/EmergencyNumbers"
+  ]
+ },
+ {
+  "en": "Call {0}",
+  "where": [
+   "components/EmergencyNumbers"
+  ]
+ },
+ {
+  "en": "Calm",
+  "where": [
+   "components/Explainer",
+   "lib/areaSummary"
+  ]
+ },
+ {
+  "en": "As usual",
+  "where": [
+   "components/Explainer",
+   "lib/areaSummary"
+  ]
+ },
+ {
+  "en": "Busier than usual",
+  "where": [
+   "components/Explainer",
+   "lib/areaSummary"
+  ]
+ },
+ {
+  "en": "Picture: three weeks compared with the usual weeks",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "Grey bars: usual weeks · coloured bar: this week",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "Picture: the two reporter badges",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "Shown next to the member's name on their reports",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "Trusted reporter",
+  "where": [
+   "components/Explainer",
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Top reporter this month",
+  "where": [
+   "components/Explainer",
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Picture: a notification on a phone's lock screen",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "High and Critical only · up to 3 at once · never your own",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "Community Safety Alert · now",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "High: Fire near Ikeja",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "Fire at a shop on Allen Avenue · Allen Avenue, Ikeja",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "Picture: the three buttons and what each does",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "counted as confirmed",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "2 people: it fades",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "Seems false",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "moderators check",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "Picture: an exact pin next to an approximate dashed circle",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "Approximate area",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "Exact spot",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "Picture: what the public sees and what moderators see",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "Everyone sees",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "Verified member",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "Moderators see",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "Ada Okafor",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "Got it",
+  "where": [
+   "components/Explainer",
+   "components/InstallPrompt",
+   "components/NewsExplainer"
+  ]
+ },
+ {
+  "en": "{0} in total",
+  "where": [
+   "components/FullList"
+  ]
+ },
+ {
+  "en": "{0} of {1}",
+  "where": [
+   "components/FullList"
+  ]
+ },
+ {
+  "en": "Search {0}",
+  "where": [
+   "components/FullList"
+  ]
+ },
+ {
+  "en": "Nothing matches.",
+  "where": [
+   "components/FullList"
+  ]
+ },
+ {
+  "en": "Name (e.g. Mum)",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "Name",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "Phone (e.g. 0803 123 4567)",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "Phone number",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "That doesn't look like a phone number. Numbers outside Nigeria need their + code.",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "Tell your people you're safe",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "The people you tell when you're safe.",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "Send it with one tap. Edit the message if you like.",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "You're counted as safe on this report.",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "Undo",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "Message",
+  "where": [
+   "components/ImSafeSheet",
+   "components/ShareSheet"
+  ]
+ },
+ {
+  "en": "Opened {0}",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "Remove {0}",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "WhatsApp {0}",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "WhatsApp",
+  "where": [
+   "components/ImSafeSheet",
+   "lib/share"
+  ]
+ },
+ {
+  "en": "Text {0}",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "SMS",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "Add someone",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "Add the people you'd tell",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "Other apps",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "Copied",
+  "where": [
+   "components/ImSafeSheet",
+   "components/ShareSheet"
+  ]
+ },
+ {
+  "en": "Copy message",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "{0} The app never sends anything for you; your WhatsApp or SMS app opens with the message ready.",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "As a guest, names and numbers stay on this phone only. Sign in to have them on every phone you use.",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "Saved privately to your account, so they're on every phone you sign in on. Only you can see them.",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "Install Safety Alert",
+  "where": [
+   "components/InstallPrompt"
+  ]
+ },
+ {
+  "en": "Free. No app store needed.",
+  "where": [
+   "components/InstallPrompt"
+  ]
+ },
+ {
+  "en": "Open it in one tap from your Home Screen. It works on slow networks and shows the last reports even offline.",
+  "where": [
+   "components/InstallPrompt"
+  ]
+ },
+ {
+  "en": "It's already installed on this phone.",
+  "where": [
+   "components/InstallPrompt"
+  ]
+ },
+ {
+  "en": "Install app",
+  "where": [
+   "components/InstallPrompt"
+  ]
+ },
+ {
+  "en": "On iPhone, in Safari:",
+  "where": [
+   "components/InstallPrompt"
+  ]
+ },
+ {
+  "en": "Tap",
+  "where": [
+   "components/InstallPrompt"
+  ]
+ },
+ {
+  "en": "{0} at the bottom of the screen.",
+  "where": [
+   "components/InstallPrompt"
+  ]
+ },
+ {
+  "en": "Choose",
+  "where": [
+   "components/InstallPrompt"
+  ]
+ },
+ {
+  "en": "Add to Home Screen",
+  "where": [
+   "components/InstallPrompt"
+  ]
+ },
+ {
+  "en": "Tap {0} in the top corner.",
+  "where": [
+   "components/InstallPrompt"
+  ]
+ },
+ {
+  "en": "Add",
+  "where": [
+   "components/InstallPrompt"
+  ]
+ },
+ {
+  "en": "On Android, in Chrome:",
+  "where": [
+   "components/InstallPrompt"
+  ]
+ },
+ {
+  "en": "the menu",
+  "where": [
+   "components/InstallPrompt"
+  ]
+ },
+ {
+  "en": "at the top right.",
+  "where": [
+   "components/InstallPrompt"
+  ]
+ },
+ {
+  "en": "Choose {0} or {1}.",
+  "where": [
+   "components/InstallPrompt"
+  ]
+ },
+ {
+  "en": "Add to Home screen",
+  "where": [
+   "components/InstallPrompt"
+  ]
+ },
+ {
+  "en": "Tap {0}.",
+  "where": [
+   "components/InstallPrompt"
+  ]
+ },
+ {
+  "en": "Install",
+  "where": [
+   "components/InstallPrompt"
+  ]
+ },
+ {
+  "en": "Add Safety Alert to your Home Screen",
+  "where": [
+   "components/InstallPrompt"
+  ]
+ },
+ {
+  "en": "The app's words change straight away. Reports people write stay in the language they were written in.",
+  "where": [
+   "components/LanguageSheet"
+  ]
+ },
+ {
+  "en": "This language is in Beta: some words may be wrong or sound unnatural. If you speak it well, please help correct it.",
+  "where": [
+   "components/LanguageSheet"
+  ]
+ },
+ {
+  "en": "Spot a word that sounds wrong? You can help correct it.",
+  "where": [
+   "components/LanguageSheet"
+  ]
+ },
+ {
+  "en": "Download the words to correct",
+  "where": [
+   "components/LanguageSheet"
+  ]
+ },
+ {
+  "en": "A spreadsheet with every line in English and in this language. Fill in the last column where it's wrong, then send the file to the app's team.",
+  "where": [
+   "components/LanguageSheet"
+  ]
+ },
+ {
+  "en": "On record",
+  "where": [
+   "components/ReportRow"
+  ]
+ },
+ {
+  "en": "In the news",
+  "where": [
+   "components/ReportRow"
+  ]
+ },
+ {
+  "en": "· {0} confirmed",
+  "where": [
+   "components/ReportRow"
+  ]
+ },
+ {
+  "en": "Picture: an urgent report near you, you tap I'm safe, and your people hear you're okay",
+  "where": [
+   "components/SafeExplainer"
+  ]
+ },
+ {
+  "en": "Fire near Ikeja · 5 min ago",
+  "where": [
+   "components/SafeExplainer"
+  ]
+ },
+ {
+  "en": "To Mum · on WhatsApp",
+  "where": [
+   "components/SafeExplainer"
+  ]
+ },
+ {
+  "en": "I'm safe. There's a report of fire near Ikeja (5 min ago), but I'm okay.{0}",
+  "where": [
+   "components/SafeExplainer"
+  ]
+ },
+ {
+  "en": "now",
+  "where": [
+   "components/SafeExplainer"
+  ]
+ },
+ {
+  "en": "One tap writes it. You choose who gets it and press send.",
+  "where": [
+   "components/SafeExplainer"
+  ]
+ },
+ {
+  "en": "Picture saved. Post it to your WhatsApp Status or anywhere else.",
+  "where": [
+   "components/ShareSheet"
+  ]
+ },
+ {
+  "en": "Picture of the report that can be shared",
+  "where": [
+   "components/ShareSheet"
+  ]
+ },
+ {
+  "en": "Picture inviting people to the app",
+  "where": [
+   "components/ShareSheet"
+  ]
+ },
+ {
+  "en": "Message · {0}",
+  "where": [
+   "components/ShareSheet"
+  ]
+ },
+ {
+  "en": "Reset",
+  "where": [
+   "components/ShareSheet"
+  ]
+ },
+ {
+  "en": "Message to send",
+  "where": [
+   "components/ShareSheet"
+  ]
+ },
+ {
+  "en": "Share to any app",
+  "where": [
+   "components/ShareSheet"
+  ]
+ },
+ {
+  "en": "Copy",
+  "where": [
+   "components/ShareSheet"
+  ]
+ },
+ {
+  "en": "Picture",
+  "where": [
+   "components/ShareSheet"
+  ]
+ },
+ {
+  "en": "The message and link go together to any app. The link opens the {0} with live updates; no account needed to view it.{1}",
+  "where": [
+   "components/ShareSheet"
+  ]
+ },
+ {
+  "en": "report",
+  "where": [
+   "components/ShareSheet"
+  ]
+ },
+ {
+  "en": "app",
+  "where": [
+   "components/ShareSheet"
+  ]
+ },
+ {
+  "en": " Picture: great for WhatsApp Status.",
+  "where": [
+   "components/ShareSheet"
+  ]
+ },
+ {
+  "en": "Dismiss",
+  "where": [
+   "components/ui"
+  ]
+ },
+ {
+  "en": "House, market or vehicle fire, explosion, gas leak.",
+  "where": [
+   "constants/categories"
+  ]
+ },
+ {
+  "en": "Fire/Explosion",
+  "where": [
+   "constants/categories"
+  ]
+ },
+ {
+  "en": "Robbery, break-in, phone snatching, vandalism.",
+  "where": [
+   "constants/categories"
+  ]
+ },
+ {
+  "en": "Crime or theft",
+  "where": [
+   "constants/categories"
+  ]
+ },
+ {
+  "en": "Crime/Theft",
+  "where": [
+   "constants/categories"
+  ]
+ },
+ {
+  "en": "Fights, cult or gang clashes, riots, mob action.",
+  "where": [
+   "constants/categories"
+  ]
+ },
+ {
+  "en": "Violence",
+  "where": [
+   "constants/categories"
+  ]
+ },
+ {
+  "en": "Violence/Unrest",
+  "where": [
+   "constants/categories"
+  ]
+ },
+ {
+  "en": "Abduction, attempted abduction, someone missing.",
+  "where": [
+   "constants/categories"
+  ]
+ },
+ {
+  "en": "Kidnapping / missing",
+  "where": [
+   "constants/categories"
+  ]
+ },
+ {
+  "en": "Kidnapping/Missing person",
+  "where": [
+   "constants/categories"
+  ]
+ },
+ {
+  "en": "Vehicle, okada or keke crash, road blocked, gridlock.",
+  "where": [
+   "constants/categories"
+  ]
+ },
+ {
+  "en": "Road accident",
+  "where": [
+   "constants/categories",
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Road Accident/Traffic",
+  "where": [
+   "constants/categories"
+  ]
+ },
+ {
+  "en": "Flooding, storm damage, erosion or landslide.",
+  "where": [
+   "constants/categories"
+  ]
+ },
+ {
+  "en": "Flood or storm",
+  "where": [
+   "constants/categories"
+  ]
+ },
+ {
+  "en": "Natural Disaster",
+  "where": [
+   "constants/categories"
+  ]
+ },
+ {
+  "en": "Someone collapsed, serious injury, labour, poisoning.",
+  "where": [
+   "constants/categories"
+  ]
+ },
+ {
+  "en": "Medical emergency",
+  "where": [
+   "constants/categories",
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Medical Emergency",
+  "where": [
+   "constants/categories"
+  ]
+ },
+ {
+  "en": "Collapse, fallen power line, open manhole, burst pipe.",
+  "where": [
+   "constants/categories"
+  ]
+ },
+ {
+  "en": "Hazard",
+  "where": [
+   "constants/categories"
+  ]
+ },
+ {
+  "en": "Infrastructure hazard",
+  "where": [
+   "constants/categories"
+  ]
+ },
+ {
+  "en": "People casing a street, unattended bag, odd-hour visitors.",
+  "where": [
+   "constants/categories"
+  ]
+ },
+ {
+  "en": "Suspicious activity",
+  "where": [
+   "constants/categories"
+  ]
+ },
+ {
+  "en": "Any safety concern that doesn't fit above.",
+  "where": [
+   "constants/categories"
+  ]
+ },
+ {
+  "en": "Low",
+  "where": [
+   "constants/categories"
+  ]
+ },
+ {
+  "en": "Minor, no one in immediate danger",
+  "where": [
+   "constants/categories"
+  ]
+ },
+ {
+  "en": "Medium",
+  "where": [
+   "constants/categories"
+  ]
+ },
+ {
+  "en": "Needs attention soon",
+  "where": [
+   "constants/categories"
+  ]
+ },
+ {
+  "en": "High",
+  "where": [
+   "constants/categories"
+  ]
+ },
+ {
+  "en": "Serious, people could get hurt",
+  "where": [
+   "constants/categories"
+  ]
+ },
+ {
+  "en": "Critical",
+  "where": [
+   "constants/categories"
+  ]
+ },
+ {
+  "en": "Life in danger right now",
+  "where": [
+   "constants/categories"
+  ]
+ },
+ {
+  "en": "Unverified",
+  "where": [
+   "constants/categories",
+   "lib/share"
+  ]
+ },
+ {
+  "en": "Verified",
+  "where": [
+   "constants/categories"
+  ]
+ },
+ {
+  "en": "Resolved",
+  "where": [
+   "constants/categories"
+  ]
+ },
+ {
+  "en": "False report",
+  "where": [
+   "constants/categories"
+  ]
+ },
+ {
+  "en": "How the safety level is worked out",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "It compares this week's reports in your area with a usual week.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "This week vs a usual week",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "The app counts reports in your area in the last 7 days, and compares that with the average week over the 7 weeks before.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Calm, As usual or Busier than usual",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Busier than usual means at least half as many reports again as a usual week (and at least 3). Calm means fewer than about two thirds of a usual week. Quiet means no reports at all this week.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Not enough data yet",
+  "where": [
+   "constants/explainers",
+   "lib/areaSummary"
+  ]
+ },
+ {
+  "en": "A new area, or one with very few reports, can't be compared fairly yet, so it says so instead of guessing.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "What isn't counted",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Reports marked false and deleted reports are left out. Past incidents from the news on record do count, so the history is complete.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "It's a guide, not a guarantee",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Not everything gets reported. A calm week doesn't mean nothing can happen, so keep the usual care.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "What reporter badges mean",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Badges show members whose reports moderators have found to be true.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "At least 5 reports, at least 3 of them checked and verified by moderators, and none found to be false.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "The member with the most verified reports this calendar month (at least 2). It can change every month.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Only moderators' decisions count",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Badges come from what moderators decide about each report, not from likes or the number of reports alone. A report found to be false removes the Trusted badge.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Updated from time to time",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Badges are refreshed by the admins, so a new badge can take a little while to appear.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "What phone notifications you get",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Only urgent things in the areas you watch, so you're not disturbed for nothing.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "High and Critical reports only",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "You get a notification for new High or Critical reports inside the areas you watch in Alerts. Lower ones show in the app but don't buzz your phone.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "About every 30 minutes",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "The app checks for new reports about every 30 minutes, so a notification can arrive up to about half an hour after a report. Reports older than 6 hours never send one.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Never more than 3 at once",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "If more than 3 come in for you at the same time, you get one summary instead. You're never notified about your own reports.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "7 pm daily summary (optional)",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Turn it on to get one message each evening about your areas, even \"All quiet\" days. It follows your account to your other phones.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Each phone allows it once",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Every phone has to allow notifications itself. If they're blocked, change it in your phone's settings for this site or app.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "What “Yes, still there”, “It's over” and “This seems false” do",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "People nearby keep reports accurate with one tap.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Tells everyone you can see it's still happening. The number of people who confirmed shows on the report, and it helps moderators verify it faster.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "When 2 people say it's over (or 1 person after 2 hours), the report fades on the map and drops below active ones. The reporter or a moderator can also close it.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Sends the report to moderators to check. It isn't hidden straight away; moderators decide. Reports found false are removed and count against the reporter.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Members only, one tap each",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "You need an account to use these, so they can't be faked. You can tap again to undo. Guests can still say \"I'm safe\".",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Why some places are approximate",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "When the exact spot isn't known, the map says so instead of pretending.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "A pin means the exact spot",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Reports sent with GPS or a place picked on the map show a normal pin.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "A dashed circle means somewhere around here",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "When only a street, area, town or state is known (often with news reports), the map shows a dashed circle over the whole area, and the report says \"Approximate area\".",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Help make it exact",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "If you're there and you know the spot, add an update saying exactly where. Moderators can move the pin.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Who can see your name",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Hide your name on any report when you need to.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "What everyone else sees",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "With \"Hide my name\" on, the report shows \"Verified member\" instead of your name. It still counts as a trusted member's report, and your reporter badge still shows.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Who can still see it's you",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Only the app's moderators and admins, so they can deal with false reports. Your name is never shown publicly on that report.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Your choice each time",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "It's set per report. Your other reports keep their own setting.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Emergency, nationwide",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Lagos emergency line",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Get out, stay out, then call 112. Never go back in for belongings.",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Flooding",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Never walk or drive through moving floodwater. Water just knee-deep can sweep a car away. Find another route.",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Don't resist. Your life is worth more than your phone or money. Report once you're safe.",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Turn on hazard lights and move away from traffic before you call. Don't move injured people unless there's fire.",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Travelling at night",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Share your live location with someone you trust, and stick to busy, well-lit roads.",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Call 112, check the person is breathing, and stay with them until help arrives.",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Fallen power line",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Stay at least 10 metres away, even if it looks dead. Keep others back and report it.",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "At home",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Lock gates early, and agree a code word with family for emergencies.",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Phone scams",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Banks never ask for your PIN or OTP. Hang up and call the number on your card.",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Crowds and protests",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Stay at the edges, know two ways out, and leave early if the mood changes.",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Only report what you saw or know is true",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Rumours spread fear. If you're not sure, say so in the description.",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Get to safety first",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Report when you're out of danger. Call 112 first if a life is at risk.",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Location matters most",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "A report without the right place can't help anyone. Use your GPS, search, or drop the pin.",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Keep it short and factual",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "What happened, roughly how many people, and what's happening now.",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "No names, faces or accusations",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Don't name or describe private people as suspects. Moderators remove reports that do.",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Update it, or say it's over",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Add an update if things change. When it's over, tap \"It's over\" so the map stays accurate.",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "False reports are removed",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "People can flag reports as false. Moderators remove them, and accounts that post false reports lose access.",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Old reports close by themselves",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "If nothing new happens on a report for a while (hours for a crash or fire, days for a flood or missing person), it's marked Resolved so the map only shows what's current.",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Members",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "People with an account. Their reports show as from a verified member, and they can confirm or flag others' reports.",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Guests",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "People without an account can send one emergency quick report a day. These show as \"Unverified guest\".",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "The app also reads Nigerian news sites every 30 minutes and posts emergencies it finds there. These carry a \"From the news\" label.",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Found and posted automatically",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Every 30 minutes the app reads trusted Nigerian news sites. Stories about emergencies like kidnappings, fires, floods, crashes and attacks are turned into reports. No person checks each one first, so they appear quickly.",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Checked before posting",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "The app reads each story, and the article itself when it can: what happened, who did it, how many people were hurt or taken, and where. Each story is scored on how clearly it describes an incident, how precise the place is, how recent it is, and how many outlets reported it. Only stories that score high enough are posted as live alerts. Sport, politics talk and statistics are skipped.",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Past incidents are kept on record",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Stories about something that's already over (victims rescued, arrests, burials) or that happened days ago aren't live alerts, but they're kept as \"Past incident · on record\" so the area's history and statistics are complete. They never send notifications.",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Kidnappings are followed up",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "When later stories say some victims were rescued or released, the report is updated: how many were taken, how many are back, and how many are still held. It's only marked over when everyone is accounted for.",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "The place may be approximate",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "News often names only a town or state. Then the map shows a dashed circle instead of an exact pin, and the report says \"Approximate area\".",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Read the full story at the source",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "The app keeps only the headline and a link, and writes its own short summary. Open the outlet's story for the details. When more outlets report the same incident, they're added to the same report.",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Help keep it accurate",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "If you're there, tap \"Yes, still there\" or \"It's over\". If it's wrong, tap \"This seems false\". Moderators remove wrong news reports, and outlets with many wrong reports count for less.",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "It shows up when something serious is near",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "When there's a High or Critical report near your area, or an area you watch, an \"I'm safe\" button appears on Home, in Alerts and on the report itself. You can also open it any time from Account → My people.",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Your message is written for you",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "The app writes a short message saying what happened, where, and that you're okay, with a link to the report. You can change the words before sending.",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Send it in one tap",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Tap WhatsApp or SMS next to each person and your own app opens with the message ready. Or use \"Other apps\" or \"Copy message\". The app never sends anything by itself: you press send.",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "On a report, you're counted as safe",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Tapping \"I'm safe\" on a report also adds you to \"people nearby are safe\", so others can see the area is getting through it. Only the number shows, never your name. Tap Undo to take it back.",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Your people follow your account",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Save up to 8 people (name and number). When you're signed in, they're saved privately to your account, so they're on every phone you sign in on. Only you can see them. As a guest, they stay on this phone only.",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Your reports are trusted",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "They show as \"Verified member\". Guest reports show as unverified.",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Confirm and flag reports",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Only members can confirm what others report or flag false ones.",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Hide your name when you need to",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Choose \"Hide my name\" on any report. Only moderators can see who posted it.",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Keep everything on any phone",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Your reports, your area, alert areas and \"My people\" follow you to every phone you sign in on.",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "More safety tips",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Report responsibly",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Only report what you saw",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "False reports scare people and get removed. If you're unsure, say so.",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Keep the map accurate",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Tap \"It's over\" when it's over",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Old reports fade from the map when people say they've ended.",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Some reports come from the news",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "The app posts emergencies it finds in Nigerian news. The place can be approximate.",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Why sign in",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Make your reports count",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Members' reports are trusted, and you can confirm what others share.",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "See why",
+  "where": [
+   "constants/safety"
+  ]
+ },
+ {
+  "en": "Around your location",
+  "where": [
+   "lib/area"
+  ]
+ },
+ {
+  "en": "Abuja (FCT)",
+  "where": [
+   "lib/area"
+  ]
+ },
+ {
+  "en": "Mon",
+  "where": [
+   "lib/areaSummary"
+  ]
+ },
+ {
+  "en": "Tue",
+  "where": [
+   "lib/areaSummary"
+  ]
+ },
+ {
+  "en": "Wed",
+  "where": [
+   "lib/areaSummary"
+  ]
+ },
+ {
+  "en": "Thu",
+  "where": [
+   "lib/areaSummary"
+  ]
+ },
+ {
+  "en": "Fri",
+  "where": [
+   "lib/areaSummary"
+  ]
+ },
+ {
+  "en": "Sat",
+  "where": [
+   "lib/areaSummary"
+  ]
+ },
+ {
+  "en": "Sun",
+  "where": [
+   "lib/areaSummary"
+  ]
+ },
+ {
+  "en": "Night",
+  "where": [
+   "lib/areaSummary"
+  ]
+ },
+ {
+  "en": "12 am – 6 am",
+  "where": [
+   "lib/areaSummary"
+  ]
+ },
+ {
+  "en": "Morning",
+  "where": [
+   "lib/areaSummary"
+  ]
+ },
+ {
+  "en": "6 am – 12 pm",
+  "where": [
+   "lib/areaSummary"
+  ]
+ },
+ {
+  "en": "Afternoon",
+  "where": [
+   "lib/areaSummary"
+  ]
+ },
+ {
+  "en": "12 pm – 6 pm",
+  "where": [
+   "lib/areaSummary"
+  ]
+ },
+ {
+  "en": "Evening",
+  "where": [
+   "lib/areaSummary"
+  ]
+ },
+ {
+  "en": "6 pm – 12 am",
+  "where": [
+   "lib/areaSummary"
+  ]
+ },
+ {
+  "en": "Fewer reports than usual this week.",
+  "where": [
+   "lib/areaSummary"
+  ]
+ },
+ {
+  "en": "About as many reports as a usual week.",
+  "where": [
+   "lib/areaSummary"
+  ]
+ },
+ {
+  "en": "More reports than a usual week. Take extra care.",
+  "where": [
+   "lib/areaSummary"
+  ]
+ },
+ {
+  "en": "Quiet",
+  "where": [
+   "lib/areaSummary"
+  ]
+ },
+ {
+  "en": "No reports this week.",
+  "where": [
+   "lib/areaSummary"
+  ]
+ },
+ {
+  "en": "There aren't enough reports here yet to compare weeks.",
+  "where": [
+   "lib/areaSummary"
+  ]
+ },
+ {
+  "en": "Just now",
+  "where": [
+   "lib/format",
+   "lib/share"
+  ]
+ },
+ {
+  "en": "Location not provided",
+  "where": [
+   "lib/format"
+  ]
+ },
+ {
+  "en": "{0} min ago",
+  "where": [
+   "lib/format"
+  ]
+ },
+ {
+  "en": "{0} h ago",
+  "where": [
+   "lib/format"
+  ]
+ },
+ {
+  "en": "Yesterday",
+  "where": [
+   "lib/format"
+  ]
+ },
+ {
+  "en": "{0} days ago",
+  "where": [
+   "lib/format"
+  ]
+ },
+ {
+  "en": "{0} away",
+  "where": [
+   "lib/geo"
+  ]
+ },
+ {
+  "en": "Any distance",
+  "where": [
+   "lib/geo"
+  ]
+ },
+ {
+  "en": "Within 1 km",
+  "where": [
+   "lib/geo"
+  ]
+ },
+ {
+  "en": "Within 5 km",
+  "where": [
+   "lib/geo"
+  ]
+ },
+ {
+  "en": "Within 10 km",
+  "where": [
+   "lib/geo"
+  ]
+ },
+ {
+  "en": "Within 25 km",
+  "where": [
+   "lib/geo"
+  ]
+ },
+ {
+  "en": "Location is blocked for this site. Tap the icon to the left of the address bar, choose Permissions (or Site settings), and allow Location. Then try again.",
+  "where": [
+   "lib/geo"
+  ]
+ },
+ {
+  "en": "Your phone couldn't find where you are. Check that Location is turned on (swipe down from the top of the screen and tap Location), then try again.",
+  "where": [
+   "lib/geo"
+  ]
+ },
+ {
+  "en": "Finding your location took too long. Try again near a window or with Wi-Fi on.",
+  "where": [
+   "lib/geo"
+  ]
+ },
+ {
+  "en": "Your browser doesn't support location.",
+  "where": [
+   "lib/geo"
+  ]
+ },
+ {
+  "en": "Remove the phone number. Reports are public, so numbers can be misused. Tell people to call 112 instead.",
+  "where": [
+   "lib/moderationRules"
+  ]
+ },
+ {
+  "en": "Remove the link or email address. Reports can't contain links.",
+  "where": [
+   "lib/moderationRules"
+  ]
+ },
+ {
+  "en": "Remove the insult or swear word. Describe what happened.",
+  "where": [
+   "lib/moderationRules"
+  ]
+ },
+ {
+  "en": "Reports can't attack a people or a faith.",
+  "where": [
+   "lib/moderationRules"
+  ]
+ },
+ {
+  "en": "Don't name people as suspects. Describe what you saw and let the police investigate.",
+  "where": [
+   "lib/moderationRules"
+  ]
+ },
+ {
+  "en": "That looks like spam. Describe what happened in a few words.",
+  "where": [
+   "lib/moderationRules"
+  ]
+ },
+ {
+  "en": "Rude words",
+  "where": [
+   "lib/moderationRules"
+  ]
+ },
+ {
+  "en": "Written in capitals",
+  "where": [
+   "lib/moderationRules"
+  ]
+ },
+ {
+  "en": "Doesn't read as words",
+  "where": [
+   "lib/moderationRules"
+  ]
+ },
+ {
+  "en": "I'm safe. There's a report of {0} near {1} ({2}), but I'm okay. {3}",
+  "where": [
+   "lib/myPeople"
+  ]
+ },
+ {
+  "en": "I'm safe. There are urgent reports around {0}, but I'm okay.",
+  "where": [
+   "lib/myPeople"
+  ]
+ },
+ {
+  "en": "I'm safe, just letting you know I'm okay.",
+  "where": [
+   "lib/myPeople"
+  ]
+ },
+ {
+  "en": "Somewhere in this state",
+  "where": [
+   "lib/news"
+  ]
+ },
+ {
+  "en": "Somewhere in or near this town",
+  "where": [
+   "lib/news"
+  ]
+ },
+ {
+  "en": "It was already over when the news reported it (victims freed or rescued, fire put out).",
+  "where": [
+   "lib/news"
+  ]
+ },
+ {
+  "en": "The news reported what came after (arrests, court, burial), so the danger had passed.",
+  "where": [
+   "lib/news"
+  ]
+ },
+ {
+  "en": "A long-running case: it started earlier than this report.",
+  "where": [
+   "lib/news"
+  ]
+ },
+ {
+  "en": "Reported through leaders' reactions after it happened.",
+  "where": [
+   "lib/news"
+  ]
+ },
+ {
+  "en": "It happened more than 3 days before the app found it.",
+  "where": [
+   "lib/news"
+  ]
+ },
+ {
+  "en": "Last 30 days",
+  "where": [
+   "lib/periods"
+  ]
+ },
+ {
+  "en": "Last 90 days",
+  "where": [
+   "lib/periods"
+  ]
+ },
+ {
+  "en": "Place search failed (HTTP {0})",
+  "where": [
+   "lib/placeSearch"
+  ]
+ },
+ {
+  "en": "The app's background helper isn't running yet. Close and reopen the app, then try again.",
+  "where": [
+   "lib/push"
+  ]
+ },
+ {
+  "en": "This browser can't receive notifications.",
+  "where": [
+   "lib/push"
+  ]
+ },
+ {
+  "en": "Turn on phone notifications first.",
+  "where": [
+   "lib/push"
+  ]
+ },
+ {
+  "en": "Please wait a moment and try again.",
+  "where": [
+   "lib/push"
+  ]
+ },
+ {
+  "en": "Phone notifications aren't switched on for the app yet. Please try again later.",
+  "where": [
+   "lib/push"
+  ]
+ },
+ {
+  "en": "Notifications are blocked for this site in your phone's settings.",
+  "where": [
+   "lib/push"
+  ]
+ },
+ {
+  "en": "Notifications weren't allowed.",
+  "where": [
+   "lib/push"
+  ]
+ },
+ {
+  "en": "Couldn't set up notifications on this phone. Please try again.",
+  "where": [
+   "lib/push"
+  ]
+ },
+ {
+  "en": "Community Safety Alert",
+  "where": [
+   "lib/push"
+  ]
+ },
+ {
+  "en": "Notifications are working. You'll get alerts like this for urgent reports in the areas you watch.",
+  "where": [
+   "lib/push"
+  ]
+ },
+ {
+  "en": "Reported {0}",
+  "where": [
+   "lib/share"
+  ]
+ },
+ {
+  "en": "just now",
+  "where": [
+   "lib/share"
+  ]
+ },
+ {
+  "en": "Stay safe, and pass it on to people nearby.",
+  "where": [
+   "lib/share"
+  ]
+ },
+ {
+  "en": "Friends",
+  "where": [
+   "lib/share"
+  ]
+ },
+ {
+  "en": "I use Community Safety Alert to see fires, accidents, kidnappings and other emergencies near me as they happen, and to report them in seconds. It's free. Join me so we can keep each other safe 👇",
+  "where": [
+   "lib/share"
+  ]
+ },
+ {
+  "en": "Family group",
+  "where": [
+   "lib/share"
+  ]
+ },
+ {
+  "en": "Family, please install Community Safety Alert. It warns you about emergencies around you, and you can tap “I'm safe” to let us know you're okay when something happens nearby. It's free 👇",
+  "where": [
+   "lib/share"
+  ]
+ },
+ {
+  "en": "Estate / street",
+  "where": [
+   "lib/share"
+  ]
+ },
+ {
+  "en": "Neighbours, let's use Community Safety Alert for our area: report fires, robberies, accidents and suspicious activity in seconds, and see what others report nearby in real time. It's free 👇",
+  "where": [
+   "lib/share"
+  ]
+ },
+ {
+  "en": "Telegram",
+  "where": [
+   "lib/share"
+  ]
+ },
+ {
+  "en": "Facebook",
+  "where": [
+   "lib/share"
+  ]
+ },
+ {
+  "en": "Text",
+  "where": [
+   "lib/share"
+  ]
+ },
+ {
+  "en": "Open the app for live updates · Stay safe",
+  "where": [
+   "lib/share"
+  ]
+ },
+ {
+  "en": "Know what's happening around you",
+  "where": [
+   "lib/share"
+  ]
+ },
+ {
+  "en": "Free · Works on any phone",
+  "where": [
+   "lib/share"
+  ]
+ },
+ {
+  "en": "Please wait before posting another report",
+  "where": [
+   "lib/submitReport"
+  ]
+ },
+ {
+  "en": "in {0} hour",
+  "where": [
+   "lib/submitReport"
+  ]
+ },
+ {
+  "en": "in {0} hours",
+  "where": [
+   "lib/submitReport"
+  ]
+ },
+ {
+  "en": "in {0} minutes",
+  "where": [
+   "lib/submitReport"
+  ]
+ },
+ {
+  "en": "in {0} seconds",
+  "where": [
+   "lib/submitReport"
+  ]
+ },
+ {
+  "en": "the news ({0})",
+  "where": [
+   "lib/submitReport"
+  ]
+ },
+ {
+  "en": "news report",
+  "where": [
+   "lib/submitReport"
+  ]
+ },
+ {
+  "en": " +{0} more",
+  "where": [
+   "lib/submitReport"
+  ]
+ },
+ {
+  "en": "an unverified guest",
+  "where": [
+   "lib/submitReport"
+  ]
+ },
+ {
+  "en": "a verified member",
+  "where": [
+   "lib/submitReport"
+  ]
+ },
+ {
+  "en": "a community member",
+  "where": [
+   "lib/submitReport"
+  ]
+ },
+ {
+  "en": "Marked verified by moderators",
+  "where": [
+   "lib/updates"
+  ]
+ },
+ {
+  "en": "Marked resolved by moderators",
+  "where": [
+   "lib/updates"
+  ]
+ },
+ {
+  "en": "Marked as a false report by moderators",
+  "where": [
+   "lib/updates"
+  ]
+ },
+ {
+  "en": "Moved back to unverified by moderators",
+  "where": [
+   "lib/updates"
+  ]
+ },
+ {
+  "en": "Partly cloudy",
+  "where": [
+   "lib/weather"
+  ]
+ },
+ {
+  "en": "Cloudy",
+  "where": [
+   "lib/weather"
+  ]
+ },
+ {
+  "en": "Fog",
+  "where": [
+   "lib/weather"
+  ]
+ },
+ {
+  "en": "Drizzle",
+  "where": [
+   "lib/weather"
+  ]
+ },
+ {
+  "en": "Light rain",
+  "where": [
+   "lib/weather"
+  ]
+ },
+ {
+  "en": "Rain",
+  "where": [
+   "lib/weather"
+  ]
+ },
+ {
+  "en": "Heavy rain",
+  "where": [
+   "lib/weather"
+  ]
+ },
+ {
+  "en": "Thunderstorm",
+  "where": [
+   "lib/weather"
+  ]
+ },
+ {
+  "en": "midnight",
+  "where": [
+   "lib/weather"
+  ]
+ },
+ {
+  "en": "noon",
+  "where": [
+   "lib/weather"
+  ]
+ },
+ {
+  "en": "{0} am",
+  "where": [
+   "lib/weather"
+  ]
+ },
+ {
+  "en": "{0} pm",
+  "where": [
+   "lib/weather"
+  ]
+ },
+ {
+  "en": "{0} now",
+  "where": [
+   "lib/weather"
+  ]
+ },
+ {
+  "en": "Flood-prone roads may be blocked. Avoid driving through water.",
+  "where": [
+   "lib/weather"
+  ]
+ },
+ {
+  "en": "Roads may be slippery. Drive carefully.",
+  "where": [
+   "lib/weather"
+  ]
+ },
+ {
+  "en": "Storms from {0}",
+  "where": [
+   "lib/weather"
+  ]
+ },
+ {
+  "en": "Heavy rain from {0}",
+  "where": [
+   "lib/weather"
+  ]
+ },
+ {
+  "en": "Flood-prone roads may be blocked later. Plan your trip early.",
+  "where": [
+   "lib/weather"
+  ]
+ },
+ {
+  "en": "Rain likely from {0}",
+  "where": [
+   "lib/weather"
+  ]
+ },
+ {
+  "en": "Carry an umbrella and allow extra travel time.",
+  "where": [
+   "lib/weather"
+  ]
+ },
+ {
+  "en": "Very hot. Drink water and avoid the midday sun.",
+  "where": [
+   "lib/weather"
+  ]
+ },
+ {
+  "en": "No rain expected in the next 12 hours.",
+  "where": [
+   "lib/weather"
+  ]
+ },
+ {
+  "en": "{0} from {1}",
+  "where": [
+   "state/AlertsProvider"
+  ]
+ },
+ {
+  "en": "in {0}",
+  "where": [
+   "state/AlertsProvider"
+  ]
+ },
+ {
+  "en": "{0} reported {1}",
+  "where": [
+   "state/AlertsProvider"
+  ]
+ },
+ {
+  "en": "{0} at {1}",
+  "where": [
+   "state/AlertsProvider"
+  ]
+ },
+ {
+  "en": "Weather · {0}",
+  "where": [
+   "state/AlertsProvider"
+  ]
+ },
+ {
+  "en": "Your report was verified",
+  "where": [
+   "state/AlertsProvider"
+  ]
+ },
+ {
+  "en": "Your report was marked resolved",
+  "where": [
+   "state/AlertsProvider"
+  ]
+ },
+ {
+  "en": "Your report was marked false",
+  "where": [
+   "state/AlertsProvider"
+  ]
+ },
+ {
+  "en": "{0} person confirmed your report",
+  "where": [
+   "state/AlertsProvider"
+  ]
+ },
+ {
+  "en": "{0} people confirmed your report",
+  "where": [
+   "state/AlertsProvider"
+  ]
+ },
+ {
+  "en": "{0} person says your report is over",
+  "where": [
+   "state/AlertsProvider"
+  ]
+ },
+ {
+  "en": "{0} people say your report is over",
+  "where": [
+   "state/AlertsProvider"
+  ]
+ },
+ {
+  "en": "{0} · tap to confirm it's ended",
+  "where": [
+   "state/AlertsProvider"
+  ]
+ }
 ]
