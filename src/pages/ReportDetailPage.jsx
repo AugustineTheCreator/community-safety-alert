@@ -439,7 +439,7 @@ export default function ReportDetailPage() {
         )}
       </div>
 
-      <div className="fixed-layer fixed inset-x-0 bottom-0 z-[800] glass border-x-0 border-b-0 px-4 pt-3 pb-[calc(18px+env(safe-area-inset-bottom))]">
+      <div className="fixed-layer fixed inset-x-0 bottom-0 z-[800] mx-auto max-w-lg glass border-x-0 sm:border-x border-b-0 sm:rounded-t-[22px] px-4 pt-3 pb-[calc(18px+env(safe-area-inset-bottom))]">
         <div className="max-w-lg mx-auto grid grid-cols-2 gap-2.5">
           {mine ? (
             <button
