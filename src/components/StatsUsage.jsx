@@ -8,6 +8,7 @@ import { activeTrend, addDays, dayOf, daysBetween, retentionCohorts, sumMaps, su
 import { downloadCsv } from "../lib/csv";
 import { dateText } from "../lib/adminData";
 import { Bars, card, DayBars, ExportButton, Section, Tile } from "./StatsParts";
+import { LANGUAGES } from "../i18n";
 
 const ms = (ts) => (ts?.toMillis ? ts.toMillis() : 0);
 const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : "–");
@@ -20,6 +21,7 @@ const LABELS = {
   method: { google: "Google", email: "Email and password", guest: "Guest (not signed up)" },
   channel: { phone: "Phone's share menu", whatsapp: "WhatsApp", telegram: "Telegram", x: "X", facebook: "Facebook", sms: "Text message", email: "Email", copy: "Copied link", image: "Picture" },
 };
+const LANGUAGE_LABELS = Object.fromEntries(LANGUAGES.map((l) => [l.code, l.beta ? `${l.name} (Beta)` : l.name]));
 const rowsOf = (map, labels = {}, limit = 12) =>
   Object.entries(map)
     .filter(([k]) => k !== "unknown")
@@ -171,6 +173,7 @@ export default function StatsUsage({ data, range, now, rangeLabel }) {
       places: sumMaps(inRangeDays, "places"),
       sources,
       versions: sumMaps(inRangeDays, "versions"),
+      languages: sumMaps(inRangeDays, "languages"),
       installed: inRangeDays.reduce((n, d) => n + (d.installed || 0), 0),
       personDays: inRangeDays.reduce((n, d) => n + (d.active || 0), 0),
       shares,
@@ -353,6 +356,12 @@ export default function StatsUsage({ data, range, now, rangeLabel }) {
           <Bars title="Device" rows={rowsOf(v.devices, LABELS.device)} color="#2563eb" />
           <Bars title="System" rows={rowsOf(v.os, LABELS.os)} color="#7c3aed" />
           <Bars title="App version" rows={rowsOf(v.versions, {}, 6)} color="#64748b" />
+        </div>
+      </Section>
+
+      <Section title="Languages" subtitle={`Daily visits in the ${rangeLabel} by the app language people used. Days before languages were added count as English.`}>
+        <div className="grid gap-3 lg:grid-cols-2">
+          <Bars title="Language" rows={rowsOf(v.languages, LANGUAGE_LABELS)} color="#0d9488" />
         </div>
       </Section>
 
