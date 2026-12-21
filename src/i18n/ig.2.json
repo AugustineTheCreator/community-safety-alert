@@ -1,8 +1,4 @@
 {
-"Description and location can't be empty.": "Nkọwa na ebe enweghị ike ịbụ ihe efu.",
-"You don't have permission to change this report.": "Ị nweghị ikike ịgbanwe akụkọ a.",
-"Couldn't save changes. Check your connection and try again.": "Enweghị ike ichekwa mgbanwe. Lelee njikọ gị ma nwaa ọzọ.",
-"Edit report (admin)": "Dezie akụkọ (onye nchịkwa)",
 "Edit your report": "Dezie akụkọ gị",
 "Incident Type": "Ụdị ihe mere",
 "Severity": "Otu ọ dị njọ",
@@ -441,5 +437,13 @@
 "Pick your state and area below instead.": "Họrọ steeti na mpaghara gị n'okpuru kama.",
 "We couldn't pinpoint you": "Anyị achọtaghị kpọmkwem ebe ị nọ",
 "Search for the place or pick it on the map instead. We'll keep trying in the background.": "Chọọ ebe ahụ ma ọ bụ họrọ ya na maapụ kama. Anyị ga-anọgide na-agbalị n'azụ.",
-"On a phone, turning on precise location (or Wi-Fi) usually fixes this.": "Na ekwentị, ịgbanye ọnọdụ ziri ezi (ma ọ bụ Wi-Fi) na-edozikarị nke a."
+"On a phone, turning on precise location (or Wi-Fi) usually fixes this.": "Na ekwentị, ịgbanye ọnọdụ ziri ezi (ma ọ bụ Wi-Fi) na-edozikarị nke a.",
+"What's happening in {0}": "Ihe na-eme na {0}",
+"What's happening right now": "Ihe na-eme ugbu a",
+"Live reports from people and the news, updated as they come in.": "Akụkọ ndụ sitere n'aka ndị mmadụ na akụkọ ozi, a na-emelite ha ka ha na-abata.",
+"Reports this week": "Akụkọ izu a",
+"Urgent today": "Ngwa ngwa taa",
+"Still going on": "Ọ ka na-aga n'ihu",
+"On the map": "Na maapụ",
+"Open the map": "Mepee maapụ"
 }
