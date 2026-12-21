@@ -1,6 +1,4 @@
 {
-"Edit report (admin)": "Gyara rahoto (mai gudanarwa)",
-"Edit your report": "Gyara rahotonka",
 "Incident Type": "Nau'in abin da ya faru",
 "Severity": "Tsanani",
 "Description": "Bayani",
@@ -447,5 +445,8 @@
 "Urgent today": "Na gaggawa yau",
 "Still going on": "Har yanzu yana faruwa",
 "On the map": "A taswira",
-"Open the map": "Buɗe taswira"
+"Open the map": "Buɗe taswira",
+"Getting the latest version…": "Ana ɗauko sabon sigar…",
+"You're on the latest version": "Kana kan sabuwar siga",
+"Everything looks good.": "Komai yana lafiya."
 }
