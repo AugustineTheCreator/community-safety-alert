@@ -1,12 +1,13 @@
 // All reports on the platform: search, filters, list or map.
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { List, Map as MapIcon, Search, SearchX } from "lucide-react";
 import { CATEGORIES, getSeverity } from "../constants/categories";
 import { STATES } from "../constants/places";
 import { areaFromState, inArea } from "../lib/area";
 import { confirmCount, isOver } from "../lib/community";
 import { useVisibleReports } from "../lib/useVisibleReports";
+import { searchReports } from "../lib/search";
 import { useAppState } from "../state/appState";
 import PageHeader from "../components/shell/PageHeader";
 import PillSelect from "../components/PillSelect";
@@ -31,11 +32,14 @@ const PAGE = 30;
 export default function AllReportsPage() {
   const { area } = useAppState();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  // Opened from the search button: search everything, from all time.
+  const fromSearch = params.has("search");
   const [where, setWhere] = useState("all");
   const [type, setType] = useState("all");
-  const [time, setTime] = useState("30");
+  const [time, setTime] = useState(fromSearch ? "all" : "30");
   const [sort, setSort] = useState("newest");
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(params.get("q") || "");
   const [view, setView] = useState("list");
   const [shown, setShown] = useState(PAGE);
   const { reports, status } = useVisibleReports(time === "all" ? null : Number(time));
@@ -48,11 +52,13 @@ export default function AllReportsPage() {
   const chosenArea = where === "mine" ? area : where.startsWith("state:") ? areaFromState(STATES.find((s) => `state:${s.name}` === where)) : null;
 
   const list = useMemo(() => {
-    const needle = q.trim().toLowerCase();
-    const out = reports
-      .filter((r) => !chosenArea || inArea(r, chosenArea))
-      .filter((r) => type === "all" || r.typeValue === type)
-      .filter((r) => !needle || `${r.description} ${r.location} ${r.locationName} ${r.type}`.toLowerCase().includes(needle));
+    const searching = q.trim().length > 0;
+    const out = searchReports(
+      reports.filter((r) => !chosenArea || inArea(r, chosenArea)).filter((r) => type === "all" || r.typeValue === type),
+      q
+    );
+    // Searching: best matches first, unless another order was chosen.
+    if (searching && sort === "newest") return out;
     if (sort === "urgent") out.sort((a, b) => getSeverity(b.severity).rank - getSeverity(a.severity).rank);
     if (sort === "confirmed") out.sort((a, b) => confirmCount(b) - confirmCount(a));
     // Active reports first; over ones keep their order below.
@@ -74,7 +80,8 @@ export default function AllReportsPage() {
             setQ(e.target.value);
             setShown(PAGE);
           }}
-          placeholder="Search reports"
+          placeholder="Search reports, places, news…"
+          autoFocus={fromSearch}
           aria-label="Search reports"
           className="w-full h-12 rounded-2xl border border-slate-200 bg-white pl-10 pr-3 text-[15px] focus:outline-none focus:ring-2 focus:ring-blue-500"
         />
@@ -112,6 +119,11 @@ export default function AllReportsPage() {
         <div className="bg-white border border-slate-200 rounded-[20px] p-6 text-center text-slate-600">
           <SearchX size={36} className="mx-auto mb-2 text-slate-300" aria-hidden="true" />
           <p className="text-sm">No reports match. Try another area, type or a longer time.</p>
+          {q.trim() && time !== "all" && (
+            <button type="button" onClick={() => setTime("all")} className="mt-2 text-sm font-semibold text-blue-700">
+              Search all time
+            </button>
+          )}
         </div>
       )}
       {status === "ready" && list.length > 0 && view === "list" && (
