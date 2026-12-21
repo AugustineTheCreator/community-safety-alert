@@ -79,7 +79,7 @@ export default function BulkBar({ selection, actions, onDone }) {
       {n > 0 && <div aria-hidden="true" className="h-32" />}
       {n > 0 &&
         createPortal(
-          <div className="fixed-layer fixed inset-x-0 bottom-0 z-[960] px-3 pb-[calc(12px+env(safe-area-inset-bottom))] pointer-events-none">
+          <div className="fixed-layer fixed inset-x-0 lg:left-[264px] bottom-0 z-[960] px-3 pb-[calc(12px+env(safe-area-inset-bottom))] pointer-events-none">
             <div className="pointer-events-auto max-w-3xl mx-auto bg-slate-900 text-white rounded-[22px] shadow-2xl p-2.5 space-y-2 anim-rise" role="region" aria-label="Bulk actions">
               <div className="flex items-center gap-2 px-1.5">
                 <p className="text-sm font-semibold flex-1">{n} selected</p>

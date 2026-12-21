@@ -91,11 +91,12 @@ export default function NearbyPage() {
   }
 
   return (
-    <div className="fixed inset-0">
-      <div className="absolute inset-0 z-0">{center && <ReportsMap reports={list} center={center} radiusKm={km} me={me} onSelect={(r) => setSelected(r)} zoomControl={false} />}</div>
+    // Desktop: the list is a column on the left and the map fills the rest.
+    <div className="fixed inset-0 lg:left-[264px]">
+      <div className="absolute inset-0 z-0 lg:left-[360px] xl:left-[408px]">{center && <ReportsMap reports={list} center={center} radiusKm={km} me={me} onSelect={(r) => setSelected(r)} zoomControl={false} />}</div>
       {/* Search and filters */}
-      <div className="absolute inset-x-0 top-0 z-[600] px-3 pt-[calc(12px+env(safe-area-inset-top))] pointer-events-none">
-        <div className="max-w-lg mx-auto space-y-2 pointer-events-auto">
+      <div className="absolute inset-x-0 top-0 z-[600] px-3 pt-[calc(12px+env(safe-area-inset-top))] pointer-events-none lg:left-[376px] xl:left-[424px] lg:px-5 lg:pt-5">
+        <div className="max-w-lg mx-auto space-y-2 pointer-events-auto lg:mx-0">
           <div className="flex gap-2">
             <div className="relative flex-1">
               <Search size={18} className="absolute z-10 left-3.5 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" aria-hidden="true" />
@@ -154,17 +155,17 @@ export default function NearbyPage() {
         aria-label={tr("Reports near you")}
         className={`absolute inset-x-0 z-[600] bottom-0 bg-white rounded-t-[26px] shadow-[0_-10px_30px_rgba(15,23,42,0.12)] pb-[calc(100px+env(safe-area-inset-bottom))] ${
           expanded ? "max-h-[72vh]" : "max-h-[42vh]"
-        } flex flex-col transition-[max-height]`}
+        } flex flex-col transition-[max-height] lg:top-0 lg:right-auto lg:max-h-none lg:rounded-none lg:pb-2 lg:w-[360px] xl:w-[408px] lg:shadow-[6px_0_24px_rgba(15,23,42,0.08)] lg:border-r lg:border-slate-200`}
       >
-        <button type="button" onClick={() => setExpanded((e) => !e)} className="w-full pt-2.5 pb-1.5 px-4 shrink-0" aria-expanded={expanded}>
-          <span aria-hidden="true" className="block w-10 h-[5px] rounded-full bg-slate-300 mx-auto mb-2" />
+        <button type="button" onClick={() => setExpanded((e) => !e)} className="w-full pt-2.5 pb-1.5 px-4 shrink-0 lg:pt-5 lg:pb-3 lg:pointer-events-none" aria-expanded={expanded}>
+          <span aria-hidden="true" className="block w-10 h-[5px] rounded-full bg-slate-300 mx-auto mb-2 lg:hidden" />
           <span className="flex items-center justify-between">
             <span className="text-base font-bold">
               {status === "loading"
                 ? tr("Loading reports…")
                 : trn(list.length, "{0} report {1}", "{0} reports {1}", center?.label === "Your location" || area ? tr("near you") : tr("near {0}", tr(center?.label) || ""))}
             </span>
-            <ChevronUp size={18} className={`text-slate-400 transition ${expanded ? "rotate-180" : ""}`} aria-hidden="true" />
+            <ChevronUp size={18} className={`text-slate-400 transition lg:hidden ${expanded ? "rotate-180" : ""}`} aria-hidden="true" />
           </span>
         </button>
         <div className="overflow-y-auto px-1">

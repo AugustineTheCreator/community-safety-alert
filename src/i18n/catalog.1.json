@@ -90,7 +90,7 @@
   "where": [
    "pages/HomePage",
    "components/home/EmergencyCard",
-   "components/shell/SignInSheet"
+   "components/shell/SideNav"
   ]
  },
  {
@@ -98,7 +98,7 @@
   "where": [
    "pages/HomePage",
    "components/shell/AreaSheet",
-   "components/shell/TopPills"
+   "components/shell/SideNav"
   ]
  },
  {
@@ -227,38 +227,6 @@
   ]
  },
  {
-  "en": "Loading reports…",
-  "where": [
-   "pages/HomePage",
-   "pages/NearbyPage"
-  ]
- },
- {
-  "en": "Reports can't be loaded right now. Check your connection.",
-  "where": [
-   "pages/HomePage",
-   "pages/AllReportsPage"
-  ]
- },
- {
-  "en": "Latest near you",
-  "where": [
-   "pages/HomePage"
-  ]
- },
- {
-  "en": "Latest reports",
-  "where": [
-   "pages/HomePage"
-  ]
- },
- {
-  "en": "See all",
-  "where": [
-   "pages/HomePage"
-  ]
- },
- {
   "en": "All quiet {0}",
   "where": [
    "pages/HomePage"
@@ -295,6 +263,110 @@
   ]
  },
  {
+  "en": "Loading reports…",
+  "where": [
+   "pages/HomePage",
+   "pages/NearbyPage"
+  ]
+ },
+ {
+  "en": "Reports can't be loaded right now. Check your connection.",
+  "where": [
+   "pages/HomePage",
+   "pages/AllReportsPage"
+  ]
+ },
+ {
+  "en": "Latest near you",
+  "where": [
+   "pages/HomePage"
+  ]
+ },
+ {
+  "en": "Latest reports",
+  "where": [
+   "pages/HomePage"
+  ]
+ },
+ {
+  "en": "See all",
+  "where": [
+   "pages/HomePage"
+  ]
+ },
+ {
+  "en": "What's happening in {0}",
+  "where": [
+   "pages/HomePage"
+  ]
+ },
+ {
+  "en": "What's happening right now",
+  "where": [
+   "pages/HomePage"
+  ]
+ },
+ {
+  "en": "Live reports from people and the news, updated as they come in.",
+  "where": [
+   "pages/HomePage"
+  ]
+ },
+ {
+  "en": "Search reports, places, news…",
+  "where": [
+   "pages/HomePage",
+   "components/home/HomeSearch",
+   "pages/AllReportsPage"
+  ]
+ },
+ {
+  "en": "Reports this week",
+  "where": [
+   "pages/HomePage"
+  ]
+ },
+ {
+  "en": "Urgent today",
+  "where": [
+   "pages/HomePage"
+  ]
+ },
+ {
+  "en": "Still going on",
+  "where": [
+   "pages/HomePage"
+  ]
+ },
+ {
+  "en": "From the news",
+  "where": [
+   "pages/HomePage",
+   "pages/ReportDetailPage",
+   "components/ReportRow"
+  ]
+ },
+ {
+  "en": "Show more ({0} left)",
+  "where": [
+   "pages/HomePage",
+   "pages/AllReportsPage",
+   "components/FullList"
+  ]
+ },
+ {
+  "en": "On the map",
+  "where": [
+   "pages/HomePage"
+  ]
+ },
+ {
+  "en": "Open the map",
+  "where": [
+   "pages/HomePage"
+  ]
+ },
+ {
   "en": "Emergency",
   "where": [
    "components/home/EmergencyCard"
@@ -303,21 +375,23 @@
  {
   "en": "In danger right now?",
   "where": [
-   "components/home/EmergencyCard"
+   "components/home/EmergencyCard",
+   "components/shell/SideNav"
   ]
  },
  {
   "en": "Quick report",
   "where": [
    "components/home/EmergencyCard",
-   "components/shell/SignInSheet",
-   "pages/report/QuickReportPage"
+   "components/shell/SideNav",
+   "components/shell/SignInSheet"
   ]
  },
  {
   "en": "Lagos emergency line: {0}",
   "where": [
-   "components/home/EmergencyCard"
+   "components/home/EmergencyCard",
+   "components/shell/SideNav"
   ]
  },
  {
@@ -351,13 +425,6 @@
   "where": [
    "components/home/HomeSearch",
    "constants/safety"
-  ]
- },
- {
-  "en": "Search reports, places, news…",
-  "where": [
-   "components/home/HomeSearch",
-   "pages/AllReportsPage"
   ]
  },
  {
@@ -473,19 +540,22 @@
   "en": "Home",
   "where": [
    "components/shell/BottomNav",
+   "components/shell/SideNav",
    "pages/AlertsPage"
   ]
  },
  {
   "en": "Nearby",
   "where": [
-   "components/shell/BottomNav"
+   "components/shell/BottomNav",
+   "components/shell/SideNav"
   ]
  },
  {
   "en": "Alerts",
   "where": [
    "components/shell/BottomNav",
+   "components/shell/SideNav",
    "pages/AlertsPage"
   ]
  },
@@ -493,25 +563,29 @@
   "en": "Safety",
   "where": [
    "components/shell/BottomNav",
+   "components/shell/SideNav",
    "pages/SafetyPage"
   ]
  },
  {
   "en": "Main",
   "where": [
-   "components/shell/BottomNav"
+   "components/shell/BottomNav",
+   "components/shell/SideNav"
   ]
  },
  {
   "en": "{0} new",
   "where": [
-   "components/shell/BottomNav"
+   "components/shell/BottomNav",
+   "components/shell/SideNav"
   ]
  },
  {
   "en": "Report an incident",
   "where": [
    "components/shell/BottomNav",
+   "components/shell/SideNav",
    "pages/report/ReportFlow"
   ]
  },
@@ -528,6 +602,48 @@
   "where": [
    "components/shell/Sheet",
    "components/EditReportModal"
+  ]
+ },
+ {
+  "en": "All reports",
+  "where": [
+   "components/shell/SideNav",
+   "pages/AllReportsPage"
+  ]
+ },
+ {
+  "en": "Admin",
+  "where": [
+   "components/shell/SideNav"
+  ]
+ },
+ {
+  "en": "Your area",
+  "where": [
+   "components/shell/SideNav",
+   "pages/AreaPage"
+  ]
+ },
+ {
+  "en": "Your area: {0}. Change",
+  "where": [
+   "components/shell/SideNav",
+   "components/shell/TopPills"
+  ]
+ },
+ {
+  "en": "Sign in / Sign up",
+  "where": [
+   "components/shell/SideNav",
+   "components/shell/SignInSheet",
+   "components/shell/TopPills"
+  ]
+ },
+ {
+  "en": "Your account",
+  "where": [
+   "components/shell/SideNav",
+   "pages/AccountPage"
   ]
  },
  {
@@ -567,14 +683,6 @@
   ]
  },
  {
-  "en": "Sign in / Sign up",
-  "where": [
-   "components/shell/SignInSheet",
-   "components/shell/TopPills",
-   "pages/report/ReportSentPage"
-  ]
- },
- {
   "en": "Report incidents, confirm what others share, and keep your reports on any phone.",
   "where": [
    "components/shell/SignInSheet"
@@ -609,12 +717,6 @@
   "en": "Close tip",
   "where": [
    "components/shell/TipBanner"
-  ]
- },
- {
-  "en": "Your area: {0}. Change",
-  "where": [
-   "components/shell/TopPills"
   ]
  },
  {
@@ -801,12 +903,6 @@
   ]
  },
  {
-  "en": "All reports",
-  "where": [
-   "pages/AllReportsPage"
-  ]
- },
- {
   "en": "Everything reported on the platform",
   "where": [
    "pages/AllReportsPage"
@@ -854,13 +950,6 @@
   "en": "No reports match. Try another area, type or a longer time.",
   "where": [
    "pages/AllReportsPage"
-  ]
- },
- {
-  "en": "Show more ({0} left)",
-  "where": [
-   "pages/AllReportsPage",
-   "components/FullList"
   ]
  },
  {
@@ -930,6 +1019,37 @@
   ]
  },
  {
+  "en": "Link copied.",
+  "where": [
+   "pages/ReportDetailPage"
+  ]
+ },
+ {
+  "en": "Copy link",
+  "where": [
+   "pages/ReportDetailPage"
+  ]
+ },
+ {
+  "en": "Confirmed",
+  "where": [
+   "pages/ReportDetailPage"
+  ]
+ },
+ {
+  "en": "I can confirm",
+  "where": [
+   "pages/ReportDetailPage"
+  ]
+ },
+ {
+  "en": "Share",
+  "where": [
+   "pages/ReportDetailPage",
+   "components/InstallPrompt"
+  ]
+ },
+ {
   "en": "Probably over",
   "where": [
    "pages/ReportDetailPage",
@@ -941,14 +1061,6 @@
   "where": [
    "pages/ReportDetailPage",
    "components/ReportRow"
-  ]
- },
- {
-  "en": "From the news",
-  "where": [
-   "pages/ReportDetailPage",
-   "components/ReportRow",
-   "constants/safety"
   ]
  },
  {
@@ -1364,37 +1476,6 @@
   "where": [
    "pages/ReportDetailPage",
    "constants/explainers"
-  ]
- },
- {
-  "en": "Link copied.",
-  "where": [
-   "pages/ReportDetailPage"
-  ]
- },
- {
-  "en": "Copy link",
-  "where": [
-   "pages/ReportDetailPage"
-  ]
- },
- {
-  "en": "Confirmed",
-  "where": [
-   "pages/ReportDetailPage"
-  ]
- },
- {
-  "en": "I can confirm",
-  "where": [
-   "pages/ReportDetailPage"
-  ]
- },
- {
-  "en": "Share",
-  "where": [
-   "pages/ReportDetailPage",
-   "components/InstallPrompt"
   ]
  },
  {
@@ -2187,12 +2268,6 @@
   ]
  },
  {
-  "en": "Your area",
-  "where": [
-   "pages/AreaPage"
-  ]
- },
- {
   "en": "How safe it's been lately",
   "where": [
    "pages/AreaPage"
@@ -2519,12 +2594,6 @@
   ]
  },
  {
-  "en": "Your account",
-  "where": [
-   "pages/AccountPage"
-  ]
- },
- {
   "en": "Verified member{0}",
   "where": [
    "pages/AccountPage"
@@ -2806,36 +2875,6 @@
  },
  {
   "en": "Please enter your password.",
-  "where": [
-   "auth/authContext"
-  ]
- },
- {
-  "en": "Use a password with at least 6 characters.",
-  "where": [
-   "auth/authContext"
-  ]
- },
- {
-  "en": "An account with this email already exists. Sign in instead.",
-  "where": [
-   "auth/authContext"
-  ]
- },
- {
-  "en": "Email or password is incorrect.",
-  "where": [
-   "auth/authContext"
-  ]
- },
- {
-  "en": "Too many attempts. Please wait a few minutes and try again.",
-  "where": [
-   "auth/authContext"
-  ]
- },
- {
-  "en": "The sign-in window was closed before finishing.",
   "where": [
    "auth/authContext"
   ]

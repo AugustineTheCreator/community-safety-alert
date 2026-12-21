@@ -6,6 +6,7 @@ import AppStateProvider from "./state/AppStateProvider";
 import AlertsProvider from "./state/AlertsProvider";
 import AppStatus from "./components/AppStatus";
 import BottomNav from "./components/shell/BottomNav";
+import SideNav from "./components/shell/SideNav";
 import HomePage from "./pages/HomePage";
 import { useAuth } from "./auth/authContext";
 import { useAppState } from "./state/appState";
@@ -54,7 +55,9 @@ function Shell() {
   const { pathname } = useLocation();
   const showNav = NAV_PATHS.includes(pathname.replace(/\/+$/, "") || "/");
   return (
-    <div className="min-h-screen bg-canvas text-ink font-sans">
+    // Wide screens: a sidebar on the left (SideNav) and the page beside it; phones: the tab bar.
+    <div className="min-h-screen bg-canvas text-ink font-sans lg:pl-[264px]">
+      <SideNav />
       <AppStatus />
       <ActivityRecorder />
       <Suspense fallback={<p className="text-center text-slate-500 py-16">{tr("Loading…")}</p>}>

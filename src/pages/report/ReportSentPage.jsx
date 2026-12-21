@@ -62,7 +62,7 @@ export default function ReportSentPage() {
           </ol>
         </div>
       </div>
-      <div className="fixed-layer fixed inset-x-0 bottom-0 z-[800] px-4 pb-[calc(22px+env(safe-area-inset-bottom))] pt-3 bg-canvas">
+      <div className="fixed-layer fixed inset-x-0 lg:left-[264px] bottom-0 z-[800] px-4 pb-[calc(22px+env(safe-area-inset-bottom))] pt-3 bg-canvas">
         <div className="max-w-lg mx-auto space-y-2.5">
           <button type="button" onClick={() => setSharing(true)} className="w-full h-[54px] rounded-2xl bg-blue-600 text-white text-base font-bold flex items-center justify-center gap-2">
             <Share2 size={20} aria-hidden="true" />

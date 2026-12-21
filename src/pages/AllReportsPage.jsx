@@ -15,6 +15,7 @@ import ReportsMap from "../components/ReportsMap";
 import { ReportList } from "../components/ReportRow";
 import { Message } from "../components/ui";
 import { tr, trn } from "../i18n";
+import { useIsDesktop } from "../lib/useIsDesktop";
 
 const TIMES = [
   { value: "7", label: "7 days" },
@@ -44,6 +45,10 @@ export default function AllReportsPage() {
   const [view, setView] = useState("list");
   const [shown, setShown] = useState(PAGE);
   const { reports, status } = useVisibleReports(time === "all" ? null : Number(time));
+  // Desktop shows the list and the map side by side.
+  const desktop = useIsDesktop();
+  const showList = desktop || view === "list";
+  const showMap = desktop || view === "map";
 
   const AREAS = [{ value: "all", label: "All areas" }, ...(area ? [{ value: "mine", label: area.label }] : []), ...STATES.map((s) => ({ value: `state:${s.name}`, label: s.name }))];
   const chosenArea = where === "mine" ? area : where.startsWith("state:") ? areaFromState(STATES.find((s) => `state:${s.name}` === where)) : null;
@@ -66,8 +71,8 @@ export default function AllReportsPage() {
   const scope = chosenArea ? `in ${chosenArea.label}` : "across Nigeria";
 
   return (
-    <div className="max-w-2xl mx-auto px-4 pt-[calc(20px+env(safe-area-inset-top))] pb-nav space-y-3">
-      <PageHeader title={tr("All reports")} subtitle={tr("Everything reported on the platform")} />
+    <div className="max-w-2xl lg:max-w-[1320px] mx-auto px-4 lg:px-8 pt-[calc(20px+env(safe-area-inset-top))] lg:pt-8 pb-nav space-y-3">
+      <PageHeader title={tr("All reports")} subtitle={tr("Everything reported on the platform")} back={desktop ? null : -1} />
       <div className="relative">
         <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true" />
         <input
@@ -91,7 +96,7 @@ export default function AllReportsPage() {
       </div>
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm font-semibold text-slate-700">{status === "ready" ? trn(list.length, "{0} report {1}", "{0} reports {1}", scope) : tr("Loading…")}</p>
-        <div role="tablist" aria-label={tr("View")} className="flex bg-slate-200 rounded-full p-[3px]">
+        <div role="tablist" aria-label={tr("View")} className="flex bg-slate-200 rounded-full p-[3px] lg:hidden">
           {[
             ["list", "List", List],
             ["map", "Map", MapIcon],
@@ -122,21 +127,23 @@ export default function AllReportsPage() {
           )}
         </div>
       )}
-      {status === "ready" && list.length > 0 && view === "list" && (
-        <>
+      <div className="lg:grid lg:grid-cols-2 lg:gap-6 lg:items-start space-y-3 lg:space-y-0">
+      {status === "ready" && list.length > 0 && showList && (
+        <div className="space-y-3">
           <ReportList reports={list.slice(0, shown)} area={null} />
           {list.length > shown && (
             <button type="button" onClick={() => setShown((n) => n + PAGE)} className="w-full h-12 rounded-2xl border border-slate-300 bg-white font-semibold">
               {tr("Show more ({0} left)", list.length - shown)}
             </button>
           )}
-        </>
+        </div>
       )}
-      {status === "ready" && view === "map" && (
-        <div className="h-[62vh] min-h-[360px] rounded-[20px] overflow-hidden border border-slate-200">
+      {status === "ready" && showMap && (list.length > 0 || !desktop) && (
+        <div className="h-[62vh] min-h-[360px] rounded-[20px] overflow-hidden border border-slate-200 lg:sticky lg:top-6 lg:h-[calc(100vh-48px)] lg:col-start-2">
           <ReportsMap reports={list} center={chosenArea} radiusKm={chosenArea?.radiusKm} onSelect={(r) => navigate(`/report/${r.id}`)} />
         </div>
       )}
+      </div>
     </div>
   );
 }
