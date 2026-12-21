@@ -164,6 +164,8 @@ function compile(gaz) {
         e,
         alias,
         bare: new RegExp(`(?<![\\w-])${a}(?![\\w-])`), // case-sensitive: place names are capitalised
+        // ALL-CAPS headlines ("FESTAC GAS EXPLOSION"): only longer names, to avoid acronyms.
+        upper: alias.length >= 4 ? new RegExp(`(?<![\\w-])${esc(alias.toUpperCase())}(?![\\w-])`) : null,
         context: new RegExp(`(?:${CONTEXT_BEFORE}${a}(?![\\w-])|(?<![\\w-])${a}${CONTEXT_AFTER}\\b)`),
       });
     }
@@ -226,10 +228,13 @@ function findPlaceGeneral(text, gaz, blocked = null) {
   const found = new Map();
   for (const it of items) {
     if (blocked?.has(it.e.name.toLowerCase())) continue;
-    if (!it.bare.test(text)) continue;
-    const ctx = it.context.test(text);
-    // Short names (Jos, Uyo, Epe) and towns only count when the story says "in X", "X area"...
-    if (!ctx && (it.alias.length < 5 || it.e.kind === "town")) continue;
+    const bare = it.bare.test(text);
+    if (!bare && !it.upper?.test(text)) continue;
+    const ctx = it.context.test(bare ? text : text.replace(it.upper, it.alias));
+    // Short names (Jos, Uyo, Epe) and small towns only count when the story says "in X", "X area"...
+    // Big cities (Ibadan, Ilorin) count anywhere.
+    const bigCity = it.e.kind === "town" && it.e.pop >= 250000;
+    if (!ctx && (it.alias.length < 5 || (it.e.kind === "town" && !bigCity))) continue;
     const prev = found.get(it.e);
     const score = (ctx ? 2 : 1) + RANK[it.e.kind];
     if (!prev || prev.score < score) found.set(it.e, { e: it.e, score, alias: it.alias, ctx });
@@ -242,7 +247,7 @@ function findPlaceGeneral(text, gaz, blocked = null) {
     .map((f) => ({ ...f, score: f.score + (statesNamed.has(f.e.state) ? 3 : 0) - (statesNamed.size && !statesNamed.has(f.e.state) ? 2 : 0) }))
     .sort((a, b) => b.score - a.score || b.e.pop - a.e.pop);
   const best = local[0];
-  if (best && (best.ctx || statesNamed.has(best.e.state) || best.e.kind === "hood")) {
+  if (best && (best.ctx || statesNamed.has(best.e.state) || best.e.kind === "hood" || (best.e.kind === "town" && best.e.pop >= 250000))) {
     const e = best.e;
     return {
       name: e.name,
@@ -371,11 +376,22 @@ export function describeFrom({ typeValue, fallback = "Incident", label, placeNam
 // A later story saying the incident is over.
 const OUTCOMES = [
   { kinds: ["kidnapping"], re: /\b(?:(?<!to )(?:rescue[sd]?|frees?|freed|release[sd]?)\s+(?:[\w-]+\s+){0,3}(?:victims?|captives?|hostages?|abductees?|students?|pupils?|passengers?|travell?ers?|farmers?|villagers?|worshippers?|residents?|wom[ae]n|children|persons?|people|kids)|(?:victims?|captives?|hostages?|abductees?|students?|pupils?|passengers?|travell?ers?|farmers?|villagers?|worshippers?|residents?|wom[ae]n|children|persons?|people|kids)\s+(?:[\w-]+\s+){0,3}(?:were|have been|has been|are|now)\s+(?:rescued|freed|released)|regain(?:ed|s)? (?:their )?freedom|reunited with)\b/i, text: "victims rescued or released" },
-  { kinds: ["fire", "hazard"], re: /\b(?:put out|extinguished|brought under control|contained the fire|fire was contained)\b/i, text: "fire put out" },
+  { kinds: ["fire", "hazard"], re: /\b(?:put out|extinguished|brought under control|contained the fire|fire was contained)\b|\b(?:contains?|contained|puts? out|extinguish(?:es|ed)?|quells?|quelled)\b.{0,30}\b(?:fire|inferno|blaze)\b/i, text: "fire put out" },
   { kinds: ["accident", "disaster", "hazard"], re: /\b(?:road (?:has been )?(?:re)?opened|traffic (?:has been )?restored|rescue operation (?:has )?ended|search (?:has been )?called off)\b/i, text: "rescue over / road reopened" },
 ];
 export function detectOutcome(text, typeValue) {
   return OUTCOMES.find((o) => o.kinds.includes(typeValue) && o.re.test(text))?.text || null;
+}
+
+// "‘We can’t aid terrorists killing our children’": someone's words, not a report.
+export function isQuote(title) {
+  const t = title.trim();
+  return /^[‘'“"]/.test(t) && /[’'”"]$/.test(t);
+}
+// "Police arrest two suspected kidnappers…", "Court remands 3 over…": the danger has passed.
+const AFTERMATH_RE = /^(?:[\w’'.-]+\s+){0,4}(?:arrests?|arrested|nabs?|nabbed|apprehends?|apprehended|parades?|paraded|arraigns?|arraigned|sentences?|sentenced|convicts?|convicted|remands?|remanded|jails?|jailed|bursts?|busts?|busted)\b|^suspected\b.{0,60}\b(?:arrested|nabbed|paraded|arraigned|in custody)\b/i;
+export function isAftermath(title) {
+  return AFTERMATH_RE.test(title.trim());
 }
 
 const SEV_RANK = { low: 1, medium: 2, high: 3, critical: 4 };
@@ -491,9 +507,14 @@ export function assess(raw, outlet, ctx) {
     description: describe(story, cls, place, c),
   };
   if (dup) return { ...out, decision: "merge", reason: dup.why, into: dup.report.id };
+  if (!ctx.force && isQuote(story.title)) return { ...out, decision: "drop", reason: "a quote or opinion, not a report of an incident" };
+  if (!ctx.force && isAftermath(story.title)) return { ...out, decision: "drop", reason: "arrest or court story, not a live incident" };
   // "Bandits free six victims": the incident is already over and we never posted it.
   if (outcome && !ctx.force) return { ...out, decision: "drop", reason: `already over (${outcome}), no earlier report to update` };
   if (ctx.force) return { ...out, decision: "publish", reason: "published by an admin (Publish anyway)" };
+  // "ADC alleges…", "claims 2 killed": one side's claim; let an admin decide.
+  if (/\b(?:alleges?|alleged(?! to)|claims?)\b/i.test(story.title) && score >= publishAt)
+    return { ...out, decision: "near", reason: "a claim by one side; check before publishing" };
   if (score >= publishAt) return { ...out, decision: "publish", reason: `score ${score}` };
   if (score >= Math.min(NEAR_MISS_SCORE, publishAt - 10)) return { ...out, decision: "near", reason: `score ${score} (needs ${publishAt})` };
   return { ...out, decision: "drop", reason: `low score ${score}` };
