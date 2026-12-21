@@ -1,20 +1,14 @@
 // Distance helpers for "Near me".
+import { tr } from "../i18n";
 
 // Great-circle distance between two {lat, lng} points, in kilometres.
-export function distanceKm(a, b) {
-  const R = 6371;
-  const toRad = (d) => (d * Math.PI) / 180;
-  const dLat = toRad(b.lat - a.lat);
-  const dLng = toRad(b.lng - a.lng);
-  const h =
-    Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(h));
-}
+// Plain distance maths lives in distance.js so the news runner (Node) can use it too.
+export { distanceKm } from "./distance";
 
-export function formatDistance(km) {
-  if (km < 1) return `${Math.max(50, Math.round((km * 1000) / 50) * 50)} m away`;
-  if (km < 10) return `${km.toFixed(1)} km away`;
-  return `${Math.round(km)} km away`;
+// "350 m away", "2.4 km away"; { bare: true } leaves out "away".
+export function formatDistance(km, { bare = false } = {}) {
+  const d = km < 1 ? `${Math.max(50, Math.round((km * 1000) / 50) * 50)} m` : km < 10 ? `${km.toFixed(1)} km` : `${Math.round(km)} km`;
+  return bare ? d : tr("{0} away", d);
 }
 
 export const RADII = [
@@ -81,7 +75,7 @@ export function locate({ onFix, onFail = () => {}, maxMs = 45000, goodM = 40 } =
     timers.forEach(clearTimeout);
   };
   if (!navigator.geolocation) {
-    setTimeout(() => onFail("Your browser doesn't support location."), 0);
+    setTimeout(() => onFail(tr("Your browser doesn't support location.")), 0);
     return stop;
   }
   const take = (pos) => {

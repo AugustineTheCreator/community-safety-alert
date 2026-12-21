@@ -1,15 +1,8 @@
 import { useEffect, useState } from "react";
 import { Download, MoreVertical, Share, Shield, SquarePlus, X } from "lucide-react";
-import {
-  canPromptInstall,
-  dismissInstall,
-  installDismissed,
-  isInstalled,
-  isIos,
-  onInstallChange,
-  promptInstall,
-} from "../lib/install";
+import { canPromptInstall, dismissInstall, installDismissed, isInstalled, isIos, onInstallChange, promptInstall } from "../lib/install";
 import Sheet from "./shell/Sheet";
+import { tr } from "../i18n";
 
 function Step({ n, children }) {
   return (
@@ -35,14 +28,15 @@ export function InstallSheet({ onClose }) {
           <Shield size={28} fill="currentColor" aria-hidden="true" />
         </span>
         <div>
-          <h2 id="install-title" className="text-xl font-bold">Install Safety Alert</h2>
-          <p className="text-sm text-slate-600">Free. No app store needed.</p>
+          <h2 id="install-title" className="text-xl font-bold">
+            {tr("Install Safety Alert")}
+          </h2>
+          <p className="text-sm text-slate-600">{tr("Free. No app store needed.")}</p>
         </div>
       </div>
-      <p className="mt-3 text-sm text-slate-600">Open it in one tap from your Home Screen. It works on slow networks and shows the last reports even offline.</p>
-
+      <p className="mt-3 text-sm text-slate-600">{tr("Open it in one tap from your Home Screen. It works on slow networks and shows the last reports even offline.")}</p>
       {installed ? (
-        <p className="mt-4 rounded-xl bg-green-50 border border-green-200 text-green-800 text-sm px-3 py-2.5">It's already installed on this phone.</p>
+        <p className="mt-4 rounded-xl bg-green-50 border border-green-200 text-green-800 text-sm px-3 py-2.5">{tr("It's already installed on this phone.")}</p>
       ) : canPrompt ? (
         <button
           type="button"
@@ -52,41 +46,35 @@ export function InstallSheet({ onClose }) {
           className="mt-4 w-full h-[54px] rounded-2xl bg-blue-600 text-white text-base font-semibold flex items-center justify-center gap-2 hover:bg-blue-700"
         >
           <Download size={20} aria-hidden="true" />
-          Install app
+          {tr("Install app")}
         </button>
       ) : ios ? (
         <div className="mt-4 rounded-2xl bg-slate-50 border border-slate-200 p-4">
-          <p className="text-sm font-semibold mb-3">On iPhone, in Safari:</p>
+          <p className="text-sm font-semibold mb-3">{tr("On iPhone, in Safari:")}</p>
           <ol className="space-y-2.5">
             <Step n={1}>
-              Tap <Share size={15} className="inline -mt-1 text-blue-600" aria-label="Share" /> <b>Share</b> at the bottom of the screen.
+              {tr("Tap")} <Share size={15} className="inline -mt-1 text-blue-600" aria-label={tr("Share")} /> {tr("{0} at the bottom of the screen.", <b>{tr("Share")}</b>)}
             </Step>
             <Step n={2}>
-              Choose <SquarePlus size={15} className="inline -mt-1" aria-hidden="true" /> <b>Add to Home Screen</b>.
+              {tr("Choose")} <SquarePlus size={15} className="inline -mt-1" aria-hidden="true" /> <b>{tr("Add to Home Screen")}</b>.
             </Step>
-            <Step n={3}>
-              Tap <b>Add</b> in the top corner.
-            </Step>
+            <Step n={3}>{tr("Tap {0} in the top corner.", <b>{tr("Add")}</b>)}</Step>
           </ol>
         </div>
       ) : (
         <div className="mt-4 rounded-2xl bg-slate-50 border border-slate-200 p-4">
-          <p className="text-sm font-semibold mb-3">On Android, in Chrome:</p>
+          <p className="text-sm font-semibold mb-3">{tr("On Android, in Chrome:")}</p>
           <ol className="space-y-2.5">
             <Step n={1}>
-              Tap <MoreVertical size={15} className="inline -mt-1" aria-label="the menu" /> at the top right.
+              {tr("Tap")} <MoreVertical size={15} className="inline -mt-1" aria-label={tr("the menu")} /> {tr("at the top right.")}
             </Step>
-            <Step n={2}>
-              Choose <b>Add to Home screen</b> or <b>Install app</b>.
-            </Step>
-            <Step n={3}>
-              Tap <b>Install</b>.
-            </Step>
+            <Step n={2}>{tr("Choose {0} or {1}.", <b>{tr("Add to Home screen")}</b>, <b>{tr("Install app")}</b>)}</Step>
+            <Step n={3}>{tr("Tap {0}.", <b>{tr("Install")}</b>)}</Step>
           </ol>
         </div>
       )}
       <button type="button" onClick={onClose} className="mt-3 w-full h-12 rounded-2xl text-slate-600 font-semibold hover:bg-slate-50">
-        {canPrompt ? "Not now" : "Got it"}
+        {canPrompt ? tr("Not now") : tr("Got it")}
       </button>
     </Sheet>
   );
@@ -99,17 +87,17 @@ export default function InstallStrip() {
   if (hidden) return null;
   return (
     <>
-      <section aria-label="Install the app" className="bg-white border border-blue-200 rounded-2xl py-2 pl-2.5 pr-2 flex items-center gap-2.5">
+      <section aria-label={tr("Install the app")} className="bg-white border border-blue-200 rounded-2xl py-2 pl-2.5 pr-2 flex items-center gap-2.5">
         <span className="h-[34px] w-[34px] shrink-0 rounded-[10px] bg-blue-600 text-white flex items-center justify-center">
           <Shield size={18} fill="currentColor" aria-hidden="true" />
         </span>
-        <p className="flex-1 text-[13px] font-semibold text-blue-900 leading-tight">Add Safety Alert to your Home Screen</p>
+        <p className="flex-1 text-[13px] font-semibold text-blue-900 leading-tight">{tr("Add Safety Alert to your Home Screen")}</p>
         <button type="button" onClick={() => setOpen(true)} className="h-[34px] px-3.5 rounded-full bg-blue-600 text-white text-[13px] font-semibold">
-          Install
+          {tr("Install")}
         </button>
         <button
           type="button"
-          aria-label="Not now"
+          aria-label={tr("Not now")}
           onClick={() => {
             dismissInstall();
             setHidden(true);

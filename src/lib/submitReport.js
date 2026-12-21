@@ -10,13 +10,14 @@ import { db } from "../firebase";
 import { getCategory, getSeverity, hasValidCoords } from "../constants/categories";
 import { firstName } from "../state/appState";
 import { cleanArea } from "./areaTag";
+import { tr, trn } from "../i18n";
 
 export const MEMBER_COOLDOWN_SECONDS = 60; // matches firestore.rules
 export const GUEST_COOLDOWN_SECONDS = 24 * 60 * 60; // matches firestore.rules
 
 export class RateLimitError extends Error {
   constructor(secondsLeft, guest) {
-    super(`Please wait before posting another report`);
+    super(tr("Please wait before posting another report"));
     this.name = "RateLimitError";
     this.secondsLeft = secondsLeft;
     this.guest = guest;
@@ -34,10 +35,10 @@ export class MissingLocationError extends Error {
 export function waitText(seconds) {
   if (seconds >= 3600) {
     const h = Math.ceil(seconds / 3600);
-    return `in ${h} hour${h === 1 ? "" : "s"}`;
+    return trn(h, "in {0} hour", "in {0} hours");
   }
-  if (seconds >= 90) return `in ${Math.ceil(seconds / 60)} minutes`;
-  return `in ${seconds} seconds`;
+  if (seconds >= 90) return tr("in {0} minutes", Math.ceil(seconds / 60));
+  return tr("in {0} seconds", seconds);
 }
 
 // Seconds until this user may post again (0 = now). Best-effort: the rules are the real check.
@@ -107,9 +108,9 @@ export async function submitReport(user, data, { hideName = false, quick = false
 export function reporterLabel(r) {
   if (r.reporterKind === "news") {
     const n = r.source?.outlets?.length || 1;
-    return `the news (${r.source?.outlet || "news report"}${n > 1 ? ` +${n - 1} more` : ""})`;
+    return tr("the news ({0})", (r.source?.outlet || tr("news report")) + (n > 1 ? tr(" +{0} more", n - 1) : ""));
   }
-  if (r.reporterKind === "guest") return "an unverified guest";
-  if (r.reporterKind === "member") return r.reporterName && !r.hideName ? r.reporterName : "a verified member";
-  return "a community member"; // reports from before accounts were required
+  if (r.reporterKind === "guest") return tr("an unverified guest");
+  if (r.reporterKind === "member") return r.reporterName && !r.hideName ? r.reporterName : tr("a verified member");
+  return tr("a community member"); // reports from before accounts were required
 }

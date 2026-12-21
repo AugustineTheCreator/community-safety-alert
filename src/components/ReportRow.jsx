@@ -5,6 +5,7 @@ import { distanceFromArea } from "../lib/area";
 import { formatDistance } from "../lib/geo";
 import { placeLabel, timeAgo } from "../lib/format";
 import { CategoryIcon } from "./ui";
+import { tr } from "../i18n";
 
 const SEV_PILL = {
   critical: "bg-red-600 text-white",
@@ -18,7 +19,7 @@ export function SeverityPill({ severity, showLow = false, size = "sm" }) {
   const s = getSeverity(severity);
   if (!showLow && s.rank < 3) return null;
   const box = size === "md" ? "h-[26px] px-2.5 text-xs inline-flex items-center" : "text-[11px] px-2 py-0.5";
-  return <span className={`shrink-0 font-semibold rounded-full ${box} ${SEV_PILL[s.value]}`}>{s.label}</span>;
+  return <span className={`shrink-0 font-semibold rounded-full ${box} ${SEV_PILL[s.value]}`}>{tr(s.label)}</span>;
 }
 
 // One report in a list: category tile, title, description, place · time · distance · confirmations.
@@ -30,39 +31,31 @@ export default function ReportRow({ report, area }) {
   const meta = [placeLabel(report), timeAgo(report.createdAt), dist !== null ? formatDistance(dist).replace(" away", "") : null];
   return (
     <li>
-      <Link
-        to={`/report/${report.id}`}
-        className={`flex gap-3 px-3.5 py-3 hover:bg-slate-50 transition ${over ? "opacity-60" : ""}`}
-      >
-        <span
-          className="h-10 w-10 shrink-0 rounded-xl flex items-center justify-center text-white"
-          style={{ background: cat.colorHex }}
-        >
+      <Link to={`/report/${report.id}`} className={`flex gap-3 px-3.5 py-3 hover:bg-slate-50 transition ${over ? "opacity-60" : ""}`}>
+        <span className="h-10 w-10 shrink-0 rounded-xl flex items-center justify-center text-white" style={{ background: cat.colorHex }}>
           <CategoryIcon typeValue={cat.value} size={20} />
         </span>
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-            <p className="text-sm font-semibold truncate">{cat.short}</p>
+            <p className="text-sm font-semibold truncate">{tr(cat.short)}</p>
             {over ? (
-              <span className="shrink-0 text-[11px] font-semibold rounded-full px-2 py-0.5 bg-slate-100 text-slate-600">Probably over</span>
+              <span className="shrink-0 text-[11px] font-semibold rounded-full px-2 py-0.5 bg-slate-100 text-slate-600">{tr("Probably over")}</span>
             ) : (
               <SeverityPill severity={report.severity} />
             )}
-            {report.reporterKind === "guest" && (
-              <span className="shrink-0 text-[11px] font-semibold rounded-full px-2 py-0.5 bg-amber-100 text-amber-800">Unverified guest</span>
-            )}
+            {report.reporterKind === "guest" && <span className="shrink-0 text-[11px] font-semibold rounded-full px-2 py-0.5 bg-amber-100 text-amber-800">{tr("Unverified guest")}</span>}
             {report.reporterKind === "news" && !report.source?.record && (
-              <span className="shrink-0 text-[11px] font-semibold rounded-full px-2 py-0.5 bg-indigo-100 text-indigo-800">From the news</span>
+              <span className="shrink-0 text-[11px] font-semibold rounded-full px-2 py-0.5 bg-indigo-100 text-indigo-800">{tr("From the news")}</span>
             )}
-            {report.source?.record && <span className="shrink-0 text-[11px] font-semibold rounded-full px-2 py-0.5 bg-slate-800 text-white">On record</span>}
+            {report.source?.record && <span className="shrink-0 text-[11px] font-semibold rounded-full px-2 py-0.5 bg-slate-800 text-white">{tr("On record")}</span>}
             {report.reporterKind !== "news" && report.newsLinks?.length > 0 && (
-              <span className="shrink-0 text-[11px] font-semibold rounded-full px-2 py-0.5 bg-indigo-100 text-indigo-800">In the news</span>
+              <span className="shrink-0 text-[11px] font-semibold rounded-full px-2 py-0.5 bg-indigo-100 text-indigo-800">{tr("In the news")}</span>
             )}
           </div>
           <p className="mt-0.5 text-[13px] text-slate-700 line-clamp-2 break-words">{report.description}</p>
           <p className="mt-1 text-xs text-slate-500 truncate">
             {meta.filter(Boolean).join(" · ")}
-            {n > 0 && <span className="text-green-700 font-semibold"> · {n} confirmed</span>}
+            {n > 0 && <span className="text-green-700 font-semibold">{tr("· {0} confirmed", n)}</span>}
           </p>
         </div>
       </Link>
