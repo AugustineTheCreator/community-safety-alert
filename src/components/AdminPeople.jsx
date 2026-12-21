@@ -342,14 +342,14 @@ function PersonPanel({ person: p, members, onClose, onChanged }) {
   );
 }
 
-export default function AdminPeople() {
+export default function AdminPeople({ initialUid = null }) {
   const { user } = useAuth();
   const [data, setData] = useState(null);
   const [error, setError] = useState(false);
   const [q, setQ] = useState("");
   const [group, setGroup] = useState("all");
   const [sort, setSort] = useState("joined");
-  const [openUid, setOpenUid] = useState(null);
+  const [openUid, setOpenUid] = useState(initialUid);
   const [limit, setLimit] = useState(50);
 
   const load = useCallback(async () => {

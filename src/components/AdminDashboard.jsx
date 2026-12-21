@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { BarChart3, EyeOff, Newspaper, Settings, Trash2, Flag, History, ListChecks, Lock, MapPin, ShieldCheck, UserRound, Users } from "lucide-react";
+import { BarChart3, Search, EyeOff, Newspaper, Settings, Trash2, Flag, History, ListChecks, Lock, MapPin, ShieldCheck, UserRound, Users } from "lucide-react";
 import { Link } from "react-router-dom";
 import { collection, onSnapshot, query, where } from "firebase/firestore";
 import { DEFAULT_PERIOD, PERIODS, periodCutoff } from "../lib/periods";
@@ -18,6 +18,7 @@ import AdminPeople from "./AdminPeople";
 import AdminBin from "./AdminBin";
 import AdminNews from "./AdminNews";
 import AdminSettings from "./AdminSettings";
+import AdminSearch from "./AdminSearch";
 import BulkBar, { SelectAllRow, SelectBox } from "./BulkBar";
 import { reportActions, useSelection } from "../lib/bulkActions";
 import * as bulk from "../lib/bulk";
@@ -256,6 +257,7 @@ export default function AdminDashboard() {
   const [upgrading, setUpgrading] = useState(false);
   const [period, setPeriod] = useState(DEFAULT_PERIOD);
   const [view, setView] = useState("review"); // "review" | "reports" | "activity"
+  const [personUid, setPersonUid] = useState(null); // opened from Search
 
   useEffect(() => {
     if (!isStaff) return;
@@ -356,6 +358,7 @@ export default function AdminDashboard() {
 
       <div className="flex gap-1 bg-slate-200 p-1 rounded-full self-start w-fit max-w-full overflow-x-auto" role="tablist" aria-label="Admin sections">
         {[
+          { value: "search", label: "Search", icon: Search, adminOnly: true },
           { value: "review", label: "Review", icon: ShieldCheck },
           { value: "reports", label: "All", icon: ListChecks },
           { value: "people", label: "People", icon: UserRound, adminOnly: true },
@@ -369,7 +372,10 @@ export default function AdminDashboard() {
             key={t.value}
             role="tab"
             aria-selected={view === t.value}
-            onClick={() => setView(t.value)}
+            onClick={() => {
+              setPersonUid(null);
+              setView(t.value);
+            }}
             className={`px-3.5 sm:px-5 py-2 rounded-full text-sm font-medium transition inline-flex items-center gap-1.5 whitespace-nowrap ${
               view === t.value ? "bg-blue-600 text-white shadow-md" : "text-gray-700 hover:bg-gray-300"
             }`}
@@ -384,7 +390,16 @@ export default function AdminDashboard() {
 
       {isAdmin && view === "activity" && <AdminActivity />}
       {isAdmin && view === "stats" && <AdminStats />}
-      {isAdmin && view === "people" && <AdminPeople />}
+      {isAdmin && view === "people" && <AdminPeople key={personUid || "all"} initialUid={personUid} />}
+      {isAdmin && view === "search" && (
+        <AdminSearch
+          onEditReport={setEditing}
+          onOpenPerson={(uid) => {
+            setPersonUid(uid);
+            setView("people");
+          }}
+        />
+      )}
       {isAdmin && view === "bin" && <AdminBin />}
       {isAdmin && view === "news" && <AdminNews />}
       {isAdmin && view === "settings" && <AdminSettings onNotice={setNotice} />}

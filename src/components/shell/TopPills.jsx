@@ -1,4 +1,4 @@
-import { ChevronDown, MapPin } from "lucide-react";
+import { ChevronDown, MapPin, Search } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../auth/authContext";
 import { firstName, useAppState } from "../../state/appState";
@@ -62,7 +62,16 @@ export function AccountPill() {
 export default function TopPills() {
   return (
     <div className="flex items-center justify-between gap-2">
-      <AreaPill />
+      <div className="min-w-0 flex items-center gap-2">
+        <AreaPill />
+        <Link
+          to="/reports?search=1"
+          aria-label="Search reports"
+          className="shrink-0 h-10 w-10 rounded-full border border-slate-200 bg-white flex items-center justify-center text-slate-700 hover:bg-slate-50"
+        >
+          <Search size={18} aria-hidden="true" />
+        </Link>
+      </div>
       <AccountPill />
     </div>
   );

@@ -41,6 +41,31 @@ const REPORT_COLUMNS = [
   { label: "In Bin", value: (r) => (isBinned(r) ? "Yes" : "") },
 ];
 
+// Near misses and skipped stories come from the saved runs (the last 7 days, about 336 runs).
+const STORY_COLUMNS = [
+  { label: "Seen at", value: (s) => (s.runAt ? new Date(s.runAt) : null) },
+  { label: "Headline", value: (s) => s.title || "" },
+  { label: "Outlet", value: (s) => s.outlet || "" },
+  { label: "Type", value: (s) => (s.category ? getCategory(s.category).label : "") },
+  { label: "Place", value: (s) => s.place || "" },
+  { label: "Score", value: (s) => s.confidence ?? "" },
+  { label: "Reason", value: (s) => s.reason || "" },
+  { label: "Link", value: (s) => s.url || "" },
+];
+async function exportStories(kind) {
+  const runs = await loadRuns(336);
+  const seen = new Set();
+  const rows = [];
+  for (const r of runs) {
+    for (const s of r[kind] || []) {
+      if (!s.url || seen.has(s.url)) continue;
+      seen.add(s.url);
+      rows.push({ ...s, runAt: msOf(r.at) });
+    }
+  }
+  downloadCsv(kind === "near" ? "news-near-misses" : "news-skipped", rows, STORY_COLUMNS);
+}
+
 const REQUEST_TEXT = { pending: "Queued: posts on the next run", done: "Posted", failed: "Couldn't post" };
 
 function StoryList({ items, empty, requests, onPublish }) {
@@ -396,10 +421,13 @@ export default function AdminNews() {
         title="Near misses"
         subtitle="Looked like incidents but scored below 50, so they weren't published."
         action={
+          <div className="flex gap-2">
+          <ExportButton label="Export" onClick={() => exportStories("near")} />
           <button type="button" onClick={refreshRuns} className="h-9 px-3 rounded-xl border border-slate-300 bg-white text-[13px] font-semibold inline-flex items-center gap-1.5">
             <RefreshCw size={15} aria-hidden="true" />
             Refresh
           </button>
+          </div>
         }
       >
         <div className={card}>
@@ -407,7 +435,11 @@ export default function AdminNews() {
         </div>
       </Section>
 
-      <Section title="Skipped incidents" subtitle="Matched an incident word but were skipped: too old, no Nigerian place, or already reported.">
+      <Section
+        title="Skipped incidents"
+        subtitle="Matched an incident word but were skipped: too old, no Nigerian place, or already reported."
+        action={<ExportButton onClick={() => exportStories("dropped")} />}
+      >
         <div className={card}>
           <StoryList items={dropped} empty={runs ? "None in recent runs." : "Loading…"} requests={requestByUrl} onPublish={publishAnyway} />
         </div>
