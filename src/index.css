@@ -28,6 +28,10 @@ body { -webkit-tap-highlight-color: transparent; }
 
 /* Room for the floating tab bar and the phone's home indicator. */
 .pb-nav { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
+/* Desktop: no tab bar at the bottom (the sidebar replaces it). */
+@media (min-width: 1024px) {
+  .pb-nav { padding-bottom: 48px; }
+}
 .bottom-safe { bottom: calc(18px + env(safe-area-inset-bottom)); }
 
 @keyframes csa-drop { from { transform: translateY(-120%); opacity: 0; } to { transform: none; opacity: 1; } }

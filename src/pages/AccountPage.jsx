@@ -173,7 +173,7 @@ export default function AccountPage() {
   const since = user.createdAt ? new Date(user.createdAt).toLocaleDateString(undefined, { month: "short", year: "numeric" }) : "—";
 
   return (
-    <div className="max-w-lg mx-auto px-4 pt-[calc(20px+env(safe-area-inset-top))] pb-10 space-y-3.5">
+    <div className="max-w-lg lg:max-w-3xl mx-auto px-4 lg:px-8 pt-[calc(20px+env(safe-area-inset-top))] lg:pt-8 pb-10 space-y-3.5">
       <PageHeader title={tr("Your account")} />
       <section className="bg-white border border-slate-200 rounded-[20px] p-4 space-y-3.5">
         <div className="flex items-center gap-3">
