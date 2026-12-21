@@ -1,5 +1,4 @@
 {
-"Edit your report": "Dezie akụkọ gị",
 "Incident Type": "Ụdị ihe mere",
 "Severity": "Otu ọ dị njọ",
 "Description": "Nkọwa",
@@ -445,5 +444,8 @@
 "Urgent today": "Ngwa ngwa taa",
 "Still going on": "Ọ ka na-aga n'ihu",
 "On the map": "Na maapụ",
-"Open the map": "Mepee maapụ"
+"Open the map": "Mepee maapụ",
+"Getting the latest version…": "Anyị na-ebute ụdị kacha ọhụrụ…",
+"You're on the latest version": "Ị nọ n'ụdị kacha ọhụrụ",
+"Everything looks good.": "Ihe niile dị mma."
 }
