@@ -1,7 +1,7 @@
-// Alerts (stage 1, free): areas you watch + an in-app feed. Phone notifications come later.
+// Alerts: areas you watch, phone notifications for them, and an in-app feed.
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { BellRing, CloudRainWind, Plus, ShieldCheck, X } from "lucide-react";
+import { BellOff, BellRing, CloudRainWind, Loader2, Plus, ShieldCheck, X } from "lucide-react";
 import { useAlerts } from "../lib/alertsContext";
 import { getCategory } from "../constants/categories";
 import { MAX_WATCHED } from "../lib/watch";
@@ -10,6 +10,8 @@ import { CategoryIcon } from "../components/ui";
 import AreaPicker from "../components/AreaPicker";
 import Sheet from "../components/shell/Sheet";
 import TabHeader from "../components/shell/TabHeader";
+import { useAuth } from "../auth/authContext";
+import { disablePush, enablePush, isIos, pushStatus, showTestNotification } from "../lib/push";
 
 const NAMES = ["Home", "Work", "School", "Family", "Other"];
 
@@ -35,6 +37,82 @@ function AddAreaSheet({ onAdd, onClose, taken }) {
       </div>
       <AreaPicker submitLabel="Watch this area" onChoose={(a) => onAdd({ ...a, id: `${Date.now()}`, name })} />
     </Sheet>
+  );
+}
+
+const PUSH_TEXT = {
+  "install-first": {
+    title: "Add the app to your Home Screen first",
+    detail: "On iPhone, notifications only work from the installed app: tap Share, then “Add to Home Screen”, and open it from there.",
+  },
+  unsupported: { title: "This browser can't show notifications", detail: "Open the app in Chrome (or install it) to get phone notifications." },
+  denied: {
+    title: "Notifications are blocked",
+    detail: "Allow notifications for this site in your browser's settings (the lock icon next to the address), then come back here.",
+  },
+  off: { title: "Phone notifications", detail: "Get urgent reports in the areas you watch, even when the app is closed. They can arrive up to 30 minutes after a report." },
+  on: { title: "Phone notifications are on", detail: "For High and Critical reports in the areas you watch. They can arrive up to 30 minutes after a report." },
+};
+
+function PushCard({ watched }) {
+  const { user } = useAuth();
+  const [status, setStatus] = useState(pushStatus);
+  const [busy, setBusy] = useState("");
+  const [msg, setMsg] = useState(null);
+  const text = PUSH_TEXT[status];
+  async function run(kind, fn) {
+    setBusy(kind);
+    setMsg(null);
+    try {
+      await fn();
+    } catch (err) {
+      console.warn("[push]", err);
+      setMsg({ error: true, text: err?.message || "Something went wrong. Please try again." });
+    } finally {
+      setStatus(pushStatus());
+      setBusy("");
+    }
+  }
+  const btn = "h-9 px-3.5 rounded-full text-[13px] font-semibold inline-flex items-center gap-1.5 disabled:opacity-60";
+  return (
+    <section className="bg-white border border-slate-200 rounded-[20px] p-3.5 space-y-2.5">
+      <div className="flex items-start gap-3">
+        <span className={`h-10 w-10 shrink-0 rounded-xl flex items-center justify-center ${status === "on" ? "bg-blue-100 text-blue-700" : "bg-slate-100 text-slate-600"}`}>
+          {status === "denied" || status === "unsupported" ? <BellOff size={20} aria-hidden="true" /> : <BellRing size={20} aria-hidden="true" />}
+        </span>
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-semibold">{text.title}</p>
+          <p className="text-xs text-slate-500 leading-snug">{text.detail}</p>
+        </div>
+      </div>
+      {status === "off" && (
+        <button type="button" disabled={!!busy} onClick={() => run("on", () => enablePush(user, watched))} className={`${btn} bg-blue-600 text-white`}>
+          {busy === "on" && <Loader2 size={15} className="animate-spin" aria-hidden="true" />}
+          Turn on notifications
+        </button>
+      )}
+      {status === "on" && (
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={!!busy}
+            onClick={() => run("test", async () => {
+              await showTestNotification();
+              setMsg({ text: "Test sent. If nothing appeared, check that notifications are allowed for this app." });
+            })}
+            className={`${btn} border border-slate-300 bg-white`}
+          >
+            Send a test
+          </button>
+          <button type="button" disabled={!!busy} onClick={() => run("off", disablePush)} className={`${btn} border border-slate-300 bg-white text-slate-700`}>
+            Turn off
+          </button>
+        </div>
+      )}
+      {status === "on" && watched.length === 0 && <p className="text-xs text-amber-700">Add an area above to start getting notifications.</p>}
+      {status === "off" && isIos() && <p className="text-xs text-slate-500">Needs iOS 16.4 or newer.</p>}
+      {msg && <p className={`text-xs ${msg.error ? "text-rose-700" : "text-green-700"}`}>{msg.text}</p>}
+    </section>
   );
 }
 
@@ -124,15 +202,7 @@ export default function AlertsPage() {
         <p className="text-xs text-slate-500">High and Critical reports · weather warnings · updates on your reports</p>
       </section>
 
-      <section className="bg-white border border-slate-200 rounded-[20px] p-3.5 flex items-center gap-3">
-        <span className="h-10 w-10 shrink-0 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center">
-          <BellRing size={20} aria-hidden="true" />
-        </span>
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold">Phone notifications are coming soon</p>
-          <p className="text-xs text-slate-500 leading-snug">Your watched areas will carry over, so there's nothing to set up again.</p>
-        </div>
-      </section>
+      <PushCard watched={watched} />
 
       {items.length === 0 && (
         <div className="bg-white border border-slate-200 rounded-[20px] p-6 text-center">

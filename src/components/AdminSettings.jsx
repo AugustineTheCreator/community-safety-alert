@@ -6,6 +6,7 @@ import { saveAutoClose, watchAutoClose, watchAutoCloseState } from "../lib/autoC
 import { AUTO_CLOSE_KINDS, DEFAULT_AUTO_CLOSE, MAX_HOURS, MIN_HOURS, hoursText } from "../lib/autoCloseRule";
 import { MAX_AGE, PUBLISH_SCORE, saveNewsSettings, watchNewsSettings } from "../lib/newsRunner";
 import { timeAgo } from "../lib/format";
+import { isVapidKey, savePushKey, watchPushSettings, watchPushState } from "../lib/pushAdmin";
 
 const PROVIDER_OPTIONS = [
   {
@@ -306,9 +307,74 @@ function NewsLimits({ onNotice }) {
   );
 }
 
+function PushSettings({ onNotice }) {
+  const { user } = useAuth();
+  const [saved, setSaved] = useState(null);
+  const [draft, setDraft] = useState("");
+  const [state, setState] = useState(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(
+    () =>
+      watchPushSettings((s) => {
+        setSaved(s.vapidKey || "");
+        setDraft((d) => d || s.vapidKey || "");
+      }),
+    []
+  );
+  useEffect(() => watchPushState(setState), []);
+  if (saved === null) return null;
+  const key = draft.trim();
+  const valid = !key || isVapidKey(key);
+  async function save() {
+    setBusy(true);
+    try {
+      await savePushKey(user, key);
+      onNotice({ kind: "success", text: key ? "Web push key saved. People can now turn on phone notifications in Alerts." : "Phone notifications switched off." });
+    } catch (err) {
+      console.error(err);
+      onNotice({ kind: "error", text: "Couldn't save. Check that the latest rules are published." });
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className={`${card} space-y-3`}>
+      <div>
+        <h3 className="text-sm font-semibold text-gray-700">Phone notifications</h3>
+        <p className="text-xs text-gray-600 mt-1">
+          Free, through Firebase Cloud Messaging. Paste the public key from Firebase console → Project settings → Cloud Messaging → Web Push certificates
+          (“Key pair”). Leave it empty to switch notifications off.
+        </p>
+      </div>
+      <input
+        type="text"
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        placeholder="Web push key pair (starts with B…)"
+        aria-label="Web push key"
+        spellCheck={false}
+        autoComplete="off"
+        className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm font-mono bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+      />
+      {!valid && <p className="text-xs text-rose-700">That doesn't look like a web push key. Copy the whole “Key pair” value.</p>}
+      <button type="button" disabled={busy || !valid || key === saved} onClick={save} className="h-10 px-4 rounded-xl bg-blue-600 text-white text-sm font-semibold disabled:opacity-50">
+        {busy ? "Saving…" : "Save key"}
+      </button>
+      <p className="text-xs text-gray-600">
+        {!saved
+          ? "Off: no key saved yet."
+          : !state
+            ? "On. The sender runs with the news runner every 30 minutes; nothing sent yet."
+            : `On · ${state.phones ?? 0} phone${state.phones === 1 ? "" : "s"} signed up · last check ${timeAgo(state.at)}: ${state.sent ?? 0} sent${state.failed ? `, ${state.failed} failed` : ""}${state.error ? ` · ${state.error}` : ""}`}
+      </p>
+    </section>
+  );
+}
+
 export default function AdminSettings({ onNotice }) {
   return (
     <div className="space-y-4 max-w-3xl">
+      <PushSettings onNotice={onNotice} />
       <AutoCloseSettings onNotice={onNotice} />
       <NewsLimits onNotice={onNotice} />
       <AddressLookupSettings onNotice={onNotice} />
