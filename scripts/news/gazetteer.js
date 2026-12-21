@@ -15,7 +15,9 @@ const require = createRequire(import.meta.url);
 const stateName = (s) => (s.name === "Abuja (FCT)" ? "FCT" : s.name);
 // These state names are also ordinary words or other countries, so they only count as
 // "X State" ("Niger State", "Delta State").
-const STATE_NEEDS_SUFFIX = new Set(["Niger", "Delta", "Rivers", "Plateau", "Cross River", "Imo", "Edo", "Ondo", "Oyo", "Kogi"]);
+const STATE_NEEDS_SUFFIX = new Set(["Niger", "Delta", "Rivers", "Plateau", "Cross River"]);
+// Other names papers use for big places.
+const EXTRA_ALIASES = { "Port Harcourt": ["P'Harcourt", "P’Harcourt", "Port-Harcourt"], Festac: ["FESTAC Town", "Festac Town"] };
 
 function nearestState(lat, lng) {
   let best = null;
@@ -147,6 +149,10 @@ export function loadGazetteer(cities = null) {
   }
 
   const result = { entries, states };
+  for (const e of result.entries) {
+    const extra = EXTRA_ALIASES[e.name];
+    if (extra) e.aliases = [...new Set([...e.aliases, ...extra])];
+  }
   if (!cities) cache = result;
   return result;
 }
