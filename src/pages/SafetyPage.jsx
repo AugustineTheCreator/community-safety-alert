@@ -1,6 +1,6 @@
 // Safety tab: safety tips, how reporting works, and why to have an account.
 import { Link, useSearchParams } from "react-router-dom";
-import { BadgeCheck, HeartHandshake, Newspaper, UserRound, UserRoundX } from "lucide-react";
+import { BadgeCheck, HeartHandshake, Languages, Newspaper, UserRound, UserRoundX } from "lucide-react";
 import { ACCOUNT_REASONS, REPORTING_GUIDE, REPORT_SOURCES, SAFETY_TIPS } from "../constants/safety";
 import { NewsExplainerList } from "../components/NewsExplainer";
 import { SafeExplainerList, SafeFlowPicture } from "../components/SafeExplainer";
@@ -13,8 +13,15 @@ import { useState } from "react";
 import { useMyPeople } from "../lib/myPeople";
 import ImSafeSheet from "../components/ImSafeSheet";
 import { ExplainerSection } from "../components/Explainer";
+import { availableLanguages, languageInfo, tr } from "../i18n";
+import LanguageSheet from "../components/LanguageSheet";
+import { useLangSheetState } from "../lib/useLangSheet";
 
-const SOURCE_ICON = { member: { icon: UserRound, tone: "bg-blue-100 text-blue-700" }, guest: { icon: UserRoundX, tone: "bg-amber-100 text-amber-800" }, news: { icon: Newspaper, tone: "bg-indigo-100 text-indigo-700" } };
+const SOURCE_ICON = {
+  member: { icon: UserRound, tone: "bg-blue-100 text-blue-700" },
+  guest: { icon: UserRoundX, tone: "bg-amber-100 text-amber-800" },
+  news: { icon: Newspaper, tone: "bg-indigo-100 text-indigo-700" },
+};
 
 const TABS = [
   { id: "tips", label: "Safety tips" },
@@ -30,11 +37,12 @@ export default function SafetyPage() {
   const today = tipOfTheDay(SAFETY_TIPS);
   const [myPeople] = useMyPeople();
   const [peopleOpen, setPeopleOpen] = useState(false);
+  const [langOpen, setLangOpen] = useLangSheetState();
 
   return (
     <div className="max-w-lg mx-auto px-4 pt-[calc(20px+env(safe-area-inset-top))] pb-nav space-y-3.5">
-      <TabHeader title="Safety" subtitle="Tips, how reporting works, and your account" />
-      <div role="tablist" aria-label="Sections" className="grid grid-cols-3 bg-slate-200 rounded-full p-[3px]">
+      <TabHeader title={tr("Safety")} subtitle={tr("Tips, how reporting works, and your account")} />
+      <div role="tablist" aria-label={tr("Sections")} className="grid grid-cols-3 bg-slate-200 rounded-full p-[3px]">
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -44,18 +52,16 @@ export default function SafetyPage() {
             onClick={() => setParams(t.id === "tips" ? {} : { tab: t.id }, { replace: true })}
             className={`h-[34px] rounded-full text-[13px] font-semibold ${tab === t.id ? "bg-white text-ink shadow-sm" : "text-slate-600"}`}
           >
-            {t.label}
+            {tr(t.label)}
           </button>
         ))}
       </div>
-
       <EmergencyNumbers />
-
       {tab === "tips" && (
         <>
           <div className="rounded-[20px] p-4 text-white" style={{ background: today.color }}>
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-white/80">Tip of the day · {today.title}</p>
-            <p className="mt-1 text-[15px] font-semibold leading-snug">{today.tip}</p>
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-white/80">{tr("Tip of the day · {0}", tr(today.title))}</p>
+            <p className="mt-1 text-[15px] font-semibold leading-snug">{tr(today.tip)}</p>
           </div>
           <ul className="bg-white border border-slate-200 rounded-[20px] overflow-hidden divide-y divide-slate-100">
             {SAFETY_TIPS.map((t) => (
@@ -64,8 +70,8 @@ export default function SafetyPage() {
                   <t.icon size={20} aria-hidden="true" />
                 </span>
                 <div>
-                  <p className="text-sm font-semibold">{t.title}</p>
-                  <p className="text-[13px] text-slate-600 leading-snug">{t.tip}</p>
+                  <p className="text-sm font-semibold">{tr(t.title)}</p>
+                  <p className="text-[13px] text-slate-600 leading-snug">{tr(t.tip)}</p>
                 </div>
               </li>
             ))}
@@ -73,95 +79,104 @@ export default function SafetyPage() {
           <section id="safe" aria-labelledby="safe-title" className="bg-white border border-slate-200 rounded-[20px] p-3.5 space-y-3">
             <h2 id="safe-title" className="text-[15px] font-bold flex items-center gap-2">
               <HeartHandshake size={18} className="text-green-600" aria-hidden="true" />
-              How “I'm safe” works
+              {tr("How “I'm safe” works")}
             </h2>
             <SafeFlowPicture />
             <SafeExplainerList />
             <button type="button" onClick={() => setPeopleOpen(true)} className="w-full h-11 rounded-xl bg-green-600 text-white text-sm font-semibold">
-              {myPeople.length ? `My people (${myPeople.length})` : "Set up My people"}
+              {myPeople.length ? tr("My people ({0})", myPeople.length) : tr("Set up My people")}
             </button>
           </section>
-          <h2 className="pt-1 px-1 text-[13px] font-semibold uppercase tracking-wide text-slate-500">Alerts and your area</h2>
+          <h2 className="pt-1 px-1 text-[13px] font-semibold uppercase tracking-wide text-slate-500">{tr("Alerts and your area")}</h2>
           <ExplainerSection id="push" />
           <ExplainerSection id="level" />
         </>
       )}
-
       {tab === "reporting" && (
         <>
-        <ol className="bg-white border border-slate-200 rounded-[20px] overflow-hidden divide-y divide-slate-100">
-          {REPORTING_GUIDE.map((g, i) => (
-            <li key={g.title} className="flex gap-3 px-3.5 py-3">
-              <span className="h-7 w-7 shrink-0 rounded-full bg-blue-100 text-blue-700 text-sm font-bold flex items-center justify-center">{i + 1}</span>
-              <div>
-                <p className="text-sm font-semibold">{g.title}</p>
-                <p className="text-[13px] text-slate-600 leading-snug">{g.text}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-
-        <section aria-labelledby="sources-title" className="space-y-2 pt-1">
-          <h2 id="sources-title" className="text-[15px] font-bold px-1">Where reports come from</h2>
-          <ul className="bg-white border border-slate-200 rounded-[20px] overflow-hidden divide-y divide-slate-100">
-            {REPORT_SOURCES.map((r) => {
-              const S = SOURCE_ICON[r.kind];
-              return (
-                <li key={r.kind} className="flex gap-3 px-3.5 py-3">
-                  <span className={`h-9 w-9 shrink-0 rounded-xl flex items-center justify-center ${S.tone}`}>
-                    <S.icon size={18} aria-hidden="true" />
-                  </span>
-                  <div>
-                    <p className="text-sm font-semibold">{r.title}</p>
-                    <p className="text-[13px] text-slate-600 leading-snug">{r.text}</p>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-
-        <section id="news" aria-labelledby="news-title" className="bg-white border border-slate-200 rounded-[20px] p-3.5 space-y-3">
-          <h2 id="news-title" className="text-[15px] font-bold flex items-center gap-2">
-            <Newspaper size={18} className="text-indigo-600" aria-hidden="true" />
-            How news reports work
-          </h2>
-          <NewsExplainerList />
-        </section>
-        <h2 className="pt-1 px-1 text-[13px] font-semibold uppercase tracking-wide text-slate-500">More about reports</h2>
-        <ExplainerSection id="buttons" />
-        <ExplainerSection id="approx" />
-        <ExplainerSection id="hideName" />
-        <ExplainerSection id="badges" />
+          <ol className="bg-white border border-slate-200 rounded-[20px] overflow-hidden divide-y divide-slate-100">
+            {REPORTING_GUIDE.map((g, i) => (
+              <li key={g.title} className="flex gap-3 px-3.5 py-3">
+                <span className="h-7 w-7 shrink-0 rounded-full bg-blue-100 text-blue-700 text-sm font-bold flex items-center justify-center">{i + 1}</span>
+                <div>
+                  <p className="text-sm font-semibold">{tr(g.title)}</p>
+                  <p className="text-[13px] text-slate-600 leading-snug">{tr(g.text)}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <section aria-labelledby="sources-title" className="space-y-2 pt-1">
+            <h2 id="sources-title" className="text-[15px] font-bold px-1">
+              {tr("Where reports come from")}
+            </h2>
+            <ul className="bg-white border border-slate-200 rounded-[20px] overflow-hidden divide-y divide-slate-100">
+              {REPORT_SOURCES.map((r) => {
+                const S = SOURCE_ICON[r.kind];
+                return (
+                  <li key={r.kind} className="flex gap-3 px-3.5 py-3">
+                    <span className={`h-9 w-9 shrink-0 rounded-xl flex items-center justify-center ${S.tone}`}>
+                      <S.icon size={18} aria-hidden="true" />
+                    </span>
+                    <div>
+                      <p className="text-sm font-semibold">{tr(r.title)}</p>
+                      <p className="text-[13px] text-slate-600 leading-snug">{tr(r.text)}</p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+          <section id="news" aria-labelledby="news-title" className="bg-white border border-slate-200 rounded-[20px] p-3.5 space-y-3">
+            <h2 id="news-title" className="text-[15px] font-bold flex items-center gap-2">
+              <Newspaper size={18} className="text-indigo-600" aria-hidden="true" />
+              {tr("How news reports work")}
+            </h2>
+            <NewsExplainerList />
+          </section>
+          <h2 className="pt-1 px-1 text-[13px] font-semibold uppercase tracking-wide text-slate-500">{tr("More about reports")}</h2>
+          <ExplainerSection id="buttons" />
+          <ExplainerSection id="approx" />
+          <ExplainerSection id="hideName" />
+          <ExplainerSection id="badges" />
         </>
       )}
-
       {tab === "account" && (
         <>
+          {availableLanguages().length > 1 && (
+            <button type="button" onClick={() => setLangOpen(true)} className="w-full bg-white border border-slate-200 rounded-[20px] px-3.5 h-14 flex items-center gap-3 text-left">
+              <Languages size={20} className="text-blue-600 shrink-0" aria-hidden="true" />
+              <span className="flex-1 text-[15px] font-medium">{tr("Language")}</span>
+              <span className="text-sm text-slate-500">
+                {languageInfo().native}
+                {languageInfo().beta ? " · Beta" : ""}
+              </span>
+            </button>
+          )}
           <ul className="bg-white border border-slate-200 rounded-[20px] overflow-hidden divide-y divide-slate-100">
             {ACCOUNT_REASONS.map((r) => (
               <li key={r.title} className="flex gap-3 px-3.5 py-3">
                 <BadgeCheck size={22} className="text-blue-600 shrink-0" aria-hidden="true" />
                 <div>
-                  <p className="text-sm font-semibold">{r.title}</p>
-                  <p className="text-[13px] text-slate-600 leading-snug">{r.text}</p>
+                  <p className="text-sm font-semibold">{tr(r.title)}</p>
+                  <p className="text-[13px] text-slate-600 leading-snug">{tr(r.text)}</p>
                 </div>
               </li>
             ))}
           </ul>
           {isGuest ? (
             <button type="button" onClick={() => openSignIn("account")} className="w-full h-[52px] rounded-2xl bg-blue-600 text-white font-semibold">
-              Sign in / Sign up
+              {tr("Sign in / Sign up")}
             </button>
           ) : (
             <Link to="/account" className="w-full h-[52px] rounded-2xl border border-slate-300 bg-white font-semibold flex items-center justify-center">
-              Go to your account
+              {tr("Go to your account")}
             </Link>
           )}
-          <p className="text-xs text-slate-500 text-center">Without an account you can still view reports, call for help, and send one emergency quick report a day.</p>
+          <p className="text-xs text-slate-500 text-center">{tr("Without an account you can still view reports, call for help, and send one emergency quick report a day.")}</p>
         </>
       )}
       {peopleOpen && <ImSafeSheet manageOnly onClose={() => setPeopleOpen(false)} />}
+      {langOpen && <LanguageSheet onClose={() => setLangOpen(false)} />}
     </div>
   );
 }

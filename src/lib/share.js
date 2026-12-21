@@ -5,6 +5,7 @@ import { db } from "../firebase";
 import { getCategory, getSeverity, getStatus } from "../constants/categories";
 import { confirmCount } from "./community";
 import { placeLabel, timeAgo } from "./format";
+import { tr, trn } from "../i18n";
 
 const APP_URL = () => `${window.location.origin}${import.meta.env.BASE_URL}`;
 
@@ -18,16 +19,16 @@ export const appUrl = () => `${APP_URL()}?s=invite`;
 
 // The message sent with a report: what, where, when, and how many people confirmed it.
 export function shareText(report) {
-  const cat = getCategory(report.typeValue).short;
+  const cat = tr(getCategory(report.typeValue).short);
   const desc = (report.description || "").length > 180 ? `${report.description.slice(0, 177)}…` : report.description || "";
   const sev = getSeverity(report.severity);
   const n = confirmCount(report);
   const when = timeAgo(report.createdAt);
   const lines = [
-    `⚠️ ${cat}${sev.rank >= 3 ? ` (${sev.label})` : ""}: ${placeLabel(report)}`,
+    `⚠️ ${cat}${sev.rank >= 3 ? ` (${tr(sev.label)})` : ""}: ${placeLabel(report)}`,
     desc,
-    `Reported ${when === "Just now" ? "just now" : when}${n > 0 ? ` · ${n} ${n === 1 ? "person" : "people"} confirmed` : ""}`,
-    "Stay safe, and pass it on to people nearby.",
+    tr("Reported {0}", when === tr("Just now") ? tr("just now") : when) + (n > 0 ? ` · ${trn(n, "{0} person confirmed", "{0} people confirmed")}` : ""),
+    tr("Stay safe, and pass it on to people nearby."),
   ];
   return lines.filter(Boolean).join("\n");
 }
@@ -50,7 +51,8 @@ export const INVITE_TEMPLATES = [
     text: "Neighbours, let's use Community Safety Alert for our area: report fires, robberies, accidents and suspicious activity in seconds, and see what others report nearby in real time. It's free 👇",
   },
 ];
-export const APP_SHARE_TEXT = INVITE_TEMPLATES[0].text;
+// Read when used, so it's in the chosen language.
+export const appShareText = () => tr(INVITE_TEMPLATES[0].text);
 
 // One block of text with the link at the end. Sent as text alone, because many apps
 // (WhatsApp on Android among them) keep only the link when given text and a link separately.
@@ -179,7 +181,7 @@ function loadImage(src) {
 
 function whenText(ts) {
   const t = ts?.toMillis ? ts.toMillis() : null;
-  if (!t) return "Just now";
+  if (!t) return tr("Just now");
   return new Date(t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Africa/Lagos" });
 }
 
@@ -237,7 +239,7 @@ export async function reportImage(report) {
   const [sb, sf] = SEV_COLORS[sev.value] || SEV_COLORS.medium;
   x += pill(ctx, x, cardTop + 50, sev.label, sb, sf) + 14;
   if (STATUS_COLORS[status]) pill(ctx, x, cardTop + 50, getStatus(status).label, ...STATUS_COLORS[status]);
-  else pill(ctx, x, cardTop + 50, "Unverified", "#f1f5f9", "#475569");
+  else pill(ctx, x, cardTop + 50, tr("Unverified"), "#f1f5f9", "#475569");
 
   ctx.fillStyle = "#0f172a";
   ctx.font = "700 56px Inter, system-ui, sans-serif";
@@ -261,7 +263,7 @@ export async function reportImage(report) {
   ctx.fillText("Community Safety Alert", 206, fy + 40);
   ctx.fillStyle = "#475569";
   ctx.font = "500 29px Inter, system-ui, sans-serif";
-  ctx.fillText("Open the app for live updates · Stay safe", 206, fy + 82);
+  ctx.fillText(tr("Open the app for live updates · Stay safe"), 206, fy + 82);
 
   return new Promise((resolve) => c.toBlob((b) => resolve(b), "image/png"));
 }
@@ -295,7 +297,7 @@ export async function inviteImage(link) {
   ctx.fillText("COMMUNITY SAFETY ALERT", 90, 310);
   ctx.fillStyle = "#fff";
   ctx.font = "800 76px Inter, system-ui, sans-serif";
-  wrap(ctx, "Know what's happening around you", W - 180, 2).forEach((l, i) => ctx.fillText(l, 90, 405 + i * 92));
+  wrap(ctx, tr("Know what's happening around you"), W - 180, 2).forEach((l, i) => ctx.fillText(l, 90, 405 + i * 92));
 
   roundRect(ctx, 50, 560, W - 100, 560, 44);
   ctx.fillStyle = "#fff";
@@ -331,7 +333,7 @@ export async function inviteImage(link) {
 
   ctx.fillStyle = "#0f172a";
   ctx.font = "700 40px Inter, system-ui, sans-serif";
-  ctx.fillText("Free · Works on any phone", 90, 1200);
+  ctx.fillText(tr("Free · Works on any phone"), 90, 1200);
   ctx.fillStyle = "#2563eb";
   ctx.font = "600 32px Inter, system-ui, sans-serif";
   let shown = String(link || "").replace(/^https?:\/\//, "").replace(/\?.*$/, "");
