@@ -363,7 +363,8 @@ service cloud.firestore {
     // runner (Admin SDK) reads them and sends the pushes. People see and change only their own.
     match /pushSubs/{id} {
       function validSub(d) {
-        return d.keys().hasOnly(['uid','token','areas','updatedAt'])
+        return d.keys().hasOnly(['uid','token','areas','daily','updatedAt'])
+          && (!('daily' in d) || d.daily is bool)
           && d.uid == request.auth.uid
           && id.matches(request.auth.uid + '_[0-9a-f]{32}')
           && d.token is string && d.token.size() > 20 && d.token.size() <= 1000

@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Eye, HeartHandshake, Mail, Megaphone, Shield, ShieldCheck, TriangleAlert, UserCheck } from "lucide-react";
+import { BarChart3, ChevronRight, Eye, HeartHandshake, Mail, Megaphone, Shield, ShieldCheck, TriangleAlert, UserCheck } from "lucide-react";
 import { getSeverity, getStatus } from "../constants/categories";
 import { hasBeenWelcomed, inArea, markWelcomed } from "../lib/area";
 import { isOver } from "../lib/community";
@@ -183,6 +183,7 @@ function Home() {
     [local]
   );
   const latest = active.slice(0, 5);
+  const urgentWeek = local.filter((r) => getSeverity(r.severity).rank >= 3).length;
   const [searching, setSearching] = useState(false);
   const [safeOpen, setSafeOpen] = useState(false);
   const closeSearch = useCallback(() => setSearching(false), []);
@@ -208,6 +209,21 @@ function Home() {
         </div>
       )}
       {safeOpen && <ImSafeSheet report={urgent.length === 1 ? urgent[0] : null} areaLabel={area?.label} onClose={() => setSafeOpen(false)} />}
+
+      {area && status === "ready" && (
+        <Link to="/area" className="bg-white border border-slate-200 rounded-[20px] px-3.5 py-3 flex items-center gap-3">
+          <span className="h-10 w-10 shrink-0 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center">
+            <BarChart3 size={20} aria-hidden="true" />
+          </span>
+          <span className="flex-1 min-w-0">
+            <span className="block text-sm font-semibold">This week in {area.label.replace(/, Lagos$/, "")}</span>
+            <span className="block text-xs text-slate-500">
+              {local.length ? `${local.length} report${local.length === 1 ? "" : "s"}${urgentWeek ? ` · ${urgentWeek} urgent` : ""} · see hotspots and busy times` : "No reports this week · see your area's summary"}
+            </span>
+          </span>
+          <ChevronRight size={18} className="text-slate-400 shrink-0" aria-hidden="true" />
+        </Link>
+      )}
 
       {status === "loading" && <p className="text-sm text-slate-500 py-4 text-center">Loading reports…</p>}
       {status === "error" && <Message kind="error">Reports can't be loaded right now. Check your connection.</Message>}

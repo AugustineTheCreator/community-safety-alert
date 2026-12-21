@@ -75,10 +75,20 @@ export function areasForPush(watched) {
   }));
 }
 
-async function save(user, token, watched) {
+async function save(user, token, watched, daily = pushLocal().daily === true) {
   const id = `${user.uid}_${await hash32(token)}`;
-  await setDoc(doc(db, "pushSubs", id), { uid: user.uid, token, areas: areasForPush(watched), updatedAt: serverTimestamp() });
+  await setDoc(doc(db, "pushSubs", id), { uid: user.uid, token, areas: areasForPush(watched), daily, updatedAt: serverTimestamp() });
   return id;
+}
+
+// The 7 pm daily summary for the areas you watch (only with notifications on).
+export async function setDailySummary(user, watched, on) {
+  const local = pushLocal();
+  if (!local.on) throw new Error("Turn on phone notifications first.");
+  const vapidKey = await getVapidKey();
+  const token = await currentToken(vapidKey);
+  const id = await save(user, token, watched, on);
+  saveLocal({ ...local, id, uid: user.uid, daily: on });
 }
 
 export async function enablePush(user, watched) {
@@ -90,13 +100,13 @@ export async function enablePush(user, watched) {
   const token = await currentToken(vapidKey);
   if (!token) throw new Error("Couldn't set up notifications on this phone. Please try again.");
   const id = await save(user, token, watched);
-  saveLocal({ on: true, id, uid: user.uid });
+  saveLocal({ on: true, id, uid: user.uid, daily: pushLocal().daily === true });
   return id;
 }
 
 export async function disablePush() {
   const local = pushLocal();
-  saveLocal({ on: false });
+  saveLocal({ on: false, daily: local.daily === true });
   try {
     if (local.id) await deleteDoc(doc(db, "pushSubs", local.id));
   } catch (err) {
@@ -121,7 +131,7 @@ export async function syncPush(user, watched) {
   if (!token) return;
   const id = await save(user, token, watched);
   if (local.id && local.id !== id && local.uid === user.uid) await deleteDoc(doc(db, "pushSubs", local.id)).catch(() => {});
-  saveLocal({ on: true, id, uid: user.uid });
+  saveLocal({ ...local, on: true, id, uid: user.uid });
 }
 
 // A notification shown by the phone itself, to check they appear.

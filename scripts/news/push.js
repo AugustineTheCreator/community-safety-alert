@@ -99,6 +99,58 @@ export function planPushes({ reports, subs, lastAt, now }) {
   return out;
 }
 
+// ---- The 7 pm daily summary ----
+export const DAILY_HOUR = 19; // Lagos time
+const lagosDay = (t) => new Date(t + HOUR).toISOString().slice(0, 10);
+export function lagosDayStart(t) {
+  const d = new Date(t + HOUR);
+  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - HOUR;
+}
+// Due once a day, from 7 pm until 11 pm (the runner may be a little late).
+export function dailyDue(state, now) {
+  const h = new Date(now + HOUR).getUTCHours();
+  return h >= DAILY_HOUR && h < 23 && state.dailyDay !== lagosDay(now);
+}
+
+// today: the day's reports so far (any severity). One message per phone with "daily" on.
+export function planDaily({ today, subs }) {
+  const byToken = new Map();
+  for (const s of subs) {
+    if (!s.daily || !s.token || !Array.isArray(s.areas) || !s.areas.length) continue;
+    const prev = byToken.get(s.token);
+    if (!prev || ms(s.updatedAt) > ms(prev.sub.updatedAt)) byToken.set(s.token, { sub: s, ids: [...(prev?.ids || []), s.id] });
+    else prev.ids.push(s.id);
+  }
+  const live = today.filter((r) => !r.hidden && !r.binnedAt && r.status !== "false");
+  const out = [];
+  for (const [token, { sub, ids }] of byToken) {
+    const name = sub.areas.length === 1 ? sub.areas[0].name || "your area" : "the areas you watch";
+    const hits = live.filter((r) => sub.areas.some((a) => inWatchedArea(r, a)));
+    const urgent = hits.filter((r) => SEV[r.severity]);
+    let data;
+    if (!hits.length) {
+      data = { title: `All quiet near ${name} today`, body: "No reports today. Stay safe.", url: `${BASE}area?source=daily`, tag: "daily" };
+    } else {
+      const top = (urgent[0] || hits[0]);
+      const kinds = {};
+      for (const r of hits) kinds[r.typeValue] = (kinds[r.typeValue] || 0) + 1;
+      const mix = Object.entries(kinds)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 3)
+        .map(([k, n]) => `${n} ${(SHORT[k] || "incident").toLowerCase()}`)
+        .join(", ");
+      data = {
+        title: `Today near ${name}: ${hits.length} report${hits.length === 1 ? "" : "s"}${urgent.length ? `, ${urgent.length} urgent` : ""}`,
+        body: cut(`${mix}. Latest: ${SHORT[top.typeValue] || "Incident"}${top.locationName ? ` at ${top.locationName}` : ""}.`, 180),
+        url: `${BASE}area?source=daily`,
+        tag: "daily",
+      };
+    }
+    out.push({ token, ids, data });
+  }
+  return out;
+}
+
 const GONE = new Set(["messaging/registration-token-not-registered", "messaging/invalid-registration-token", "messaging/invalid-argument"]);
 
 // The real sender, using the Firestore/Messaging app the runner already started.
@@ -114,6 +166,10 @@ export async function firestorePusher() {
     },
     async getVapidKey() {
       return (await db.doc("settings/push").get()).data()?.vapidKey || "";
+    },
+    async getToday(sinceMs) {
+      const snap = await db.collection("incidents").where("createdAt", ">=", Timestamp.fromMillis(sinceMs)).get();
+      return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
     },
     async getSubs() {
       const snap = await db.collection("pushSubs").get();
@@ -154,13 +210,15 @@ export async function pushOnce({ open, pusher, now = Date.now(), log = console.l
   // First check ever: start from now, so nobody gets a pile of old reports.
   const lastAt = Number(state.lastAt) || now;
   const messages = planPushes({ reports: open, subs: live, lastAt, now });
+  const daily = dailyDue(state, now);
+  if (daily && p.getToday) messages.push(...planDaily({ today: await p.getToday(lagosDayStart(now)), subs: live }));
   const results = messages.length ? await p.send(messages) : [];
   const gone = [...new Set(results.filter((r) => !r.ok && GONE.has(r.code)).flatMap((r) => r.m.ids))];
   if (gone.length || stale.length) await p.removeSubs([...new Set([...gone, ...stale])]);
   const sent = results.filter((r) => r.ok).length;
   const failed = results.length - sent;
   const otherError = results.find((r) => !r.ok && !GONE.has(r.code))?.code || null;
-  await p.savePushState({ lastAt: now, sent, failed, phones: new Set(live.filter((s) => !gone.includes(s.id)).map((s) => s.token)).size, ...(otherError ? { error: otherError } : {}) });
+  await p.savePushState({ lastAt: now, dailyDay: daily ? lagosDay(now) : state.dailyDay || null, sent, failed, phones: new Set(live.filter((s) => !gone.includes(s.id)).map((s) => s.token)).size, ...(otherError ? { error: otherError } : {}) });
   log(`Push: ${live.length} phones, ${messages.length} to send, ${sent} sent, ${failed} failed, ${gone.length + stale.length} removed`);
   return { sent, failed, messages };
 }

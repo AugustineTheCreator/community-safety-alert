@@ -15,6 +15,7 @@ import { recordActivity } from "./lib/activity";
 const NearbyPage = lazy(() => import("./pages/NearbyPage"));
 const AllReportsPage = lazy(() => import("./pages/AllReportsPage"));
 const AlertsPage = lazy(() => import("./pages/AlertsPage"));
+const AreaPage = lazy(() => import("./pages/AreaPage"));
 const SafetyPage = lazy(() => import("./pages/SafetyPage"));
 const ReportFlow = lazy(() => import("./pages/report/ReportFlow"));
 const QuickReportPage = lazy(() => import("./pages/report/QuickReportPage"));
@@ -55,6 +56,7 @@ function Shell() {
           <Route path="/nearby" element={<NearbyPage />} />
           <Route path="/reports" element={<AllReportsPage />} />
           <Route path="/alerts" element={<AlertsPage />} />
+          <Route path="/area" element={<AreaPage />} />
           <Route path="/safety" element={<SafetyPage />} />
           <Route path="/new" element={<ReportFlow />} />
           <Route path="/quick" element={<QuickReportPage />} />
