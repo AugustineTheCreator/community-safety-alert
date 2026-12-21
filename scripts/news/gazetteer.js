@@ -63,6 +63,10 @@ const LANDMARKS = [
 const GENERIC = new Set(
   "garage market sabo agric railway junction airport estate central village station road park layout gra government reservation new extension phase quarters barracks motor tollgate express bridge roundabout beach mile school university hospital stadium plaza mall".split(" ")
 );
+// Peoples and languages, not places ("killings in Idoma communities", "Urhobo youths").
+const PEOPLES = new Set(
+  "idoma tiv igala ebira igbira berom jukun nupe kanuri hausa fulani yoruba igbo ijaw ijo itsekiri urhobo isoko ibibio efik annang ogoni ikwerre kalabari edo bini esan etsako afemai tarok mwaghavul ngas goemai bachama margi bura chamba mumuye kuteb kataf atyap bajju gbagyi gwari koro eggon alago mada".split(" ")
+);
 // Settlement names that are also everyday English words; a headline using them rarely means the town.
 const COMMON_WORDS = new Set(
   "gold bank federal mission police army camp hill hills river rivers lake ferry gate farm farms ranch forest station market island islands port bridge state central kings queens victory hope unity peace liberty freedom".split(" ")
@@ -122,18 +126,28 @@ export function loadGazetteer(cities = null, wikidataTowns = null) {
   // Named areas outside Lagos (Lagos has its own, more exact list above), pinned to their LGA.
   for (const p of getPlaces()) {
     const state = placesState(p.state);
-    if (state === "Lagos" || !p.lga || !p.name || p.name.length < 4 || isGeneric(p.name)) continue;
+    if (state === "Lagos" || !p.lga || !p.name || p.name.length < 4 || isGeneric(p.name) || PEOPLES.has(p.name.toLowerCase())) continue;
     const lga = lgaByKey[`${state}|${p.lga.toLowerCase()}`];
     if (!lga || p.name === lga.name) continue;
     entries.push({ name: p.name, aliases: [p.name], kind: "town", state, lat: lga.lat, lng: lga.lng, pop: 1e5 });
   }
 
-  // Towns: GeoNames admin codes → our states, by majority of nearest state centres.
+  // Towns: GeoNames admin codes → our states, by majority of each town's nearest LGA (state
+  // centres alone put long states' towns in the wrong one: Calabar came out in Ebonyi).
   const list = (cities || require("all-the-cities")).filter((c) => c.country === "NG");
+  const lgaPoints = Object.values(lgaByKey);
+  const nearestLgaState = (lat, lng) => {
+    let best = null;
+    for (const l of lgaPoints) {
+      const d = (l.lat - lat) ** 2 + ((l.lng - lng) * Math.cos((lat * Math.PI) / 180)) ** 2;
+      if (!best || d < best.d) best = { d, state: l.state };
+    }
+    return best?.state || stateName(nearestState(lat, lng));
+  };
   const votes = {};
   for (const c of list) {
     const [lng, lat] = c.loc.coordinates;
-    const st = stateName(nearestState(lat, lng));
+    const st = nearestLgaState(lat, lng);
     ((votes[c.adminCode] ||= {})[st] = (votes[c.adminCode][st] || 0) + 1);
   }
   const codeState = Object.fromEntries(Object.entries(votes).map(([code, v]) => [code, Object.entries(v).sort((a, b) => b[1] - a[1])[0][0]]));
@@ -167,7 +181,7 @@ export function loadGazetteer(cities = null, wikidataTowns = null) {
     const name = String(c.name || "").trim();
     // Skip post offices, "X, Y State", codes, ALL CAPS and long descriptions.
     if (name.length < 4 || name.length > 28 || !/^[A-Z][a-z]/.test(name) || /[,()&\d.]|\s-\s|post office|office|campus|area \d/i.test(name)) continue;
-    if (isGeneric(name) || stateNames.has(name) || COMMON_WORDS.has(name.toLowerCase())) continue;
+    if (isGeneric(name) || stateNames.has(name) || COMMON_WORDS.has(name.toLowerCase()) || PEOPLES.has(name.toLowerCase())) continue;
     if (!Number.isFinite(c.latitude) || !Number.isFinite(c.longitude)) continue;
     const pt = { lat: c.latitude, lng: c.longitude };
     let near = null;

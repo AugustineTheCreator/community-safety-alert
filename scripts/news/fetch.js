@@ -197,6 +197,80 @@ export function extractParagraphs(html, { paragraphs = ARTICLE.paragraphs, maxCh
 }
 
 // Google News links don't lead straight to the story, so those are skipped.
+// ---- Google News links ----
+// Stories found through Google News come as news.google.com/rss/articles/<id> links, which
+// don't open the article for a program. Older ids carry the real address inside them; newer
+// ones are swapped for it the way Google's own page does (a signature and time from the page,
+// then one request). Results are remembered between runs (cache: id → address).
+export function googleArticleId(url) {
+  const m = String(url || "").match(/news\.google\.com\/(?:rss\/)?articles\/([A-Za-z0-9_-]+)/);
+  return m ? m[1] : null;
+}
+export function decodeGoogleIdOffline(id) {
+  try {
+    const raw = Buffer.from(id.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("latin1");
+    const m = raw.match(/https?:\/\/[\x21-\x7e]+/);
+    if (m && !/news\.google\./.test(m[0])) return m[0].replace(/[\x00-\x1f\x7f-\xff].*$/, "");
+  } catch {
+    /* not base64 */
+  }
+  return null;
+}
+async function withTimeout(fetchImpl, url, opts = {}) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), ARTICLE.timeoutMs);
+  try {
+    return await fetchImpl(url, { ...opts, signal: ctrl.signal });
+  } finally {
+    clearTimeout(t);
+  }
+}
+export async function resolveGoogleNews(url, fetchImpl, cache = {}) {
+  const id = googleArticleId(url);
+  if (!id) return url;
+  if (cache[id]) return cache[id];
+  let real = decodeGoogleIdOffline(id);
+  try {
+    if (!real) {
+      const page = await withTimeout(fetchImpl, `https://news.google.com/articles/${id}?hl=en-NG&gl=NG&ceid=NG:en`, { headers: { "User-Agent": USER_AGENT, Accept: "text/html" } });
+      const html = page.ok ? await page.text() : "";
+      real = html.match(/data-n-au="(https?:[^"]+)"/)?.[1] || null;
+      const sg = html.match(/data-n-a-sg="([^"]+)"/)?.[1];
+      const ts = html.match(/data-n-a-ts="([^"]+)"/)?.[1];
+      if (!real && sg && ts) {
+        const inner = JSON.stringify(["garturlreq", [["X", "X", ["X", "X"], null, null, 1, 1, "US:en", null, 1, null, null, null, null, null, 0, 1], "X", "X", 1, [1, 1, 1], 1, 1, null, 0, 0, null, 0], id, Number(ts), sg]);
+        const body = `f.req=${encodeURIComponent(JSON.stringify([[["Fbv4je", inner, null, "generic"]]]))}`;
+        const res = await withTimeout(fetchImpl, "https://news.google.com/_/DotsSplashUi/data/batchexecute", {
+          method: "POST",
+          headers: { "User-Agent": USER_AGENT, "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+          body,
+        });
+        const txt = res.ok ? await res.text() : "";
+        const m = txt.match(/garturlres\\",\\"(https?:[^"]+?)\\"/);
+        if (m) real = JSON.parse(`"${m[1].replace(/\\\\/g, "\\")}"`);
+      }
+    }
+  } catch {
+    real = null;
+  }
+  if (real && /^https?:\/\//.test(real) && !/news\.google\./.test(real)) {
+    cache[id] = real;
+    return real;
+  }
+  return null;
+}
+
+// Reads a story's article: the real address first for Google News links. Sets it.realUrl.
+export async function readArticle(it, fetchImpl, cache = {}) {
+  let url = it.url;
+  if (googleArticleId(url)) {
+    url = await resolveGoogleNews(url, fetchImpl, cache);
+    if (!url) return "";
+    it.realUrl = url;
+  }
+  return fetchArticle(url, fetchImpl);
+}
+
 export async function fetchArticle(url, fetchImpl) {
   if (!url || /news\.google\.com/.test(url)) return "";
   const ctrl = new AbortController();
