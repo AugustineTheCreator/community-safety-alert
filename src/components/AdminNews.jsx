@@ -2,15 +2,18 @@
 // nearly published, and what it skipped and why.
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { AlertTriangle, CheckCircle2, ExternalLink, Newspaper, RefreshCw, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ExternalLink, Newspaper, RefreshCw, Send, Wrench, XCircle } from "lucide-react";
 import { useAuth } from "../auth/authContext";
 import { NEWS_MODES, loadRuns, saveNewsSettings, watchNewsReports, watchNewsSettings, watchRunnerState } from "../lib/newsRunner";
-import { adminBinReport, isBinned } from "../lib/bin";
-import { getCategory, getSeverity } from "../constants/categories";
+import { isBinned } from "../lib/bin";
+import { CATEGORIES, getCategory, getSeverity } from "../constants/categories";
+import { fixKind, markNotIncident, noteWrongPlace, requestPublish, watchRequests } from "../lib/newsFixes";
+import EditReportModal from "./EditReportModal";
+import Sheet from "./shell/Sheet";
 import { downloadCsv, tsDate } from "../lib/csv";
 import { placeLabel, timeAgo } from "../lib/format";
 import { newsOutlets } from "../lib/news";
-import { ConfirmDeleteButton, Message } from "./ui";
+import { Message } from "./ui";
 import { Bars, DayBars, ExportButton, Section, Tile, card } from "./StatsParts";
 import BulkBar, { SelectAllRow, SelectBox } from "./BulkBar";
 import { reportActions, useSelection } from "../lib/bulkActions";
@@ -38,22 +41,122 @@ const REPORT_COLUMNS = [
   { label: "In Bin", value: (r) => (isBinned(r) ? "Yes" : "") },
 ];
 
-function StoryList({ items, empty }) {
+const REQUEST_TEXT = { pending: "Queued: posts on the next run", done: "Posted", failed: "Couldn't post" };
+
+function StoryList({ items, empty, requests, onPublish }) {
   if (!items.length) return <p className="text-[13px] text-slate-500">{empty}</p>;
   return (
     <ul className="divide-y divide-slate-100">
-      {items.map((s, i) => (
-        <li key={`${s.url}-${i}`} className="py-2">
-          <a href={s.url} target="_blank" rel="noreferrer" className="text-[13px] font-medium text-slate-900 hover:underline break-words">
-            {s.title}
-            <ExternalLink size={12} className="inline ml-1 text-slate-400" aria-hidden="true" />
-          </a>
-          <p className="text-xs text-slate-500">
-            {[s.outlet, s.category && getCategory(s.category).short, s.place, s.confidence != null && `score ${s.confidence}`, s.reason].filter(Boolean).join(" · ")}
-          </p>
-        </li>
-      ))}
+      {items.map((s, i) => {
+        const req = requests?.[s.url];
+        return (
+          <li key={`${s.url}-${i}`} className="py-2 flex items-start gap-2">
+            <div className="flex-1 min-w-0">
+              <a href={s.url} target="_blank" rel="noreferrer" className="text-[13px] font-medium text-slate-900 hover:underline break-words">
+                {s.title}
+                <ExternalLink size={12} className="inline ml-1 text-slate-400" aria-hidden="true" />
+              </a>
+              <p className="text-xs text-slate-500">
+                {[s.outlet, s.category && getCategory(s.category).short, s.place, s.confidence != null && `score ${s.confidence}`, s.reason && !/^score /.test(s.reason) && s.reason].filter(Boolean).join(" · ")}
+              </p>
+              {req && (
+                <p className={`text-xs font-semibold mt-0.5 ${req.status === "failed" ? "text-rose-700" : req.status === "done" ? "text-green-700" : "text-indigo-700"}`}>
+                  {REQUEST_TEXT[req.status] || req.status}
+                  {req.status === "failed" && req.reason ? `: ${req.reason}` : ""}
+                  {req.status === "done" && req.reportId && (
+                    <>
+                      {" · "}
+                      <Link to={`/report/${req.reportId}`} className="underline">
+                        Open
+                      </Link>
+                    </>
+                  )}
+                </p>
+              )}
+            </div>
+            {onPublish && (!req || req.status === "failed") && (
+              <button
+                type="button"
+                onClick={() => onPublish(s)}
+                className="h-8 px-2.5 shrink-0 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-800 text-xs font-semibold inline-flex items-center gap-1"
+              >
+                <Send size={13} aria-hidden="true" />
+                Publish anyway
+              </button>
+            )}
+          </li>
+        );
+      })}
     </ul>
+  );
+}
+
+// "Fix" on a news report: what was wrong with it. The runner learns from each answer.
+function FixSheet({ report, onClose, onDone, onEditPlace }) {
+  const { user } = useAuth();
+  const [kind, setKind] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const run = async (fn, text) => {
+    setBusy(true);
+    setError("");
+    try {
+      await fn();
+      onDone(text);
+    } catch (err) {
+      console.error(err);
+      setError(err.code === "permission-denied" ? "Permission denied. Check that the latest rules are published." : "That didn't save. Try again.");
+      setBusy(false);
+    }
+  };
+  return (
+    <Sheet title="What's wrong with this report?" onClose={() => !busy && onClose()}>
+      <div className="space-y-3 pt-1">
+        <h2 className="text-lg font-bold pr-10">What's wrong with it?</h2>
+        <p className="text-[13px] text-slate-600 line-clamp-2">{report.source?.headline}</p>
+        <p className="text-xs text-slate-500">The news runner remembers your answer and handles similar stories better next time.</p>
+        <div className="rounded-2xl border border-slate-200 p-3 space-y-2">
+          <p className="text-sm font-semibold">Wrong kind of incident</p>
+          <div className="flex gap-2">
+            <select aria-label="Right kind" value={kind} onChange={(e) => setKind(e.target.value)} className="flex-1 h-11 rounded-xl border border-slate-300 px-2 text-sm bg-white">
+              <option value="">Pick the right kind…</option>
+              {CATEGORIES.filter((c) => c.value !== report.typeValue).map((c) => (
+                <option key={c.value} value={c.value}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              disabled={!kind || busy}
+              onClick={() => run(() => fixKind(user, report, kind), `Changed to ${getCategory(kind).label}. The runner will use this next time.`)}
+              className="h-11 px-4 rounded-xl bg-blue-600 text-white text-sm font-semibold disabled:opacity-50"
+            >
+              Save
+            </button>
+          </div>
+        </div>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => run(() => noteWrongPlace(user, report).then(onEditPlace), "")}
+          className="w-full text-left rounded-2xl border border-slate-200 p-3"
+        >
+          <span className="block text-sm font-semibold">Wrong place</span>
+          <span className="block text-xs text-slate-600">Opens the edit window to set the right place. A place name corrected twice stops being used.</span>
+        </button>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => run(() => markNotIncident(user, report), "Moved to the Bin as not an incident. Similar stories will score lower.")}
+          className="w-full text-left rounded-2xl border border-rose-200 bg-rose-50 p-3"
+        >
+          <span className="block text-sm font-semibold text-rose-800">Not an incident</span>
+          <span className="block text-xs text-rose-800/80">Moves it to the Bin. Similar headlines and the words that triggered it count less next time.</span>
+        </button>
+        {error && <p className="text-sm text-rose-700">{error}</p>}
+      </div>
+    </Sheet>
   );
 }
 
@@ -67,6 +170,24 @@ export default function AdminNews() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState(null);
   const [now] = useState(() => Date.now());
+  const [fixing, setFixing] = useState(null);
+  const [editing, setEditing] = useState(null);
+  const [requests, setRequests] = useState([]);
+  useEffect(() => watchRequests(setRequests), []);
+  const requestByUrl = useMemo(() => {
+    const m = {};
+    for (const q of [...requests].reverse()) m[q.url] = q;
+    return m;
+  }, [requests]);
+  async function publishAnyway(sample) {
+    try {
+      await requestPublish(user, sample);
+      setNotice({ kind: "success", text: "Queued. The news runner will post it on its next run (within 30 minutes)." });
+    } catch (err) {
+      console.error(err);
+      setNotice({ kind: "error", text: "Couldn't queue it. Check that the latest rules are published." });
+    }
+  }
 
   useEffect(() => watchNewsSettings(setSettings), []);
   useEffect(() => watchRunnerState(setState, () => setState(null)), []);
@@ -186,7 +307,12 @@ export default function AdminNews() {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <Tile label="Last run" value={ago(state.lastRunAt)} hint={`${NEWS_MODES.find((m) => m.value === state.lastMode)?.label || ""} · ${((state.lastMs || 0) / 1000).toFixed(1)} s`} />
             <Tile label="Stories read" value={state.lastCounts?.fetched ?? 0} hint={`${state.lastCounts?.fresh ?? 0} new this run`} />
-            <Tile label="Published" value={state.lastCounts?.published ?? 0} hint={`${state.lastCounts?.merged ?? 0} added to existing reports`} tone="text-indigo-700" />
+            <Tile
+              label="Published"
+              value={state.lastCounts?.published ?? 0}
+              hint={`${state.lastCounts?.merged ?? 0} added to existing · ${state.lastCounts?.updated ?? 0} updated · ${state.lastCounts?.articles ?? 0} articles read`}
+              tone="text-indigo-700"
+            />
             <Tile label="Near misses" value={state.lastCounts?.near ?? 0} hint={`${state.lastCounts?.dropped ?? 0} skipped`} />
           </div>
         )}
@@ -245,20 +371,14 @@ export default function AdminNews() {
                       {[timeAgo(r.createdAt), r.status === "resolved" ? (r.autoClosedAt ? "auto-closed" : "resolved") : r.status === "verified" ? "verified" : null, r.hidden ? "hidden" : null, outlets.map((o) => o.name).join(", "), `score ${r.source?.confidence ?? "?"}`, r.source?.precision && `${r.source.precision} level`].filter(Boolean).join(" · ")}
                     </p>
                   </div>
-                  <ConfirmDeleteButton
-                    label="Bin"
-                    confirmLabel="Yes, bin it"
-                    busyLabel="Moving…"
-                    onConfirm={async () => {
-                      try {
-                        await adminBinReport(user, r, "Wrong or not useful (news)");
-                        setNotice({ kind: "success", text: "Moved to the Bin. Binned reports lower that outlet's score next time." });
-                      } catch (err) {
-                        console.error(err);
-                        setNotice({ kind: "error", text: "Couldn't move it to the Bin." });
-                      }
-                    }}
-                  />
+                  <button
+                    type="button"
+                    onClick={() => setFixing(r)}
+                    className="h-9 px-3 shrink-0 rounded-xl border border-slate-300 bg-white text-[13px] font-semibold inline-flex items-center gap-1.5"
+                  >
+                    <Wrench size={14} aria-hidden="true" />
+                    Fix
+                  </button>
                 </li>
               );
             })}
@@ -283,13 +403,13 @@ export default function AdminNews() {
         }
       >
         <div className={card}>
-          <StoryList items={near} empty={runs ? "None in recent runs." : "Loading…"} />
+          <StoryList items={near} empty={runs ? "None in recent runs." : "Loading…"} requests={requestByUrl} onPublish={publishAnyway} />
         </div>
       </Section>
 
       <Section title="Skipped incidents" subtitle="Matched an incident word but were skipped: too old, no Nigerian place, or already reported.">
         <div className={card}>
-          <StoryList items={dropped} empty={runs ? "None in recent runs." : "Loading…"} />
+          <StoryList items={dropped} empty={runs ? "None in recent runs." : "Loading…"} requests={requestByUrl} onPublish={publishAnyway} />
         </div>
       </Section>
 
@@ -328,6 +448,36 @@ export default function AdminNews() {
           )}
         </div>
       </Section>
+
+      {state?.learned && (
+        <Section title="What it has learned" subtitle="From your Fix answers in the last 6 months.">
+          <div className={`${card} text-[13px] text-slate-700 space-y-1.5`}>
+            <p>
+              <b>{state.learned.feedback || 0}</b> corrections · <b>{state.learned.kindFixes || 0}</b> word → kind fixes
+            </p>
+            {state.learned.penalized?.length > 0 && <p>Words that count less: {state.learned.penalized.map((w) => `“${w}”`).join(", ")}</p>}
+            {state.learned.blockedPlaces?.length > 0 && <p>Place names no longer used: {state.learned.blockedPlaces.join(", ")}</p>}
+          </div>
+        </Section>
+      )}
+
+      {fixing && (
+        <FixSheet
+          report={fixing}
+          onClose={() => setFixing(null)}
+          onEditPlace={() => {
+            setEditing(fixing);
+            setFixing(null);
+          }}
+          onDone={(text) => {
+            setFixing(null);
+            if (text) setNotice({ kind: "success", text });
+          }}
+        />
+      )}
+      {editing && (
+        <EditReportModal report={editing} asAdmin onClose={() => setEditing(null)} onSaved={() => setNotice({ kind: "success", text: "Place updated. The runner will remember it was wrong." })} />
+      )}
 
       <p className="text-xs text-slate-500 flex items-center gap-1.5">
         <Newspaper size={14} aria-hidden="true" />
