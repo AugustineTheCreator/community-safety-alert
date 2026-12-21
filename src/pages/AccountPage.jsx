@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { BadgeCheck, ChevronRight, Download, FileText, HeartHandshake, LogOut, MapPin, ShieldCheck, Sparkles, UserPlus } from "lucide-react";
 import ImSafeSheet from "../components/ImSafeSheet";
-import { getMyPeople } from "../lib/myPeople";
+import { useMyPeople } from "../lib/myPeople";
 import { useAuth } from "../auth/authContext";
 import { useAppState } from "../state/appState";
 import { useAlerts } from "../lib/alertsContext";
@@ -135,7 +135,8 @@ export default function AccountPage() {
   const [install, setInstall] = useState(false);
   const [inviting, setInviting] = useState(false);
   const [peopleOpen, setPeopleOpen] = useState(false);
-  const [myPeopleCount, setMyPeopleCount] = useState(() => getMyPeople().length);
+  const [myPeople] = useMyPeople();
+  const myPeopleCount = myPeople.length;
   const [tips, setTips] = useState(tipsEnabled);
 
   if (!ready) return <p className="text-center text-slate-500 py-16">Loading…</p>;
@@ -236,10 +237,7 @@ export default function AccountPage() {
       {peopleOpen && (
         <ImSafeSheet
           manageOnly
-          onClose={() => {
-            setPeopleOpen(false);
-            setMyPeopleCount(getMyPeople().length);
-          }}
+          onClose={() => setPeopleOpen(false)}
         />
       )}
       {inviting && <ShareSheet text={APP_SHARE_TEXT} url={appUrl()} templates={INVITE_TEMPLATES} title="Invite people" onClose={() => setInviting(false)} />}

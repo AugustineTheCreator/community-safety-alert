@@ -11,6 +11,7 @@ import { useAppState } from "./appState";
 import { AlertsContext } from "../lib/alertsContext";
 import { useVisibleReports } from "../lib/useVisibleReports";
 import { getAlertsSeen, getWatched, markAlertsSeen, saveWatched } from "../lib/watch";
+import { PREFS_EVENT } from "../lib/cloudPrefs";
 import { inArea } from "../lib/area";
 import { distanceKm, formatDistance } from "../lib/geo";
 import { getCategory, getSeverity, getStatus } from "../constants/categories";
@@ -83,6 +84,13 @@ export default function AlertsProvider({ children }) {
     syncPush(user, watched).catch((err) => console.warn("[push] sync failed:", err?.code || err?.message || err));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.uid, watchedKey]);
+
+  // Changed on another phone signed in to the same account.
+  useEffect(() => {
+    const on = (e) => e.detail?.field === "watched" && setSavedWatched(getWatched());
+    window.addEventListener(PREFS_EVENT, on);
+    return () => window.removeEventListener(PREFS_EVENT, on);
+  }, []);
 
   const setWatched = useCallback((list) => {
     saveWatched(list);

@@ -1,13 +1,17 @@
 // Safety tab: safety tips, how reporting works, and why to have an account.
 import { Link, useSearchParams } from "react-router-dom";
-import { BadgeCheck, Newspaper, UserRound, UserRoundX } from "lucide-react";
+import { BadgeCheck, HeartHandshake, Newspaper, UserRound, UserRoundX } from "lucide-react";
 import { ACCOUNT_REASONS, REPORTING_GUIDE, REPORT_SOURCES, SAFETY_TIPS } from "../constants/safety";
 import { NewsExplainerList } from "../components/NewsExplainer";
+import { SafeExplainerList, SafeFlowPicture } from "../components/SafeExplainer";
 import EmergencyNumbers from "../components/EmergencyNumbers";
 import TabHeader from "../components/shell/TabHeader";
 import { useAuth } from "../auth/authContext";
 import { useAppState } from "../state/appState";
 import { tipOfTheDay } from "../lib/tips";
+import { useState } from "react";
+import { useMyPeople } from "../lib/myPeople";
+import ImSafeSheet from "../components/ImSafeSheet";
 
 const SOURCE_ICON = { member: { icon: UserRound, tone: "bg-blue-100 text-blue-700" }, guest: { icon: UserRoundX, tone: "bg-amber-100 text-amber-800" }, news: { icon: Newspaper, tone: "bg-indigo-100 text-indigo-700" } };
 
@@ -23,6 +27,8 @@ export default function SafetyPage() {
   const { isGuest } = useAuth();
   const { openSignIn } = useAppState();
   const today = tipOfTheDay(SAFETY_TIPS);
+  const [myPeople] = useMyPeople();
+  const [peopleOpen, setPeopleOpen] = useState(false);
 
   return (
     <div className="max-w-lg mx-auto px-4 pt-[calc(20px+env(safe-area-inset-top))] pb-nav space-y-3.5">
@@ -63,6 +69,17 @@ export default function SafetyPage() {
               </li>
             ))}
           </ul>
+          <section id="safe" aria-labelledby="safe-title" className="bg-white border border-slate-200 rounded-[20px] p-3.5 space-y-3">
+            <h2 id="safe-title" className="text-[15px] font-bold flex items-center gap-2">
+              <HeartHandshake size={18} className="text-green-600" aria-hidden="true" />
+              How “I'm safe” works
+            </h2>
+            <SafeFlowPicture />
+            <SafeExplainerList />
+            <button type="button" onClick={() => setPeopleOpen(true)} className="w-full h-11 rounded-xl bg-green-600 text-white text-sm font-semibold">
+              {myPeople.length ? `My people (${myPeople.length})` : "Set up My people"}
+            </button>
+          </section>
         </>
       )}
 
@@ -135,6 +152,7 @@ export default function SafetyPage() {
           <p className="text-xs text-slate-500 text-center">Without an account you can still view reports, call for help, and send one emergency quick report a day.</p>
         </>
       )}
+      {peopleOpen && <ImSafeSheet manageOnly onClose={() => setPeopleOpen(false)} />}
     </div>
   );
 }

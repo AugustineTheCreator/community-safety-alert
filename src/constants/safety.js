@@ -47,11 +47,20 @@ export const NEWS_EXPLAINER = [
   { title: "Help keep it accurate", text: "If you're there, tap \"Yes, still there\" or \"It's over\". If it's wrong, tap \"This seems false\". Moderators remove wrong news reports, and outlets with many wrong reports count for less." },
 ];
 
+// How "I'm safe" works: on the Safety tab, in Alerts, and inside the "I'm safe" panel.
+export const SAFE_EXPLAINER = [
+  { title: "It shows up when something serious is near", text: "When there's a High or Critical report near your area, or an area you watch, an \"I'm safe\" button appears on Home, in Alerts and on the report itself. You can also open it any time from Account → My people." },
+  { title: "Your message is written for you", text: "The app writes a short message saying what happened, where, and that you're okay, with a link to the report. You can change the words before sending." },
+  { title: "Send it in one tap", text: "Tap WhatsApp or SMS next to each person and your own app opens with the message ready. Or use \"Other apps\" or \"Copy message\". The app never sends anything by itself: you press send." },
+  { title: "On a report, you're counted as safe", text: "Tapping \"I'm safe\" on a report also adds you to \"people nearby are safe\", so others can see the area is getting through it. Only the number shows, never your name. Tap Undo to take it back." },
+  { title: "Your people follow your account", text: "Save up to 8 people (name and number). When you're signed in, they're saved privately to your account, so they're on every phone you sign in on. Only you can see them. As a guest, they stay on this phone only." },
+];
+
 export const ACCOUNT_REASONS = [
   { title: "Your reports are trusted", text: "They show as \"Verified member\". Guest reports show as unverified." },
   { title: "Confirm and flag reports", text: "Only members can confirm what others report or flag false ones." },
   { title: "Hide your name when you need to", text: "Choose \"Hide my name\" on any report. Only moderators can see who posted it." },
-  { title: "Keep everything on any phone", text: "Your reports and alert areas follow you when you sign in." },
+  { title: "Keep everything on any phone", text: "Your reports, your area, alert areas and \"My people\" follow you to every phone you sign in on." },
 ];
 
 // Tip banners: one at most per visit, never while reporting.
