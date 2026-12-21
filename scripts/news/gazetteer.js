@@ -63,6 +63,10 @@ const LANDMARKS = [
 const GENERIC = new Set(
   "garage market sabo agric railway junction airport estate central village station road park layout gra government reservation new extension phase quarters barracks motor tollgate express bridge roundabout beach mile school university hospital stadium plaza mall".split(" ")
 );
+// Settlement names that are also everyday English words; a headline using them rarely means the town.
+const COMMON_WORDS = new Set(
+  "gold bank federal mission police army camp hill hills river rivers lake ferry gate farm farms ranch forest station market island islands port bridge state central kings queens victory hope unity peace liberty freedom".split(" ")
+);
 const isGeneric = (n) => n.split(/[\s/-]+/).every((w) => GENERIC.has(w.toLowerCase()) || /^\d+$/.test(w));
 
 // The geo-core package spells state ids like "akwa-ibom" and "fct".
@@ -71,8 +75,8 @@ const STATE_BY_ID = Object.fromEntries(
 );
 const placesState = (n) => (n === "Abuja" || n === "FCT" || n === "Federal Capital Territory" ? "FCT" : n);
 
-export function loadGazetteer(cities = null) {
-  if (cache && !cities) return cache;
+export function loadGazetteer(cities = null, wikidataTowns = null) {
+  if (cache && !cities && !wikidataTowns) return cache;
   const entries = [];
   const states = [];
 
@@ -146,6 +150,40 @@ export function loadGazetteer(cities = null) {
       lng,
       pop: c.population || 0,
     });
+  }
+
+  // More towns from Wikidata (@geomelon/nigeria, CC0): about 5,400 settlements. Each goes to the
+  // state of its nearest LGA centre (within 40 km), and is skipped if we already know a place of
+  // that name nearby. Like other towns, they only count when the story says "in X", "X community"…
+  const lgaList = Object.values(lgaByKey);
+  const known = new Map();
+  for (const e of entries) for (const a of e.aliases) (known.get(a.toLowerCase()) || known.set(a.toLowerCase(), []).get(a.toLowerCase())).push(e);
+  const km = (a, b) => Math.hypot(a.lat - b.lat, (a.lng - b.lng) * Math.cos((a.lat * Math.PI) / 180)) * 111;
+  const wd = wikidataTowns ? { cities: wikidataTowns, regions: [] } : require("@geomelon/nigeria/data.json");
+  const regionState = Object.fromEntries(
+    (wd.regions || []).map((r) => [r.id, /capital territory/i.test(r.name) ? "FCT" : String(r.name).replace(/ State$/, "")])
+  );
+  for (const c of wd.cities) {
+    const name = String(c.name || "").trim();
+    // Skip post offices, "X, Y State", codes, ALL CAPS and long descriptions.
+    if (name.length < 4 || name.length > 28 || !/^[A-Z][a-z]/.test(name) || /[,()&\d.]|\s-\s|post office|office|campus|area \d/i.test(name)) continue;
+    if (isGeneric(name) || stateNames.has(name) || COMMON_WORDS.has(name.toLowerCase())) continue;
+    if (!Number.isFinite(c.latitude) || !Number.isFinite(c.longitude)) continue;
+    const pt = { lat: c.latitude, lng: c.longitude };
+    let near = null;
+    for (const l of lgaList) {
+      const d = km(pt, l);
+      if (!near || d < near.d) near = { l, d };
+    }
+    if (!near || near.d > 40) continue;
+    // The town's own state when the data has it; otherwise its nearest LGA's.
+    const rs = regionState[c.regionId];
+    const state = rs && stateNames.has(rs) ? rs : near.l.state;
+    // Already known in this state (or very close by): keep ours.
+    if ((known.get(name.toLowerCase()) || []).some((e) => e.state === state || km(pt, e) < 15)) continue;
+    const e = { name, aliases: [name], kind: "town", state, lat: pt.lat, lng: pt.lng, pop: c.population || 0, src: "wikidata" };
+    entries.push(e);
+    (known.get(name.toLowerCase()) || known.set(name.toLowerCase(), []).get(name.toLowerCase())).push(e);
   }
 
   const result = { entries, states };
