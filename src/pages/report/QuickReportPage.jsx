@@ -163,7 +163,7 @@ export default function QuickReportPage() {
           {tr(error)}
         </Message>
       )}
-      <div className="fixed-layer fixed inset-x-0 bottom-0 z-[800] glass border-x-0 border-b-0 px-4 pt-3 pb-[calc(14px+env(safe-area-inset-bottom))]">
+      <div className="fixed-layer fixed inset-x-0 lg:left-[264px] bottom-0 z-[800] glass border-x-0 border-b-0 px-4 pt-3 pb-[calc(14px+env(safe-area-inset-bottom))]">
         <div className="max-w-lg mx-auto space-y-2">
           <button
             type="button"

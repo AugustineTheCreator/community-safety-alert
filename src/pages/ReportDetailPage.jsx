@@ -200,8 +200,10 @@ export default function ReportDetailPage() {
   const binned = isBinned(report);
 
   return (
-    <div className="max-w-lg mx-auto pb-[calc(100px+env(safe-area-inset-bottom))]">
-      <div className="relative h-[200px] bg-slate-200 overflow-hidden">
+    // Desktop: the details on the left; the map and the main buttons stay in view on the right.
+    <div className="max-w-lg mx-auto pb-[calc(100px+env(safe-area-inset-bottom))] lg:max-w-3xl xl:max-w-[1200px] lg:px-8 lg:pt-8 lg:pb-12 lg:grid xl:grid-cols-[minmax(0,1fr)_400px] lg:gap-6 xl:gap-8 lg:items-start">
+      <aside className="contents lg:block xl:col-start-2 xl:row-start-1 xl:sticky xl:top-6">
+      <div className="relative h-[200px] bg-slate-200 overflow-hidden lg:h-[300px] xl:h-[360px] lg:rounded-[22px] lg:border lg:border-slate-200">
         {coords ? (
           <MapContainer center={[coords.lat, coords.lng]} zoom={approxZoom(report)} zoomControl={false} scrollWheelZoom={false} dragging={false} className="h-full w-full">
             <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
@@ -215,7 +217,7 @@ export default function ReportDetailPage() {
           type="button"
           onClick={back}
           aria-label={tr("Back")}
-          className="absolute z-[500] left-4 top-[calc(16px+env(safe-area-inset-top))] h-10 w-10 rounded-full bg-white/90 flex items-center justify-center shadow"
+          className="absolute z-[500] left-4 top-[calc(16px+env(safe-area-inset-top))] h-10 w-10 rounded-full bg-white/90 flex items-center justify-center shadow lg:hidden"
         >
           <ChevronLeft size={20} aria-hidden="true" />
         </button>
@@ -231,7 +233,50 @@ export default function ReportDetailPage() {
           </a>
         )}
       </div>
-      <div className="px-4 pt-3.5 space-y-3">
+      <div className="fixed-layer fixed inset-x-0 bottom-0 z-[800] mx-auto max-w-lg glass border-x-0 sm:border-x border-b-0 sm:rounded-t-[22px] px-4 pt-3 pb-[calc(18px+env(safe-area-inset-bottom))] lg:static lg:max-w-none lg:mx-0 lg:mt-3 lg:transform-none lg:bg-white lg:border lg:rounded-[20px] lg:p-3">
+        <div className="max-w-lg mx-auto grid grid-cols-2 gap-2.5 lg:max-w-none">
+          {mine ? (
+            <button
+              type="button"
+              onClick={async () => {
+                if (await copyLink("", url)) {
+                  logShare(user, "copy", id);
+                  setNotice({ kind: "success", text: tr("Link copied.") });
+                }
+              }}
+              className="h-[50px] rounded-2xl border border-slate-300 bg-white font-bold flex items-center justify-center gap-2"
+            >
+              <Copy size={18} aria-hidden="true" />
+              {tr("Copy link")}
+            </button>
+          ) : (
+            <button
+              type="button"
+              aria-pressed={confirmed}
+              disabled={busy !== null}
+              onClick={() => vote("confirm", !confirmed)}
+              className={`h-[50px] rounded-2xl font-bold flex items-center justify-center gap-2 ${confirmed ? "bg-green-600 text-white" : "bg-blue-600 text-white"}`}
+            >
+              <UserCheck size={18} aria-hidden="true" />
+              {confirmed ? tr("Confirmed") : tr("I can confirm")}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setSharing(true)}
+            className={`h-[50px] rounded-2xl font-bold flex items-center justify-center gap-2 ${mine ? "bg-blue-600 text-white" : "bg-slate-900 text-white"}`}
+          >
+            <Share2 size={18} aria-hidden="true" />
+            {tr("Share")}
+          </button>
+        </div>
+      </div>
+      </aside>
+      <div className="px-4 pt-3.5 space-y-3 lg:px-0 lg:pt-0 xl:col-start-1 xl:row-start-1 min-w-0">
+        <button type="button" onClick={back} className="hidden lg:inline-flex items-center gap-1 -ml-1 mb-1 text-sm font-semibold text-slate-600 hover:text-ink">
+          <ChevronLeft size={18} aria-hidden="true" />
+          {tr("Back")}
+        </button>
         <div className="flex flex-wrap gap-1.5">
           <span className="h-[26px] px-2.5 rounded-full text-white text-xs font-semibold inline-flex items-center" style={{ background: cat.colorHex }}>
             {tr(cat.short)}
@@ -250,7 +295,7 @@ export default function ReportDetailPage() {
           {report.hidden && !binned && <span className="h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center bg-yellow-100 text-yellow-800">{report.hiddenBy === "auto" ? tr("Hidden automatically") : tr("Hidden by moderators")}</span>}
         </div>
         <div>
-          <h1 className="text-[19px] font-bold leading-snug break-words">{report.description}</h1>
+          <h1 className="text-[19px] lg:text-[26px] font-bold leading-snug break-words">{report.description}</h1>
           <p className="mt-1.5 text-[13px] text-slate-600">{tr("{0} · {1} · by {2}", placeLabel(report), timeAgo(report.createdAt), mine ? tr("you") : reporterLabel(report))}</p>
           {report.location && report.location !== report.locationName && <p className="text-xs text-slate-500 mt-0.5 break-words">{report.location}</p>}
           {approxLabel(report) && <p className="text-xs text-slate-500 mt-0.5">{tr("Approximate area: {0} · {1}", approxLabel(report), <HowLink id="approx">{tr("Why?")}</HowLink>)}</p>}
@@ -542,44 +587,6 @@ export default function ReportDetailPage() {
             {flagCount(report) > 0 && !flagged && ` (${flagCount(report)})`}
           </button>
         )}
-      </div>
-      <div className="fixed-layer fixed inset-x-0 bottom-0 z-[800] mx-auto max-w-lg glass border-x-0 sm:border-x border-b-0 sm:rounded-t-[22px] px-4 pt-3 pb-[calc(18px+env(safe-area-inset-bottom))]">
-        <div className="max-w-lg mx-auto grid grid-cols-2 gap-2.5">
-          {mine ? (
-            <button
-              type="button"
-              onClick={async () => {
-                if (await copyLink("", url)) {
-                  logShare(user, "copy", id);
-                  setNotice({ kind: "success", text: tr("Link copied.") });
-                }
-              }}
-              className="h-[50px] rounded-2xl border border-slate-300 bg-white font-bold flex items-center justify-center gap-2"
-            >
-              <Copy size={18} aria-hidden="true" />
-              {tr("Copy link")}
-            </button>
-          ) : (
-            <button
-              type="button"
-              aria-pressed={confirmed}
-              disabled={busy !== null}
-              onClick={() => vote("confirm", !confirmed)}
-              className={`h-[50px] rounded-2xl font-bold flex items-center justify-center gap-2 ${confirmed ? "bg-green-600 text-white" : "bg-blue-600 text-white"}`}
-            >
-              <UserCheck size={18} aria-hidden="true" />
-              {confirmed ? tr("Confirmed") : tr("I can confirm")}
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => setSharing(true)}
-            className={`h-[50px] rounded-2xl font-bold flex items-center justify-center gap-2 ${mine ? "bg-blue-600 text-white" : "bg-slate-900 text-white"}`}
-          >
-            <Share2 size={18} aria-hidden="true" />
-            {tr("Share")}
-          </button>
-        </div>
       </div>
       {newsInfo && <NewsExplainerSheet onClose={() => setNewsInfo(false)} />}
       {safeHow && <SafeExplainerSheet onClose={() => setSafeHow(false)} />}

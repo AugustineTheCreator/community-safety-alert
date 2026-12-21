@@ -40,9 +40,9 @@ export default function SafetyPage() {
   const [langOpen, setLangOpen] = useLangSheetState();
 
   return (
-    <div className="max-w-lg mx-auto px-4 pt-[calc(20px+env(safe-area-inset-top))] pb-nav space-y-3.5">
+    <div className="max-w-lg lg:max-w-[1100px] mx-auto px-4 lg:px-8 pt-[calc(20px+env(safe-area-inset-top))] lg:pt-8 pb-nav space-y-3.5">
       <TabHeader title={tr("Safety")} subtitle={tr("Tips, how reporting works, and your account")} />
-      <div role="tablist" aria-label={tr("Sections")} className="grid grid-cols-3 bg-slate-200 rounded-full p-[3px]">
+      <div role="tablist" aria-label={tr("Sections")} className="grid grid-cols-3 bg-slate-200 rounded-full p-[3px] lg:max-w-md">
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -63,9 +63,9 @@ export default function SafetyPage() {
             <p className="text-[11px] font-semibold uppercase tracking-wide text-white/80">{tr("Tip of the day · {0}", tr(today.title))}</p>
             <p className="mt-1 text-[15px] font-semibold leading-snug">{tr(today.tip)}</p>
           </div>
-          <ul className="bg-white border border-slate-200 rounded-[20px] overflow-hidden divide-y divide-slate-100">
+          <ul className="bg-white border border-slate-200 rounded-[20px] overflow-hidden divide-y divide-slate-100 lg:grid lg:grid-cols-2 lg:gap-3 lg:divide-y-0 lg:bg-transparent lg:border-0 lg:rounded-none lg:overflow-visible">
             {SAFETY_TIPS.map((t) => (
-              <li key={t.id} className="flex gap-3 px-3.5 py-3">
+              <li key={t.id} className="flex gap-3 px-3.5 py-3 lg:bg-white lg:border lg:border-slate-200 lg:rounded-[18px] lg:p-4">
                 <span className="h-10 w-10 shrink-0 rounded-xl flex items-center justify-center" style={{ background: t.bg, color: t.color }}>
                   <t.icon size={20} aria-hidden="true" />
                 </span>
