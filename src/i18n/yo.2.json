@@ -1,8 +1,4 @@
 {
-"Description and location can't be empty.": "Àpèjúwe àti ibi kò lè ṣófo.",
-"You don't have permission to change this report.": "O kò ní àṣẹ láti yí ìròyìn yìí padà.",
-"Couldn't save changes. Check your connection and try again.": "A kò lè fi àyípadà pamọ́. Ṣàyẹ̀wò ìsopọ̀ rẹ kí o sì tún gbìyànjú.",
-"Edit report (admin)": "Ṣàtúnṣe ìròyìn (alákòóso)",
 "Edit your report": "Ṣàtúnṣe ìròyìn rẹ",
 "Incident Type": "Oríṣi ìṣẹ̀lẹ̀",
 "Severity": "Bí ó ṣe le tó",
@@ -442,5 +438,13 @@
 "Pick your state and area below instead.": "Yan ìpínlẹ̀ àti agbègbè rẹ nísàlẹ̀ dípò.",
 "We couldn't pinpoint you": "A kò lè rí ibi tí o wà gan-an",
 "Search for the place or pick it on the map instead. We'll keep trying in the background.": "Wá ibẹ̀ tàbí yàn án lórí máàpù dípò. A ó máa gbìyànjú síi lẹ́yìn.",
-"On a phone, turning on precise location (or Wi-Fi) usually fixes this.": "Lórí fóònù, títan ibi-ìwà tó péye (tàbí Wi-Fi) sábà máa ń yanjú èyí."
+"On a phone, turning on precise location (or Wi-Fi) usually fixes this.": "Lórí fóònù, títan ibi-ìwà tó péye (tàbí Wi-Fi) sábà máa ń yanjú èyí.",
+"What's happening in {0}": "Ohun tó ń ṣẹlẹ̀ ní {0}",
+"What's happening right now": "Ohun tó ń ṣẹlẹ̀ báyìí",
+"Live reports from people and the news, updated as they come in.": "Ìròyìn tààrà láti ọ̀dọ̀ àwọn ènìyàn àti àwọn ilé iṣẹ́ ìròyìn, tí a ń ṣe àtúnṣe bí wọ́n ṣe ń dé.",
+"Reports this week": "Ìròyìn ọ̀sẹ̀ yìí",
+"Urgent today": "Kánjúkánjú lónìí",
+"Still going on": "Ó ṣì ń lọ lọ́wọ́",
+"On the map": "Lórí máàpù",
+"Open the map": "Ṣí máàpù"
 }
