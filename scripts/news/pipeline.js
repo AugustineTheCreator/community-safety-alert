@@ -172,7 +172,56 @@ function compile(gaz) {
   return compiled;
 }
 
+// "along Ife-Ede Road", "on the Ibadan–Oyo Expressway": a road named after two towns we know
+// is placed between them (or at the one we know).
+const ROAD_RE = /\b([A-Z][a-z]+(?:[- ][A-Z][a-z]+)?)\s*[-–]\s*([A-Z][a-z]+(?:[- ][A-Z][a-z]+)?)\s+(Road|Expressway|Highway|Express Road)\b/g;
+function townPoint(name, gaz) {
+  const n = name.toLowerCase();
+  const exact = gaz.entries.filter((e) => e.kind !== "state" && e.aliases.some((a) => a.toLowerCase() === n || a.toLowerCase() === `ile-${n}`));
+  if (exact.length) return exact;
+  // "Ife" → Ife Central, Ife East...; "Ede" → Ede North, Ede South
+  return gaz.entries.filter((e) => e.kind === "lga" && new RegExp(`^${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} (north|south|east|west|central)$`, "i").test(e.name));
+}
+export function roadPlace(text, gaz) {
+  for (const m of text.matchAll(ROAD_RE)) {
+    const a = townPoint(m[1], gaz);
+    const b = townPoint(m[2], gaz);
+    if (!a.length && !b.length) continue;
+    // Prefer the pair of points in the same state.
+    let pa = a[0];
+    let pb = b[0];
+    if (a.length && b.length) {
+      const pair = a.flatMap((x) => b.filter((y) => y.state === x.state).map((y) => [x, y]))[0];
+      if (pair) [pa, pb] = pair;
+    }
+    const pts = [pa, pb].filter(Boolean);
+    const lat = pts.reduce((t, p) => t + p.lat, 0) / pts.length;
+    const lng = pts.reduce((t, p) => t + p.lng, 0) / pts.length;
+    const state = pts[0].state;
+    const name = `${m[1]}-${m[2]} ${m[3]}`;
+    return {
+      name,
+      state,
+      lat,
+      lng,
+      precision: "town",
+      label: state === "Lagos" ? `${name}, Lagos` : `${name}, ${state === "FCT" ? "FCT" : `${state} State`}`,
+      area: { state, lga: pts[0].name },
+    };
+  }
+  return null;
+}
+
 export function findPlace(text, gaz, blocked = null) {
+  const road = roadPlace(text, gaz);
+  const general = findPlaceGeneral(text, gaz, blocked);
+  // A known landmark or neighbourhood beats a road guess; a road beats a state or a whole LGA.
+  if (road && (!general || general.precision === "state" || (general.precision !== "hood" && general.state === road.state && !/(?:road|expressway|highway|bridge)\b/i.test(general.name))))
+    return road;
+  return general;
+}
+
+function findPlaceGeneral(text, gaz, blocked = null) {
   const { items } = compile(gaz);
   const found = new Map();
   for (const it of items) {
@@ -321,7 +370,7 @@ export function describeFrom({ typeValue, fallback = "Incident", label, placeNam
 
 // A later story saying the incident is over.
 const OUTCOMES = [
-  { kinds: ["kidnapping"], re: /\b(?:rescued|freed|released|regain(?:ed|s)? (?:their )?freedom|escaped|reunited)\b/i, text: "victims rescued or released" },
+  { kinds: ["kidnapping"], re: /\b(?:(?<!to )(?:rescue[sd]?|frees?|freed|release[sd]?)\s+(?:[\w-]+\s+){0,3}(?:victims?|captives?|hostages?|abductees?|students?|pupils?|passengers?|travell?ers?|farmers?|villagers?|worshippers?|residents?|wom[ae]n|children|persons?|people|kids)|(?:victims?|captives?|hostages?|abductees?|students?|pupils?|passengers?|travell?ers?|farmers?|villagers?|worshippers?|residents?|wom[ae]n|children|persons?|people|kids)\s+(?:[\w-]+\s+){0,3}(?:were|have been|has been|are|now)\s+(?:rescued|freed|released)|regain(?:ed|s)? (?:their )?freedom|reunited with)\b/i, text: "victims rescued or released" },
   { kinds: ["fire", "hazard"], re: /\b(?:put out|extinguished|brought under control|contained the fire|fire was contained)\b/i, text: "fire put out" },
   { kinds: ["accident", "disaster", "hazard"], re: /\b(?:road (?:has been )?(?:re)?opened|traffic (?:has been )?restored|rescue operation (?:has )?ended|search (?:has been )?called off)\b/i, text: "rescue over / road reopened" },
 ];
@@ -442,6 +491,8 @@ export function assess(raw, outlet, ctx) {
     description: describe(story, cls, place, c),
   };
   if (dup) return { ...out, decision: "merge", reason: dup.why, into: dup.report.id };
+  // "Bandits free six victims": the incident is already over and we never posted it.
+  if (outcome && !ctx.force) return { ...out, decision: "drop", reason: `already over (${outcome}), no earlier report to update` };
   if (ctx.force) return { ...out, decision: "publish", reason: "published by an admin (Publish anyway)" };
   if (score >= publishAt) return { ...out, decision: "publish", reason: `score ${score}` };
   if (score >= Math.min(NEAR_MISS_SCORE, publishAt - 10)) return { ...out, decision: "near", reason: `score ${score} (needs ${publishAt})` };
