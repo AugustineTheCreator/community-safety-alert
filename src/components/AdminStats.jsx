@@ -19,6 +19,7 @@ import { ReportList } from "./ReportRow";
 import { Message } from "./ui";
 import { Bars, card, DayBars, ExportButton, Section, Tile } from "./StatsParts";
 import StatsUsage from "./StatsUsage";
+import AdminNotice from "./AdminNotice";
 
 function FitAreas({ points }) {
   const map = useMap();
@@ -233,7 +234,7 @@ export default function AdminStats() {
           </button>
         </div>
       </div>
-      {notice && <Message kind={notice.kind} onClose={() => setNotice(null)}>{notice.text}</Message>}
+      <AdminNotice notice={notice} onClose={() => setNotice(null)} />
 
       <Section title="At a glance" subtitle={`For the ${rangeLabel}. Visitor numbers start from 15 Dec 2026.`}>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
