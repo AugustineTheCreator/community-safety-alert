@@ -9,12 +9,14 @@ import { moveReports, setBadgeOverride, setModerator, suspend, unsuspend } from 
 import { downloadCsv } from "../lib/csv";
 import { DAY } from "../lib/stats";
 import ReporterBadge from "./ReporterBadge";
-import { ReportList } from "./ReportRow";
+import ReportRow from "./ReportRow";
+import { PreviewList } from "./FullList";
+import { reportFields } from "../lib/search";
 import Sheet from "./shell/Sheet";
 import { Message } from "./ui";
+import PillSelect from "./PillSelect";
 
 const card = "bg-white border border-slate-200 rounded-[20px]";
-const selectClass = "h-10 px-3 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500";
 
 const GROUPS = [
   { value: "all", label: "Everyone" },
@@ -334,8 +336,22 @@ function PersonPanel({ person: p, members, onClose, onChanged }) {
 
         <section className="space-y-2">
           <h3 className="text-[15px] font-bold">Reports ({p.reports})</h3>
-          {p.reports === 0 ? <p className="text-sm text-slate-600">No reports.</p> : <ReportList reports={p.reportList.slice(0, 20)} area={null} />}
-          {p.reports > 20 && <p className="text-xs text-slate-500">Showing the latest 20. Export the reports list from Stats for all of them.</p>}
+          {p.reports === 0 ? (
+            <p className="text-sm text-slate-600">No reports.</p>
+          ) : (
+            <div className="bg-white border border-slate-200 rounded-[20px] overflow-hidden">
+              <PreviewList
+                title={`${p.label}'s reports`}
+                items={p.reportList}
+                preview={5}
+                searchFields={reportFields}
+                listClass="divide-y divide-slate-100"
+                pageWrapClass="bg-white border border-slate-200 rounded-[20px] overflow-hidden"
+                layer="z-[1050]"
+                renderItem={(r) => <ReportRow key={r.id} report={r} area={null} />}
+              />
+            </div>
+          )}
         </section>
       </div>
     </Sheet>
@@ -420,33 +436,23 @@ export default function AdminPeople({ initialUid = null }) {
         ))}
       </div>
 
-      <div className={`${card} p-3 flex flex-col lg:flex-row gap-2`}>
+      <div className={`${card} p-3 flex flex-col lg:flex-row lg:items-center gap-2`}>
         <label className="relative flex-1">
           <span className="sr-only">Search people</span>
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, email or user ID" className={`${selectClass} w-full pl-9`} />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, email or user ID" className="w-full h-11 rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-[15px] focus:outline-none focus:ring-2 focus:ring-blue-500" />
         </label>
-        <select aria-label="Show" value={group} onChange={(e) => setGroup(e.target.value)} className={selectClass}>
-          {GROUPS.map((g) => (
-            <option key={g.value} value={g.value}>
-              {g.label}
-            </option>
-          ))}
-        </select>
-        <select aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value)} className={selectClass}>
-          {SORTS.map((s) => (
-            <option key={s.value} value={s.value}>
-              {s.label}
-            </option>
-          ))}
-        </select>
+        <div className="flex gap-2 overflow-x-auto">
+          <PillSelect label="Show" value={group} onChange={setGroup} active={group !== "all"} options={GROUPS} />
+          <PillSelect label="Sort" value={sort} onChange={setSort} options={SORTS} />
+        </div>
         <button
           type="button"
           onClick={() => downloadCsv("people", shown, PEOPLE_COLUMNS)}
-          className="h-10 px-4 rounded-xl border border-slate-300 bg-white text-sm font-semibold inline-flex items-center justify-center gap-1.5"
+          className="h-9 px-3.5 rounded-full border border-slate-200 bg-white text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 hover:bg-slate-50"
         >
-          <Download size={16} aria-hidden="true" />
-          Export {shown.length} (CSV)
+          <Download size={15} aria-hidden="true" />
+          Export {shown.length}
         </button>
       </div>
       <p className="text-xs text-slate-500">
