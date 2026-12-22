@@ -40,6 +40,7 @@ Anyone can browse and send an emergency quick report. A free account lets people
 | 🚨 **Report in under a minute** | Three steps: what happened → where (GPS, search or a pin) → a short description. Or a one-tap **Quick report** in an emergency. |
 | 🗺️ **Live map and list** | Reports near you, filtered by distance, time and type, plus every report across Nigeria by state and LGA. |
 | ✅ **Community checks** | "I can confirm", "It's over" and "This seems false" keep reports honest; trusted reporters earn a badge. |
+| 🟢 **Automatic verification** | Reports are marked Verified, with the reason, when the news, other people or members back them up. |
 | 💚 **I'm safe** | One tap writes an "I'm okay" message to send to your people on WhatsApp or SMS. |
 | 🔔 **Alerts** | Watch up to 4 areas for urgent reports, weather warnings and updates on your own reports, with optional phone notifications. |
 | 📰 **From the news** | A news runner reads Nigerian outlets every 30 minutes and posts real incidents, with the source linked. |

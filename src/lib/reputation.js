@@ -1,4 +1,4 @@
-// Reporter reputation, worked out only from what moderators decided about each report.
+// Reporter reputation, worked out from what moderators and the news showed about each report.
 //   Top reporter this month: most reports verified this calendar month (at least 2).
 //   Trusted reporter: at least 5 reports, at least 3 verified, none marked false.
 // Badges are saved to profiles/{uid} when an admin presses "Refresh stats".
@@ -18,6 +18,16 @@ export const BADGES = {
 const ms = (ts) => (ts?.toMillis ? ts.toMillis() : 0);
 // Verified or resolved = moderators accepted that it really happened.
 export const isAccurate = (r) => r.status === "verified" || r.status === "resolved";
+// What earns a badge is stricter, because a trusted reporter's word helps verify reports: verified by
+// a moderator or against the news, or resolved by a person. Members' confirmations alone don't
+// count (friends could confirm each other), and neither do reports that just closed with age.
+const BADGE_PROOF = ["outlets", "news"];
+export function earnsBadge(r) {
+  const auto = r.autoVerify?.on === true;
+  if (auto && !(r.autoVerify.proof || []).some((p) => BADGE_PROOF.includes(p.kind))) return false;
+  if (r.status === "verified") return true;
+  return r.status === "resolved" && (!r.autoClosedAt || Boolean(r.wasVerified));
+}
 
 // One row per member who has reported (guests are left out).
 export function reporterStats(reports, now = Date.now()) {
@@ -34,7 +44,7 @@ export function reporterStats(reports, now = Date.now()) {
     }
     const t = ms(r.createdAt);
     s.reports += 1;
-    if (isAccurate(r)) {
+    if (earnsBadge(r)) {
       s.verified += 1;
       if (t >= monthStart.getTime()) s.monthVerified += 1;
     }
