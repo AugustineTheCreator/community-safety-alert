@@ -44,7 +44,7 @@ const REPORT_COLUMNS = [
   { label: "How exact the time is", value: (r) => PRECISION_LABEL[r.incidentPrecision || "unknown"] },
   { label: "Published", value: (r) => tsDate(r.createdAt) },
   { label: "Status", value: (r) => r.status || "" },
-  { label: "In Bin", value: (r) => (isBinned(r) ? "Yes" : "") },
+  { label: "In Bin", value: (r) => (isBinned(r) ? (r.mergedInto ? "Joined to another" : "Yes") : "") },
 ];
 
 // Near misses and skipped stories come from the saved runs (the last 7 days, about 336 runs).
@@ -298,7 +298,7 @@ export default function AdminNews() {
       const o = r.source?.outlet || "Unknown";
       m[o] ||= { label: o, count: 0, bad: 0 };
       m[o].count += 1;
-      if (isBinned(r) || r.status === "false") m[o].bad += 1;
+      if ((isBinned(r) && !r.mergedInto) || r.status === "false") m[o].bad += 1;
     }
     return Object.values(m)
       .sort((a, b) => b.count - a.count)
@@ -356,7 +356,7 @@ export default function AdminNews() {
             <Tile
               label="Published"
               value={state.lastCounts?.published ?? 0}
-              hint={`${state.lastCounts?.recorded ? `${state.lastCounts.recorded} past ones on record · ` : ""}${state.lastCounts?.merged ?? 0} added to existing · ${state.lastCounts?.updated ?? 0} updated · ${state.lastCounts?.articles ?? 0} articles read${state.lastCounts?.googleTried ? ` (${state.lastCounts.googleResolved ?? 0} of ${state.lastCounts.googleTried} Google News links opened)` : ""}`}
+              hint={`${state.lastCounts?.recorded ? `${state.lastCounts.recorded} past ones on record · ` : ""}${state.lastCounts?.merged ?? 0} added to existing · ${state.lastCounts?.joined ? `${state.lastCounts.joined} duplicates joined · ` : ""}${state.lastCounts?.waiting ? `${state.lastCounts.waiting} waiting for the AI · ` : ""}${state.lastCounts?.updated ?? 0} updated · ${state.lastCounts?.articles ?? 0} articles read${state.lastCounts?.googleTried ? ` (${state.lastCounts.googleResolved ?? 0} of ${state.lastCounts.googleTried} Google News links opened)` : ""}`}
               tone="text-indigo-700"
             />
             <Tile label="Near misses" value={state.lastCounts?.near ?? 0} hint={`${state.lastCounts?.dropped ?? 0} skipped`} />
@@ -501,6 +501,7 @@ export default function AdminNews() {
                       <span className="font-semibold text-indigo-700">Published {r.counts?.published ?? 0}</span>
                       {r.counts?.recorded > 0 && <span>On record {r.counts.recorded}</span>}
                       <span>Merged {r.counts?.merged ?? 0}</span>
+                      {r.counts?.joined > 0 && <span>Duplicates joined {r.counts.joined}</span>}
                       <span>Near {r.counts?.near ?? 0}</span>
                       {down > 0 && <span className="text-amber-700">{down} source{down === 1 ? "" : "s"} down</span>}
                     </span>
