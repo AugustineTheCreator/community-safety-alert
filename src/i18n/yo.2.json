@@ -1,5 +1,4 @@
 {
-"Community Safety Alert · now": "Community Safety Alert · báyìí",
 "High: Fire near Ikeja": "Gíga: Iná nítòsí Ikeja",
 "Fire at a shop on Allen Avenue · Allen Avenue, Ikeja": "Iná ní ṣọ́ọ̀bù kan ní Allen Avenue · Allen Avenue, Ikeja",
 "Picture: the three buttons and what each does": "Àwòrán: bọ́tìnnì mẹ́ta àti ohun tí ọ̀kọ̀ọ̀kan ń ṣe",
@@ -470,5 +469,7 @@
 "At least 5 reports, at least 3 of them verified by moderators or by the news, and none found to be false.": "Ó kéré tán ìròyìn 5, tí àwọn alábòójútó tàbí ìròyìn ti fìdí ó kéré tán 3 múlẹ̀, tí kò sì sí èyí tó jẹ́ irọ́.",
 "Only solid proof counts": "Ẹ̀rí tó dájú nìkan ló ṣe pàtàkì",
 "Badges come from reports that moderators checked or that matched the news, not from other members' confirmations or the number of reports alone. A report found to be false removes the Trusted badge.": "Àmì ẹ̀yẹ ń wá láti inú ìròyìn tí àwọn alábòójútó yẹ̀ wò tàbí tó bá ìròyìn mu, kì í ṣe láti inú ìjẹ́rìí àwọn ọmọ ẹgbẹ́ mìíràn tàbí iye ìròyìn nìkan. Ìròyìn tó bá jẹ́ irọ́ máa yọ àmì ẹni tí a gbẹ́kẹ̀lé kúrò.",
-"Tells everyone you can see it's still happening. The number of people who confirmed shows on the report, and 3 confirmations verify it.": "Ó ń sọ fún gbogbo ènìyàn pé o rí i pé ó ṣì ń ṣẹlẹ̀. Iye àwọn tó jẹ́rìí máa hàn lórí ìròyìn náà, ìjẹ́rìí mẹ́ta sì máa fìdí rẹ̀ múlẹ̀."
+"Tells everyone you can see it's still happening. The number of people who confirmed shows on the report, and 3 confirmations verify it.": "Ó ń sọ fún gbogbo ènìyàn pé o rí i pé ó ṣì ń ṣẹlẹ̀. Iye àwọn tó jẹ́rìí máa hàn lórí ìròyìn náà, ìjẹ́rìí mẹ́ta sì máa fìdí rẹ̀ múlẹ̀.",
+"The news didn't say what time it happened.": "Ìròyìn náà kò sọ àkókò tí ó ṣẹlẹ̀.",
+"Joined to another report of the same incident. Open it": "A ti so ó pọ̀ mọ́ ìròyìn mìíràn nípa ìṣẹ̀lẹ̀ kan náà. Ṣí i"
 }
