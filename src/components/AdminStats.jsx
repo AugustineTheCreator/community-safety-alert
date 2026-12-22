@@ -20,6 +20,7 @@ import { Message } from "./ui";
 import { Bars, card, DayBars, ExportButton, Section, Tile } from "./StatsParts";
 import StatsUsage from "./StatsUsage";
 import AdminNotice from "./AdminNotice";
+import { PRECISION_LABEL, partOf, timeKnown, whenMs } from "../lib/happenedAt";
 
 function FitAreas({ points }) {
   const map = useMap();
@@ -72,6 +73,9 @@ const ms = (ts) => (ts?.toMillis ? ts.toMillis() : 0);
 const REPORT_COLUMNS = (delays) => [
   { label: "Report ID", value: (r) => r.id },
   { label: "Created", value: (r) => tsDate(r.createdAt) },
+  { label: "Happened", value: (r) => (whenMs(r) ? new Date(whenMs(r)) : "") },
+  { label: "How exact the time is", value: (r) => PRECISION_LABEL[r.incidentPrecision || (r.reporterKind === "news" ? "unknown" : "time")] },
+  { label: "Part of the day", value: (r) => (timeKnown(r) && whenMs(r) ? partOf(whenMs(r))?.label || "" : "") },
   { label: "Type", value: (r) => getCategory(r.typeValue).label },
   { label: "Severity", value: (r) => getSeverity(r.severity).label },
   { label: "Status", value: (r) => getStatus(r.status).label },
@@ -95,6 +99,34 @@ const REPORT_COLUMNS = (delays) => [
   { label: "Ended by reporter", value: (r) => tsDate(r.endedAt) || "" },
   { label: "Minutes to first review", value: (r) => (delays[r.id] !== undefined ? Math.round(delays[r.id] / 60000) : "") },
 ];
+
+// The 24 hours of the day, midnight to midnight.
+function HourBars({ rows, timed, total, delay }) {
+  const max = Math.max(1, ...rows.map((r) => r.count));
+  const peak = rows.reduce((a, b) => (b.count > a.count ? b : a), rows[0]);
+  const wait = delay && (delay < 5400e3 ? `${Math.round(delay / 60e3)} minutes` : `${Math.round(delay / 3600e3)} hours`);
+  return (
+    <div className={card}>
+      <p className="text-sm font-semibold">Hour it happened</p>
+      <p className="text-xs text-slate-500 mb-3">
+        From the {timed} of {total} reports whose time is known.{peak.count > 0 && ` Busiest: around ${peak.label}.`}
+        {wait && ` Where the exact time is given, reports usually reach the app about ${wait} later.`}
+      </p>
+      <div className="flex items-end gap-[3px] h-28" role="img" aria-label={`Reports by hour. Busiest: ${peak.count ? peak.label : "none yet"}`}>
+        {rows.map((r) => (
+          <div key={r.t} className="flex-1 h-full flex items-end" title={`${r.label}: ${r.count}`}>
+            <div className="w-full rounded-t-[3px] bg-blue-600" style={{ height: `${r.count ? Math.max(4, (r.count / max) * 100) : 0}%` }} />
+          </div>
+        ))}
+      </div>
+      <div className="mt-1.5 flex justify-between text-[11px] text-slate-500">
+        {["12 am", "6 am", "12 pm", "6 pm", "11 pm"].map((l) => (
+          <span key={l}>{l}</span>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export default function AdminStats() {
   const { user } = useAuth();
@@ -343,10 +375,11 @@ export default function AdminStats() {
             ]}
             color="#2563eb"
           />
-          <Bars title="Time of day" rows={rs.byTime} color="#0f172a" />
-          <Bars title="By month (seasons)" rows={rs.byMonth} color="#7c3aed" />
-          <Bars title="Day of week" rows={["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((label, i) => ({ label, count: v.reports.filter((r) => (new Date(ms(r.createdAt)).getDay() + 6) % 7 === i).length }))} color="#0891b2" />
+          <Bars title="Part of the day it happened" rows={rs.byTime} color="#0f172a" />
+          <Bars title="Month it happened (seasons)" rows={rs.byMonth} color="#7c3aed" />
+          <Bars title="Day of the week it happened" rows={rs.byWeekday} color="#0891b2" />
         </div>
+        <HourBars rows={rs.byHour} timed={rs.timed} total={rs.total} delay={rs.delay} />
       </Section>
 
       <Section
