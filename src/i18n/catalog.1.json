@@ -1118,6 +1118,18 @@
   ]
  },
  {
+  "en": "The news didn't say what time it happened.",
+  "where": [
+   "pages/ReportDetailPage"
+  ]
+ },
+ {
+  "en": "Joined to another report of the same incident. Open it",
+  "where": [
+   "pages/ReportDetailPage"
+  ]
+ },
+ {
   "en": "Approximate area: {0} · {1}",
   "where": [
    "pages/ReportDetailPage"
@@ -3014,12 +3026,6 @@
  },
  {
   "en": "Your location is saved only on this device.",
-  "where": [
-   "components/AreaPicker"
-  ]
- },
- {
-  "en": "{0}or choose a place{1}",
   "where": [
    "components/AreaPicker"
   ]
