@@ -15,7 +15,7 @@ const DOT = {
   amber: "bg-amber-100 text-amber-800",
   green: "bg-green-100 text-green-700",
 };
-const ICON = { level: TrendingUp, badges: Award, push: Bell, buttons: Flag, approx: MapPin, hideName: EyeOff };
+const ICON = { level: TrendingUp, badges: Award, verified: BadgeCheck, push: Bell, buttons: Flag, approx: MapPin, hideName: EyeOff };
 
 function Frame({ label, children, caption }) {
   return (

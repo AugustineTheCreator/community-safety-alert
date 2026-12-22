@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../auth/authContext";
 import { getCategory, getSeverity, getStatus } from "../constants/categories";
 import { confirmCount, flagCount, isOver } from "../lib/community";
+import { isAutoVerified, proofText } from "../lib/proof";
 import { adminModerate, adminSetStatus } from "../lib/reports";
 import { placeLabel, timeAgo } from "../lib/format";
 import { useShowMore } from "../lib/useShowMore";
@@ -14,6 +15,7 @@ const QUEUES = [
   { id: "review", label: "To review" },
   { id: "flagged", label: "Flagged" },
   { id: "auto", label: "Auto-mod" },
+  { id: "verified", label: "Auto-verified" },
   { id: "guests", label: "Guests" },
   { id: "all", label: "All" },
 ];
@@ -33,6 +35,7 @@ function QueueCard({ report, hiddenBefore, onEdit, onNotice }) {
   const sev = getSeverity(report.severity);
   const status = getStatus(report.status).value;
   const flags = flagCount(report);
+  const auto = isAutoVerified(report);
 
   const act = async (fn, done) => {
     setBusy(true);
@@ -65,6 +68,7 @@ function QueueCard({ report, hiddenBefore, onEdit, onNotice }) {
         {report.hidden && <span className="h-6 px-2.5 rounded-full bg-yellow-100 text-yellow-800 text-xs font-semibold inline-flex items-center">Hidden</span>}
         <span className="ml-auto text-xs text-slate-500">{timeAgo(report.createdAt)}</span>
       </div>
+      {auto && <p className="text-xs font-semibold text-green-800 bg-green-50 rounded-xl px-3 py-2">Verified automatically: {proofText(report)}</p>}
       <Link to={`/report/${report.id}`} className="block text-sm font-semibold leading-snug break-words hover:underline">
         {report.description}
       </Link>
@@ -76,11 +80,11 @@ function QueueCard({ report, hiddenBefore, onEdit, onNotice }) {
       <div className="grid grid-cols-3 gap-1.5 pt-0.5">
         <button
           type="button"
-          disabled={busy || status === "verified"}
-          onClick={() => act(() => adminSetStatus(user, report, "verified"), "Marked verified.")}
-          className={`h-10 rounded-xl text-[13px] font-semibold disabled:opacity-50 ${flags > 0 ? "border border-slate-200 bg-white" : "bg-green-600 text-white"}`}
+          disabled={busy || (status === "verified" && !auto)}
+          onClick={() => (auto ? act(() => adminSetStatus(user, report, "unverified"), "Back to unverified. It won't be verified automatically again.") : act(() => adminSetStatus(user, report, "verified"), "Marked verified."))}
+          className={`h-10 rounded-xl text-[13px] font-semibold disabled:opacity-50 ${flags > 0 || auto ? "border border-slate-200 bg-white" : "bg-green-600 text-white"}`}
         >
-          Verify
+          {auto ? "Undo verify" : "Verify"}
         </button>
         {flags > 0 ? (
           <button
@@ -136,7 +140,7 @@ export default function AdminQueue({ reports, onEdit }) {
 
   const list = reports
     .filter((r) =>
-      queue === "review" ? needsReview(r) : queue === "flagged" ? isFlagged(r) : queue === "auto" ? isAutoFlagged(r) : queue === "guests" ? r.reporterKind === "guest" : true
+      queue === "review" ? needsReview(r) : queue === "flagged" ? isFlagged(r) : queue === "auto" ? isAutoFlagged(r) : queue === "verified" ? isAutoVerified(r) : queue === "guests" ? r.reporterKind === "guest" : true
     )
     .sort((a, b) => flagCount(b) - flagCount(a) || getSeverity(b.severity).rank - getSeverity(a.severity).rank);
   const page = useShowMore(list, 15, queue);
@@ -155,7 +159,7 @@ export default function AdminQueue({ reports, onEdit }) {
           </div>
         ))}
       </div>
-      <div role="tablist" aria-label="Queue" className="grid grid-cols-5 bg-slate-200 rounded-full p-[3px] lg:max-w-lg">
+      <div role="tablist" aria-label="Queue" className="flex overflow-x-auto bg-slate-200 rounded-full p-[3px] lg:max-w-2xl">
         {QUEUES.map((q) => (
           <button
             key={q.id}
@@ -163,7 +167,7 @@ export default function AdminQueue({ reports, onEdit }) {
             type="button"
             aria-selected={queue === q.id}
             onClick={() => setQueue(q.id)}
-            className={`h-8 rounded-full text-xs font-semibold ${queue === q.id ? "bg-white text-ink shadow-sm" : "text-slate-600"}`}
+            className={`flex-1 shrink-0 whitespace-nowrap px-3 h-8 rounded-full text-xs font-semibold ${queue === q.id ? "bg-white text-ink shadow-sm" : "text-slate-600"}`}
           >
             {q.label}
           </button>
