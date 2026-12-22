@@ -496,6 +496,9 @@ service cloud.firestore {
       allow read: if resource.data.hidden == false
                   || isStaff()
                   || (signedIn() && resource.data.userId == request.auth.uid);
+      // A news report joined to another one about the same incident: old links to it still open, and
+      // lead to the one that stayed.
+      allow get: if 'mergedInto' in resource.data && resource.data.get('reporterKind', '') == 'news';
 
       allow create: if signedIn()
         && notSuspended()
