@@ -455,5 +455,20 @@
 "Keep the GPS point (shows this report on the map)": "Pa àmì GPS mọ́ (ó ń fi ìròyìn yìí hàn lórí máàpù)",
 "Moderation": "Ìṣàbójútó",
 "Status": "Ipò",
-"Hide from the public dashboard": "Fi pamọ́ fún gbogbo ènìyàn"
+"Hide from the public dashboard": "Fi pamọ́ fún gbogbo ènìyàn",
+"Save changes": "Fi àyípadà pamọ́",
+"Emergency numbers": "Àwọn nọ́mbà pàjáwìrì",
+"Call {0}, {1}": "Pe {0}, {1}",
+"Call {0}": "Pe {0}",
+"Calm": "Pa rọ́rọ́",
+"As usual": "Bí ó ṣe máa ń rí",
+"Busier than usual": "Ó pọ̀ ju ti tẹ́lẹ̀ lọ",
+"Picture: three weeks compared with the usual weeks": "Àwòrán: ọ̀sẹ̀ mẹ́ta tí a fi wé àwọn ọ̀sẹ̀ tó wọ́pọ̀",
+"Grey bars: usual weeks · coloured bar: this week": "Ọ̀pá eérú: àwọn ọ̀sẹ̀ tó wọ́pọ̀ · ọ̀pá aláwọ̀: ọ̀sẹ̀ yìí",
+"Picture: the two reporter badges": "Àwòrán: àmì-ẹ̀yẹ oníròyìn méjèèjì",
+"Shown next to the member's name on their reports": "Ó ń hàn lẹ́gbẹ̀ẹ́ orúkọ ọmọ ẹgbẹ́ lórí ìròyìn rẹ̀",
+"Trusted reporter": "Oníròyìn tí a gbẹ́kẹ̀lé",
+"Top reporter this month": "Oníròyìn tó ga jù lóṣù yìí",
+"Picture: a notification on a phone's lock screen": "Àwòrán: ìfitónilétí lórí ojú fóònù",
+"High and Critical only · up to 3 at once · never your own": "Gíga àti Ewu ńlá nìkan · títí di 3 lẹ́ẹ̀kan · kì í ṣe tìrẹ rárá"
 }
