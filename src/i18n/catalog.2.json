@@ -1,5 +1,11 @@
 [
  {
+  "en": "{0}or choose a place{1}",
+  "where": [
+   "components/AreaPicker"
+  ]
+ },
+ {
   "en": "State",
   "where": [
    "components/AreaPicker"
