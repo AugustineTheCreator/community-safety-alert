@@ -456,5 +456,19 @@
 "Keep the GPS point (shows this report on the map)": "Riƙe wurin GPS (yana nuna wannan rahoto a taswira)",
 "Moderation": "Sa ido",
 "Status": "Matsayi",
-"Hide from the public dashboard": "Ɓoye daga shafin jama'a"
+"Hide from the public dashboard": "Ɓoye daga shafin jama'a",
+"Save changes": "Ajiye canje-canje",
+"Emergency numbers": "Lambobin gaggawa",
+"Call {0}, {1}": "Kira {0}, {1}",
+"Call {0}": "Kira {0}",
+"Calm": "Natsuwa",
+"As usual": "Kamar yadda aka saba",
+"Busier than usual": "Ya fi yadda aka saba",
+"Picture: three weeks compared with the usual weeks": "Hoto: makonni uku idan aka kwatanta da makonnin da aka saba",
+"Grey bars: usual weeks · coloured bar: this week": "Sanduna masu toka: makonnin da aka saba · sanda mai launi: wannan makon",
+"Picture: the two reporter badges": "Hoto: lambobin yabo biyu na masu kai rahoto",
+"Shown next to the member's name on their reports": "Yana nuna kusa da sunan membar a kan rahotanninsa",
+"Trusted reporter": "Mai kai rahoto da aka amince da shi",
+"Top reporter this month": "Babban mai kai rahoto na wannan wata",
+"Picture: a notification on a phone's lock screen": "Hoto: sanarwa a allon kulle na waya"
 }
