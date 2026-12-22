@@ -11,6 +11,7 @@ import { mightBeIncident } from "./understand.js";
 import { loadGazetteer } from "./gazetteer.js";
 import { aiProviders, cleanTuning, correctionLines, readWithAi } from "./ai.js";
 import { createAi } from "./aiClient.js";
+import { firestoreVerifyStore } from "./verify.js";
 import { savedAiKeys } from "./moderate.js";
 import { better, fromAi } from "./eventTime.js";
 import { AI, ARTICLE, MAX_AGE_HOURS, MERGE_HOURS, PUBLISH_SCORE, RUNNER_UID, SEEN_DAYS } from "./config.js";
@@ -528,6 +529,7 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
 export function firestoreStoreFrom({ db, FieldValue, Timestamp }) {
   const ms = (v) => (v instanceof Timestamp ? v.toMillis() : v?.toMillis ? v.toMillis() : typeof v === "number" ? v : 0);
   return {
+    ...firestoreVerifyStore({ db, FieldValue }),
     async getSettings() {
       return (await db.doc("settings/news").get()).data();
     },
@@ -632,7 +634,7 @@ export function firestoreStoreFrom({ db, FieldValue, Timestamp }) {
       for (let i = 0; i < items.length; i += 200) {
         const b = db.batch();
         for (const { r, text } of items.slice(i, i + 200)) {
-          b.update(db.doc(`incidents/${r.id}`), { status: "resolved", autoClosedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
+          b.update(db.doc(`incidents/${r.id}`), { status: "resolved", ...(r.status === "verified" ? { wasVerified: true } : {}), autoClosedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
           b.set(db.collection(`incidents/${r.id}/updates`).doc(), { text, kind: "status", uid: "auto-close", createdAt: FieldValue.serverTimestamp() });
         }
         b.set(db.collection("adminLog").doc(), {

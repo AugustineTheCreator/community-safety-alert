@@ -30,16 +30,17 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   try {
     await runOnce({ store, fetchImpl: fetch, dry });
     if (!dry) {
-      try {
-        await autoCloseOnce({ store });
-      } catch (err) {
-        console.error("After-run steps failed:", err);
-      }
-      // Auto-moderation of people's reports (moderate.js), every run.
+      // Auto-moderation of people's reports (moderate.js), every run. First, so a report it hides
+      // or doubts is never verified or sent as a notification.
       try {
         await moderateOnce({ store: modStore });
       } catch (err) {
         console.error("Auto-moderation failed:", err);
+      }
+      try {
+        await autoCloseOnce({ store });
+      } catch (err) {
+        console.error("After-run steps failed:", err);
       }
     }
     process.exit(0);
