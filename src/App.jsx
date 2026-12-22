@@ -6,6 +6,7 @@ import AppStateProvider from "./state/AppStateProvider";
 import AlertsProvider from "./state/AlertsProvider";
 import AppStatus from "./components/AppStatus";
 import BottomNav from "./components/shell/BottomNav";
+import ScrollManager from "./components/shell/ScrollManager";
 import SideNav from "./components/shell/SideNav";
 import HomePage from "./pages/HomePage";
 import { useAuth } from "./auth/authContext";
@@ -16,15 +17,19 @@ import { PREFS_EVENT } from "./lib/cloudPrefs";
 import { followLanguageSettings } from "./lib/languageSettings";
 
 // Loaded when first visited, so the home screen opens fast on slow networks.
-const NearbyPage = lazy(() => import("./pages/NearbyPage"));
+const loadNearby = () => import("./pages/NearbyPage");
+const loadAlerts = () => import("./pages/AlertsPage");
+const loadSafety = () => import("./pages/SafetyPage");
+const loadReport = () => import("./pages/ReportDetailPage");
+const NearbyPage = lazy(loadNearby);
 const AllReportsPage = lazy(() => import("./pages/AllReportsPage"));
-const AlertsPage = lazy(() => import("./pages/AlertsPage"));
+const AlertsPage = lazy(loadAlerts);
 const AreaPage = lazy(() => import("./pages/AreaPage"));
-const SafetyPage = lazy(() => import("./pages/SafetyPage"));
+const SafetyPage = lazy(loadSafety);
 const ReportFlow = lazy(() => import("./pages/report/ReportFlow"));
 const QuickReportPage = lazy(() => import("./pages/report/QuickReportPage"));
 const ReportSentPage = lazy(() => import("./pages/report/ReportSentPage"));
-const ReportDetailPage = lazy(() => import("./pages/ReportDetailPage"));
+const ReportDetailPage = lazy(loadReport);
 const AccountPage = lazy(() => import("./pages/AccountPage"));
 const SignInPage = lazy(() => import("./pages/SignInPage"));
 const AdminDashboard = lazy(() => import("./components/AdminDashboard"));
@@ -53,10 +58,16 @@ function ActivityRecorder() {
 
 function Shell() {
   const { pathname } = useLocation();
+  // Once the first screen is up, get the other tabs ready so switching doesn't flash "Loading…".
+  useEffect(() => {
+    const t = setTimeout(() => [loadNearby, loadAlerts, loadSafety, loadReport].forEach((load) => load().catch(() => {})), 2500);
+    return () => clearTimeout(t);
+  }, []);
   const showNav = NAV_PATHS.includes(pathname.replace(/\/+$/, "") || "/");
   return (
     // Wide screens: a sidebar on the left (SideNav) and the page beside it; phones: the tab bar.
     <div className="min-h-screen bg-canvas text-ink font-sans lg:pl-[264px]">
+      <ScrollManager />
       <SideNav />
       <AppStatus />
       <ActivityRecorder />

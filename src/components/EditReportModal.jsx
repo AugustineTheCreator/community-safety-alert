@@ -103,7 +103,7 @@ export default function EditReportModal({ report, asAdmin = false, onClose, onSa
         role="dialog"
         aria-modal="true"
         aria-labelledby="edit-report-title"
-        className="bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-xl p-5 sm:p-6 space-y-4 max-h-[92vh] overflow-y-auto"
+        className="bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-xl p-5 sm:p-6 space-y-4 max-h-[92vh] sheet-max overflow-y-auto"
       >
         <div className="flex items-center justify-between">
           <h3 id="edit-report-title" className="text-lg font-bold text-gray-800">

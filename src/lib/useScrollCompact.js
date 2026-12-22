@@ -9,7 +9,9 @@ export function useScrollCompact({ threshold = 8, topZone = 48 } = {}) {
     let ticking = false;
     const update = () => {
       ticking = false;
-      const y = window.scrollY;
+      // iPhones bounce past both ends of the page; that isn't scrolling.
+      const end = document.documentElement.scrollHeight - window.innerHeight;
+      const y = Math.max(0, Math.min(window.scrollY, end));
       const delta = y - lastY;
       if (y <= topZone) setCompact(false);
       else if (delta > threshold) setCompact(true);
