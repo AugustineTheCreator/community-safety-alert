@@ -220,10 +220,13 @@ function Onboarding({ onDone }) {
 
 function Home() {
   const { area, setArea } = useAppState();
-  const { reports, status } = useVisibleReports(7);
+  const { reports, status } = useVisibleReports(7, { held: true });
 
-  const local = useMemo(() => reports.filter((r) => inArea(r, area)), [reports, area]);
-  const active = useMemo(() => [...local.filter((r) => !isOver(r)), ...local.filter(isOver)], [local]);
+  const everything = useMemo(() => reports.filter((r) => inArea(r, area)), [reports, area]);
+  const [heldFrom] = useState(() => Date.now() - 7 * DAY_MS);
+  const local = useMemo(() => everything.filter((r) => ms(r.createdAt) >= heldFrom), [everything, heldFrom]);
+  // Older kidnappings with people still held come after this week's reports.
+  const active = useMemo(() => [...local.filter((r) => !isOver(r)), ...everything.filter((r) => !local.includes(r)), ...local.filter(isOver)], [local, everything]);
   const urgent = useMemo(() => local.filter((r) => getSeverity(r.severity).rank >= 3 && !isOver(r) && getStatus(r.status).value !== "false" && ms(r.createdAt) >= Date.now() - DAY_MS && whenMs(r) >= Date.now() - 2 * DAY_MS), [local]);
   const latest = active.slice(0, 5);
   const urgentWeek = local.filter((r) => getSeverity(r.severity).rank >= 3).length;

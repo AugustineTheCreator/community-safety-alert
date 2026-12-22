@@ -42,7 +42,7 @@ Anyone can browse and send an emergency quick report. A free account lets people
 | ✅ **Community checks** | "I can confirm", "It's over" and "This seems false" keep reports honest; trusted reporters earn a badge. |
 | 🟢 **Automatic verification** | Reports are marked Verified, with the reason, when the news, other people or members back them up. |
 | 💚 **I'm safe** | One tap writes an "I'm okay" message to send to your people on WhatsApp or SMS. |
-| 🔔 **Alerts** | Watch up to 4 areas for urgent reports, weather warnings and updates on your own reports, with optional phone notifications. |
+| 🔔 **Alerts** | Watch up to 4 areas or major roads for urgent reports and weather warnings, with optional phone notifications. When something changes on a report you were told about, or it turns out false, you hear about that too. |
 | 📰 **From the news** | A news runner reads Nigerian outlets every 30 minutes and posts real incidents, with the source linked. |
 | 🛡️ **Auto-moderation** | Phone numbers, links, insults, hate, naming suspects and spam are caught before and after posting. |
 | 🌍 **Five languages** | English, Nigerian Pidgin, and Yoruba, Hausa and Igbo (Beta). Settings follow your account across devices. |
@@ -78,7 +78,9 @@ Anyone can browse and send an emergency quick report. A free account lets people
 - **Full reports** with 10 categories, severity, location and **Hide my name**.
 - **Confirm**, say a report is **over**, or flag it as **false**. Add updates to your own reports, edit or delete them.
 - **My people** and **I'm safe**: keep a short list of contacts and tell them you're okay in one tap.
-- **Alerts** for up to 4 watched areas, with phone notifications (web push) and an optional daily summary.
+- **Alerts** for up to 4 watched areas or major roads, with phone notifications (web push) and an optional daily summary.
+- **Updates and corrections**: follow a report and get told when it changes, is over, or turns out false.
+- **Still held**: news kidnappings stay open, with the day count, until the news says people are back.
 - **Account**: your stats, your reports, your area, language and tips. Everything is saved to your account, so it follows you to another phone.
 
 </details>
@@ -90,7 +92,9 @@ Anyone can browse and send an emergency quick report. A free account lets people
 - **Search, All reports, People** (badges, moderators, suspensions), **Stats** (growth, usage, languages) and a **Bin** to restore deleted reports.
 - **News**: the runner's switch (Publish / Log only / Off), last run, sources, every AI decision with Right / Wrong buttons, controls to tune the AI, and CSV exports.
 - **Activity log**: every admin action is recorded automatically and can't be edited or deleted.
-- **Settings**: AI reader key, auto-moderation, languages, auto-close of old reports, phone notifications and the address lookup provider.
+- **News**: the runner's sources and decisions, a weekly check that scores it, and one file with the whole week.
+- **Health alerts**: admins' phones are told when the news runner has a problem, and when it's fixed.
+- **Settings**: AI reader keys, auto-moderation, languages, auto-close of old reports, phone notifications and the address lookup provider.
 
 </details>
 
@@ -104,7 +108,7 @@ flowchart LR
     N[News runner<br/>GitHub Actions, every 30 min] -- news reports --> F
     N -- checks new reports --> M[Auto-moderation]
     M -- hide / flag --> F
-    AI[Free AI key<br/>Gemini or Groq] -. optional .-> N
+    AI[Free AI keys<br/>Groq, Gemini,<br/>Cloudflare, OpenRouter] -. optional .-> N
     AI -. optional .-> M
     F -- live updates --> A
     F --> D[Admin dashboard]
@@ -128,7 +132,7 @@ flowchart LR
 | Backend | Firebase: Firestore (offline cache), Authentication, App Check |
 | Places | OpenStreetMap (Photon search, Nominatim lookup), Nigerian state and LGA data; Google Geocoding optional |
 | Jobs | GitHub Actions running Node 22: news runner, auto-moderation, phone notifications, nightly stats |
-| AI (optional) | Google Gemini or Groq free tier |
+| AI (optional) | Free tiers of Groq, Google Gemini, Cloudflare Workers AI and OpenRouter: when one runs out, the next takes over |
 | Hosting | GitHub Pages, deployed on every push to `main` |
 
 Everything runs on free tiers.
@@ -221,7 +225,9 @@ Other commands: `npm run build`, `npm run preview`, `npm run lint`. Try the news
 | `admins`, `moderators`, `suspended` | roles (admins are added in the console only) |
 | `adminLog/{id}` | the admin activity log (append-only) |
 | `settings/{id}` | `news`, `moderation`, `languages`, `autoClose`, `push`, `geocoding`, `ai` |
-| `secrets/ai-groq`, `secrets/ai-gemini` | the AI keys (write-only from the app) |
+| `secrets/ai-*` | the AI keys, one per company (write-only from the app) |
+| `follows`, `corrections`, `pushSent` | who follows a report, alerts that turned out wrong, and who was told about what |
+| `newsReviews`, `meta/health` | the weekly check of the news runner, and problems it has right now |
 | `aiTuning/settings`, `aiFeedback/{id}` | how admins steer the AI reader, and the decisions they marked right or wrong |
 | `meta`, `runnerRuns`, `daily`, `activity`, `visits` | job state, run history and usage stats |
 | `pushSubs`, `shares`, `newsFeedback`, `newsRequests` | phone notifications, share counts, and admin feedback and requests for the news runner |

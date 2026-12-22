@@ -1,7 +1,7 @@
 // Alerts: areas you watch, phone notifications for them, and an in-app feed.
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { BellOff, BellRing, CloudRainWind, HeartHandshake, Loader2, Plus, ShieldCheck, X } from "lucide-react";
+import { BellOff, BellRing, CloudRainWind, HeartHandshake, Loader2, Plus, ShieldCheck, Undo2, X } from "lucide-react";
 import { useAlerts } from "../lib/alertsContext";
 import { getCategory } from "../constants/categories";
 import { MAX_WATCHED } from "../lib/watch";
@@ -17,6 +17,7 @@ import { dailyOn, disablePush, enablePush, isIos, pushStatus, setDailySummary, s
 import { PREFS_EVENT } from "../lib/cloudPrefs";
 import { HowLink } from "../components/Explainer";
 import { tr } from "../i18n";
+import { ROADS, areaFromRoad } from "../lib/roadRule";
 
 const NAMES = ["Home", "Work", "School", "Family", "Other"];
 
@@ -43,6 +44,39 @@ function AddAreaSheet({ onAdd, onClose, taken }) {
         ))}
       </div>
       <AreaPicker submitLabel="Watch this area" onChoose={(a) => onAdd({ ...a, id: `${Date.now()}`, name })} />
+    </Sheet>
+  );
+}
+
+function AddRoadSheet({ onAdd, onClose, taken }) {
+  const [q, setQ] = useState("");
+  const norm = (s) => s.toLowerCase().replace(/[^a-z]+/g, " ");
+  const list = ROADS.filter((r) => !taken.includes(r.id) && norm(q).trim().split(" ").every((w) => norm(`${r.name} ${r.towns.join(" ")} ${r.states.join(" ")}`).includes(w)));
+  return (
+    <Sheet labelledBy="add-road-title" onClose={onClose}>
+      <h2 id="add-road-title" className="text-xl font-bold pr-8">
+        {tr("Watch a road")}
+      </h2>
+      <p className="mt-1 mb-3 text-sm text-slate-600">{tr("Get alerts for High and Critical reports on it: crashes, robberies, kidnappings.")}</p>
+      <input
+        type="search"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder={tr("Search a road or a town on it")}
+        aria-label={tr("Search a road or a town on it")}
+        className="w-full h-11 rounded-xl border border-slate-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+      />
+      <ul className="mt-2 divide-y divide-slate-100 max-h-[50vh] overflow-y-auto">
+        {list.map((r) => (
+          <li key={r.id}>
+            <button type="button" onClick={() => onAdd({ ...areaFromRoad(r), id: `${Date.now()}`, name: r.name })} className="w-full text-left py-3 px-1 hover:bg-slate-50">
+              <span className="block text-sm font-semibold">{r.name}</span>
+              <span className="block text-xs text-slate-500">{r.states.filter((s) => s !== "FCT").join(", ")}</span>
+            </button>
+          </li>
+        ))}
+        {!list.length && <li className="py-4 text-sm text-slate-500">{tr("No major road matches. Try a town on it.")}</li>}
+      </ul>
     </Sheet>
   );
 }
@@ -163,6 +197,12 @@ function ItemIcon({ item }) {
         <CloudRainWind size={20} aria-hidden="true" />
       </span>
     );
+  if (item.kind === "update" || item.kind === "correction")
+    return (
+      <span className={`h-10 w-10 shrink-0 rounded-xl flex items-center justify-center ${item.kind === "correction" ? "bg-amber-100 text-amber-800" : "bg-blue-100 text-blue-700"}`}>
+        {item.kind === "correction" ? <Undo2 size={20} aria-hidden="true" /> : <BellRing size={20} aria-hidden="true" />}
+      </span>
+    );
   if (item.kind === "mine")
     return (
       <span className="h-10 w-10 shrink-0 rounded-xl bg-green-100 text-green-700 flex items-center justify-center">
@@ -183,7 +223,7 @@ function Item({ item, unread }) {
         <ItemIcon item={item} />
         <div className="flex-1 min-w-0">
           <p className={`text-sm ${unread ? "font-bold" : "font-semibold"}`}>{tr(item.title)}</p>
-          <p className="text-xs text-slate-500 truncate">
+          <p className={`text-xs text-slate-500 ${item.kind === "correction" ? "" : "truncate"}`}>
             {tr(item.detail)} · {item.kind === "weather" ? tr("Today") : timeAgo({ toMillis: () => item.at, toDate: () => new Date(item.at) })}
           </p>
         </div>
@@ -196,6 +236,7 @@ function Item({ item, unread }) {
 export default function AlertsPage() {
   const { items, isNew, markSeen, watched, setWatched } = useAlerts();
   const [adding, setAdding] = useState(false);
+  const [addingRoad, setAddingRoad] = useState(false);
   const [safeOpen, setSafeOpen] = useState(false);
   const [safeHow, setSafeHow] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -227,7 +268,7 @@ export default function AlertsPage() {
           {watched.map((w) => (
             <span key={w.id} className="h-9 pl-3.5 pr-2 rounded-full bg-blue-50 border border-blue-100 text-[13px] font-semibold text-blue-900 inline-flex items-center gap-1.5">
               {tr(
-                "{0} · {1} · {2} km{3}{4}",
+                w.kind === "road" ? "{0}{3}{4}" : "{0} · {1} · {2} km{3}{4}",
                 tr(w.name),
                 tr(w.label).replace(", Lagos", ""),
                 w.radiusKm,
@@ -255,8 +296,18 @@ export default function AlertsPage() {
               {tr("Add area")}
             </button>
           )}
+          {watched.length < MAX_WATCHED && (
+            <button
+              type="button"
+              onClick={() => setAddingRoad(true)}
+              className="h-9 px-3.5 rounded-full border border-dashed border-slate-300 text-[13px] font-semibold text-slate-600 inline-flex items-center gap-1"
+            >
+              <Plus size={14} aria-hidden="true" />
+              {tr("Add road")}
+            </button>
+          )}
         </div>
-        <p className="text-xs text-slate-500">{tr("High and Critical reports · weather warnings · updates on your reports")}</p>
+        <p className="text-xs text-slate-500">{tr("High and Critical reports · what changed on them · weather warnings · your own reports")}</p>
       </section>
       {items.some((i) => i.kind === "report") && (
         <section aria-label={tr("I'm safe")} className="bg-green-50 border border-green-200 rounded-[20px] p-3.5 space-y-2">
@@ -314,6 +365,16 @@ export default function AlertsPage() {
       </div>
       {safeOpen && <ImSafeSheet areaLabel={watched[0]?.label} onClose={() => setSafeOpen(false)} />}
       {safeHow && <SafeExplainerSheet onClose={() => setSafeHow(false)} />}
+      {addingRoad && (
+        <AddRoadSheet
+          taken={watched.map((w) => w.road)}
+          onClose={() => setAddingRoad(false)}
+          onAdd={(a) => {
+            setWatched([...watched, a]);
+            setAddingRoad(false);
+          }}
+        />
+      )}
       {adding && (
         <AddAreaSheet
           taken={watched.map((w) => w.name)}
