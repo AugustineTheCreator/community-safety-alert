@@ -1,5 +1,4 @@
 {
-"High and Critical only · up to 3 at once · never your own": "Babba da Mai tsanani kawai · har 3 a lokaci ɗaya · ba naka ba",
 "Community Safety Alert · now": "Community Safety Alert · yanzu",
 "High: Fire near Ikeja": "Babba: Gobara kusa da Ikeja",
 "Fire at a shop on Allen Avenue · Allen Avenue, Ikeja": "Gobara a wani shago a Allen Avenue · Allen Avenue, Ikeja",
@@ -471,5 +470,7 @@
 "At least 5 reports, at least 3 of them verified by moderators or by the news, and none found to be false.": "Aƙalla rahotanni 5, masu sa ido ko labarai sun tabbatar da aƙalla 3, kuma babu wanda aka gano ƙarya ne.",
 "Only solid proof counts": "Hujja mai ƙarfi kawai ake ƙidayawa",
 "Badges come from reports that moderators checked or that matched the news, not from other members' confirmations or the number of reports alone. A report found to be false removes the Trusted badge.": "Lambobi suna zuwa ne daga rahotannin da masu sa ido suka duba ko suka dace da labarai, ba daga tabbatarwar wasu membobi ko yawan rahotanni kaɗai ba. Rahoton da aka gano ƙarya ne yana cire lambar Amintacce.",
-"Tells everyone you can see it's still happening. The number of people who confirmed shows on the report, and 3 confirmations verify it.": "Yana gaya wa kowa cewa kana ganin har yanzu yana faruwa. Yawan mutanen da suka tabbatar yana nunawa a rahoton, kuma tabbatarwa 3 suna tabbatar da shi."
+"Tells everyone you can see it's still happening. The number of people who confirmed shows on the report, and 3 confirmations verify it.": "Yana gaya wa kowa cewa kana ganin har yanzu yana faruwa. Yawan mutanen da suka tabbatar yana nunawa a rahoton, kuma tabbatarwa 3 suna tabbatar da shi.",
+"The news didn't say what time it happened.": "Labarin bai faɗi lokacin da ya faru ba.",
+"Joined to another report of the same incident. Open it": "An haɗa shi da wani rahoto na wannan lamarin. Buɗe shi"
 }
