@@ -1009,7 +1009,8 @@
  {
   "en": "Couldn't save that. Check your connection and try again.",
   "where": [
-   "pages/ReportDetailPage"
+   "pages/ReportDetailPage",
+   "components/report/FollowCard"
   ]
  },
  {
@@ -1113,6 +1114,12 @@
  },
  {
   "en": "Happened {0}",
+  "where": [
+   "pages/ReportDetailPage"
+  ]
+ },
+ {
+  "en": "Officials quoted in the news: {0}",
   "where": [
    "pages/ReportDetailPage"
   ]
@@ -1887,6 +1894,48 @@
   ]
  },
  {
+  "en": "You're getting updates",
+  "where": [
+   "components/report/FollowCard"
+  ]
+ },
+ {
+  "en": "Get updates on this",
+  "where": [
+   "components/report/FollowCard"
+  ]
+ },
+ {
+  "en": "They show in Alerts.",
+  "where": [
+   "components/report/FollowCard"
+  ]
+ },
+ {
+  "en": "Turn on notifications",
+  "where": [
+   "components/report/FollowCard"
+  ]
+ },
+ {
+  "en": "We tell you only when something changes, or if it turns out false.",
+  "where": [
+   "components/report/FollowCard"
+  ]
+ },
+ {
+  "en": "Stop updates",
+  "where": [
+   "components/report/FollowCard"
+  ]
+ },
+ {
+  "en": "Follow",
+  "where": [
+   "components/report/FollowCard"
+  ]
+ },
+ {
   "en": "{0} You can search for the place or pick it on the map instead.",
   "where": [
    "components/report/LocationPicker"
@@ -2125,6 +2174,30 @@
   ]
  },
  {
+  "en": "Watch a road",
+  "where": [
+   "pages/AlertsPage"
+  ]
+ },
+ {
+  "en": "Get alerts for High and Critical reports on it: crashes, robberies, kidnappings.",
+  "where": [
+   "pages/AlertsPage"
+  ]
+ },
+ {
+  "en": "Search a road or a town on it",
+  "where": [
+   "pages/AlertsPage"
+  ]
+ },
+ {
+  "en": "No major road matches. Try a town on it.",
+  "where": [
+   "pages/AlertsPage"
+  ]
+ },
+ {
   "en": "Add the app to your Home Screen first",
   "where": [
    "pages/AlertsPage"
@@ -2269,6 +2342,12 @@
   ]
  },
  {
+  "en": "{0}{3}{4}",
+  "where": [
+   "pages/AlertsPage"
+  ]
+ },
+ {
   "en": "{0} · {1} · {2} km{3}{4}",
   "where": [
    "pages/AlertsPage"
@@ -2287,7 +2366,13 @@
   ]
  },
  {
-  "en": "High and Critical reports · weather warnings · updates on your reports",
+  "en": "Add road",
+  "where": [
+   "pages/AlertsPage"
+  ]
+ },
+ {
+  "en": "High and Critical reports · what changed on them · weather warnings · your own reports",
   "where": [
    "pages/AlertsPage"
   ]
@@ -3010,24 +3095,6 @@
   "en": "You're offline. Showing the reports saved on this device.",
   "where": [
    "components/AppStatus"
-  ]
- },
- {
-  "en": "Pick your state and area below instead.",
-  "where": [
-   "components/AreaPicker"
-  ]
- },
- {
-  "en": "Couldn't get your location. Pick your state instead.",
-  "where": [
-   "components/AreaPicker"
-  ]
- },
- {
-  "en": "Your location is saved only on this device.",
-  "where": [
-   "components/AreaPicker"
   ]
  }
 ]
