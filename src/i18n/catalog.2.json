@@ -1,47 +1,5 @@
 [
  {
-  "en": "Guest access isn't enabled yet.",
-  "where": [
-   "auth/authContext"
-  ]
- },
- {
-  "en": "This website isn't authorized for sign-in yet.",
-  "where": [
-   "auth/authContext"
-  ]
- },
- {
-  "en": "You're offline. Showing the reports saved on this device.",
-  "where": [
-   "components/AppStatus"
-  ]
- },
- {
-  "en": "Pick your state and area below instead.",
-  "where": [
-   "components/AreaPicker"
-  ]
- },
- {
-  "en": "Couldn't get your location. Pick your state instead.",
-  "where": [
-   "components/AreaPicker"
-  ]
- },
- {
-  "en": "Your location is saved only on this device.",
-  "where": [
-   "components/AreaPicker"
-  ]
- },
- {
-  "en": "{0}or choose a place{1}",
-  "where": [
-   "components/AreaPicker"
-  ]
- },
- {
   "en": "State",
   "where": [
    "components/AreaPicker"
@@ -700,6 +658,13 @@
   ]
  },
  {
+  "en": "Verified",
+  "where": [
+   "components/ReportRow",
+   "constants/categories"
+  ]
+ },
+ {
   "en": "On record",
   "where": [
    "components/ReportRow"
@@ -1069,12 +1034,6 @@
   ]
  },
  {
-  "en": "Verified",
-  "where": [
-   "constants/categories"
-  ]
- },
- {
   "en": "Resolved",
   "where": [
    "constants/categories"
@@ -1166,13 +1125,13 @@
   ]
  },
  {
-  "en": "Badges show members whose reports moderators have found to be true.",
+  "en": "Badges show members whose reports were found to be true.",
   "where": [
    "constants/explainers"
   ]
  },
  {
-  "en": "At least 5 reports, at least 3 of them checked and verified by moderators, and none found to be false.",
+  "en": "At least 5 reports, at least 3 of them verified by moderators or by the news, and none found to be false.",
   "where": [
    "constants/explainers"
   ]
@@ -1184,13 +1143,13 @@
   ]
  },
  {
-  "en": "Only moderators' decisions count",
+  "en": "Only solid proof counts",
   "where": [
    "constants/explainers"
   ]
  },
  {
-  "en": "Badges come from what moderators decide about each report, not from likes or the number of reports alone. A report found to be false removes the Trusted badge.",
+  "en": "Badges come from reports that moderators checked or that matched the news, not from other members' confirmations or the number of reports alone. A report found to be false removes the Trusted badge.",
   "where": [
    "constants/explainers"
   ]
@@ -1203,6 +1162,78 @@
  },
  {
   "en": "Badges are refreshed by the admins, so a new badge can take a little while to appear.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "How a report gets verified",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "A report is verified when there's proof it really happened, and it says what the proof is.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Checked by moderators",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "A moderator can look into a report and mark it verified.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "It's in the news",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "A news report is verified when 3 or more different outlets carry it. Someone's report is verified when it matches a news story about the same thing, in the same place, around the same time.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "People back it up",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Different people report the same thing close by, or 3 members tap \"I can confirm\". For a trusted reporter, 1 member is enough.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "If someone says it's false",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "It isn't verified automatically. Moderators decide.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Not verified doesn't mean false",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Many true reports are new or have nobody nearby to confirm them yet. Stay careful, and confirm it if you can see it.",
   "where": [
    "constants/explainers"
   ]
@@ -1292,7 +1323,7 @@
   ]
  },
  {
-  "en": "Tells everyone you can see it's still happening. The number of people who confirmed shows on the report, and it helps moderators verify it faster.",
+  "en": "Tells everyone you can see it's still happening. The number of people who confirmed shows on the report, and 3 confirmations verify it.",
   "where": [
    "constants/explainers"
   ]
@@ -2422,6 +2453,42 @@
   "en": "Place search failed (HTTP {0})",
   "where": [
    "lib/placeSearch"
+  ]
+ },
+ {
+  "en": "reported by {0} news outlets",
+  "where": [
+   "lib/proof"
+  ]
+ },
+ {
+  "en": "matches a news report from {0}",
+  "where": [
+   "lib/proof"
+  ]
+ },
+ {
+  "en": "reported by {0} different people",
+  "where": [
+   "lib/proof"
+  ]
+ },
+ {
+  "en": "confirmed by {0} members",
+  "where": [
+   "lib/proof"
+  ]
+ },
+ {
+  "en": "from a trusted reporter, confirmed by {0} member",
+  "where": [
+   "lib/proof"
+  ]
+ },
+ {
+  "en": "from a trusted reporter, confirmed by {0} members",
+  "where": [
+   "lib/proof"
   ]
  },
  {
