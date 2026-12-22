@@ -22,6 +22,8 @@ import * as bulk from "../lib/bulk";
 import { PRECISION_LABEL } from "../lib/happenedAt";
 import { happenedText } from "../lib/happened";
 import AdminNotice from "./AdminNotice";
+import WeeklyCheck from "./AdminWeekly";
+import { useHealth } from "../lib/useHealth";
 
 const HOUR = 3600 * 1000;
 const DAY = 24 * HOUR;
@@ -287,6 +289,8 @@ export default function AdminNews() {
       .sort((a, b) => b.count - a.count);
   }, [runs]);
 
+  const stories = useMemo(() => [...near, ...dropped], [near, dropped]);
+  const health = useHealth();
   const list = (reports || []).slice().sort((a, b) => msOf(b.createdAt) - msOf(a.createdAt));
   const live = list.filter((r) => !isBinned(r));
   const binnedCount = list.length - live.length;
@@ -366,7 +370,7 @@ export default function AdminNews() {
           <p className={`text-xs rounded-xl px-3 py-2 ${state.lastAi ? (state.lastAi.errors ? "bg-amber-50 text-amber-900" : "bg-teal-50 text-teal-900") : "bg-slate-50 text-slate-600"}`}>
             {state.lastAi
               ? `AI reader (${state.lastAi.provider}) on the last run: read ${state.lastCounts?.aiAnswered ?? 0} ${state.lastCounts?.aiAnswered === 1 ? "story" : "stories"}${state.lastCounts?.aiScanned ? ` and looked through ${state.lastCounts.aiScanned} headlines` : ""}, and changed ${state.lastCounts?.aiChanged ?? 0}. See each one under AI decisions.${state.lastCounts?.aiLeft ? ` ${state.lastCounts.aiLeft} left to the rules, to stay within the free limit.` : state.lastAi.quota ? " The free limit is used up for now, so the rules carry on alone." : state.lastAi.errors ? ` ${state.lastAi.errors} failed (${state.lastAi.lastError}).` : ""}`
-              : "AI reader is off: the runner uses its rules only. Save a free Gemini or Groq key in Admin → Settings → AI reader to turn it on."}
+              : "AI reader is off: the runner uses its rules only. Save a free key in Admin → Settings → AI reader to turn it on."}
           </p>
         )}
       </Section>
@@ -387,6 +391,7 @@ export default function AdminNews() {
         </Section>
       )}
 
+      <WeeklyCheck reports={reports} stories={stories} health={health} onNotice={setNotice} />
       <AiDecisions runs={runs} requests={requestByUrl} reports={reports} onEditPlace={setEditing} onPublish={publishAnyway} onNotice={setNotice} />
       <AiTuning on={Boolean(state?.lastAi)} onNotice={setNotice} />
 
