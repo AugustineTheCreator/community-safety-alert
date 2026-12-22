@@ -1,7 +1,7 @@
 // Reading the outlets' feeds and the Google News searches. Each source is fetched at most once
 // per run, with a clear user agent, a 20-second time limit, and "only if changed" headers.
 import { XMLParser } from "fast-xml-parser";
-import { AGENCY_QUERY, ARTICLE, FEEDS, GOOGLE_NEWS, MORE_QUERY, USER_AGENT } from "./config.js";
+import { AGENCY_QUERY, ARTICLE, FEEDS, GOOGLE_NEWS, MORE_QUERY, OFFICIAL_QUERIES, USER_AGENT } from "./config.js";
 
 const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "@", textNodeName: "#text", cdataPropName: false });
 const asArray = (x) => (x == null ? [] : Array.isArray(x) ? x : [x]);
@@ -122,6 +122,20 @@ export async function fetchGoogleSearch(fetchImpl) {
   } catch (err) {
     return { feed, ok: false, items: [], error: String(err?.message || err).slice(0, 120) };
   }
+}
+
+// Stories where an agency speaks (config.js). Shown as its own source in Admin → News.
+export async function fetchOfficial(fetchImpl) {
+  const feed = { id: "official", name: "Official statements" };
+  const lists = await Promise.all(OFFICIAL_QUERIES.map((q) => googleNews(q, fetchImpl).catch((err) => err)));
+  const good = lists.filter(Array.isArray);
+  if (!good.length) return { feed, ok: false, items: [], error: String(lists[0]?.message || lists[0]).slice(0, 120) };
+  const seenUrl = new Set();
+  const items = good.flat().filter((it) => it.url && !seenUrl.has(it.url) && seenUrl.add(it.url)).map((it) => {
+    const known = DOMAIN_NAMES[it.host];
+    return { ...it, outlet: known?.name || it.outlet || it.host, outletId: known?.id || it.host || "official" };
+  });
+  return { feed, ok: true, items };
 }
 
 const DOMAIN_NAMES = Object.fromEntries(FEEDS.map((f) => [new URL(f.url).host.replace(/^www\./, ""), f]));
