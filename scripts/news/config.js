@@ -1,4 +1,4 @@
-// News runner settings: the feeds it reads, the GDELT search, and the thresholds.
+// News runner settings: the feeds it reads, the Google News searches, and the thresholds.
 // Adding an outlet is one line in FEEDS.
 
 export const USER_AGENT = "CommunitySafetyAlert news runner (+https://augustinethecreator.github.io/community-safety-alert/)";
@@ -22,6 +22,12 @@ export const FEEDS = [
   { id: "tvc", name: "TVC News", url: "https://www.tvcnews.tv/feed/" },
   { id: "humangle", name: "HumAngle", url: "https://humanglemedia.com/feed/" },
   { id: "ripples", name: "Ripples Nigeria", url: "https://www.ripplesnigeria.com/feed/" },
+  // An outlet whose own feed doesn't answer is read through Google News instead (fetch.js).
+  { id: "legit", name: "Legit.ng", url: "https://www.legit.ng/rss/all.rss" },
+  { id: "whistler", name: "The Whistler", url: "https://thewhistler.ng/feed/" },
+  { id: "gazette", name: "Peoples Gazette", url: "https://gazettengr.com/feed/" },
+  { id: "dailynigerian", name: "Daily Nigerian", url: "https://dailynigerian.com/feed/" },
+  { id: "truthnigeria", name: "Truth Nigeria", url: "https://truthnigeria.com/feed/" },
 ];
 
 // Official agencies have no feeds of their own; their warnings and statements are found by
@@ -34,23 +40,18 @@ export const AGENCY_QUERY =
 // Google News links at most.
 export const ARTICLE = { maxPerRun: 120, maxGooglePerRun: 60, concurrency: 6, timeoutMs: 10000, maxBytes: 1_500_000, paragraphs: 6, maxChars: 2500 };
 
-// One GDELT search per run: emergency words, Nigerian outlets, recent hours.
-export const GDELT = {
-  url: "https://api.gdeltproject.org/api/v2/doc/doc",
-  query:
-    '(kidnapped OR abducted OR gunmen OR bandits OR "armed robbers" OR explosion OR "building collapse" OR inferno OR "fire guts" OR flood OR "boat capsized" OR "auto crash" OR "cult clash" OR cholera) sourcecountry:nigeria sourcelang:english',
-  timespan: "6h",
-  maxrecords: 100,
-};
-
-// Google News RSS: a backup route for outlets that block GitHub's servers, and a second
-// broad search alongside GDELT. Links go through news.google.com to the outlet's story.
+// Google News RSS: a backup route for outlets that block GitHub's servers, and three
+// broad searches of any Nigerian outlet. Links go through news.google.com to the outlet's story.
 export const GOOGLE_NEWS = {
   url: "https://news.google.com/rss/search",
   params: { hl: "en-NG", gl: "NG", ceid: "NG:en" },
   query:
     '(kidnapped OR abducted OR gunmen OR bandits OR "armed robbers" OR explosion OR "building collapse" OR "fire guts" OR inferno OR flood OR "boat capsized" OR "auto crash" OR "cult clash") Nigeria when:1d',
 };
+
+// Incidents the first search misses: drownings, robberies, stabbings, mobs, people trapped or missing.
+export const MORE_QUERY =
+  '(drowned OR "robbers attack" OR "stabbed to death" OR "beaten to death" OR "feared dead" OR "burnt to death" OR electrocuted OR "trapped in" OR "goes missing" OR "tanker explosion" OR "killed in" OR "injured in" OR "razed by fire" OR "food poisoning") Nigeria when:1d';
 
 export const MAX_AGE_HOURS = 72; // incidents older than this are dropped
 export const SEEN_DAYS = 7; // links remembered for this long, so each story is handled once

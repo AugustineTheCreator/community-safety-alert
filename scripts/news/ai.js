@@ -21,15 +21,16 @@ const PHASES = ["live", "outcome", "aftermath", "ongoing", "reaction", "stats"];
 const SYSTEM = `You check Nigerian news stories for a community safety app that shows live incidents on a map.
 Answer with JSON only: {"stories":[{"id":..., ...}], "missed":[...]}.
 "stories": one object for each story under STORIES, with these fields:
-- "incident": true only if the story reports a specific safety incident that happened to people or property in Nigeria (attack, killing, kidnapping, robbery, fire, explosion, crash, flood, building collapse, disease outbreak deaths, etc.). false for other countries, politics, rallies ("storm" a place = crowds), opinion, sport, business, statistics over months or years, policies, court cases about old crimes, security forces' operations against criminals, warnings, plans or reactions without a new incident.
+- "incident": true only if the story reports a specific safety incident that happened to people or property in Nigeria (attack, killing, kidnapping, robbery, fire, explosion, crash, flood, building collapse, disease outbreak deaths, etc.). false for other countries, politics, rallies ("storm" a place = crowds), opinion, sport, business, statistics over months or years, policies, court cases about old crimes, security forces' operations against criminals (troops killing or arresting bandits or terrorists, recovering weapons), warnings, plans or reactions without a new incident.
 - "country": the country where it happened ("Nigeria", "Ghana"…). Some stories come from other countries: check the outlet and the places named.
-- "phase": "live" (happening now or just happened; people may still be in danger, e.g. victims still held), "outcome" (already over when reported: victims rescued, released, escaped or found; fire put out), "aftermath" (arrests, charges, court, burial, compensation for an earlier incident), "ongoing" (a long-running case, e.g. held for weeks), "reaction" (statements, condemnations, visits), "stats" (figures over a period).
+- "phase": "live" (happening now or just happened, in the last 3 days; people may still be in danger: victims taken in the last 3 days who are not back yet are always "live", even with a ransom demand), "outcome" (already over when reported: victims rescued, released, escaped or found; fire put out), "aftermath" (arrests, charges, court, burial, compensation for an earlier incident), "ongoing" (a long-running case, e.g. held for weeks), "reaction" (statements, condemnations, visits), "stats" (figures over a period).
 - "kind": one of ${KINDS.join(", ")}. "kidnapping" whenever people were taken, even if someone was also killed.
-- "date", "time": when it HAPPENED, not when it was reported or announced. Work the date out from the Published line ("on Sunday", "yesterday") as "YYYY-MM-DD". "time" is "HH:MM" (24 hours) if a clock time is given, else "early" (midnight to dawn), "morning", "afternoon", "evening" or "night". "" when the story doesn't say; never guess.
+- "date", "time": when it HAPPENED, not when it was reported or announced. Work the date out from the Published line ("on Sunday", "yesterday") as "YYYY-MM-DD". "time" is "HH:MM" (24 hours) if a clock time is given, else "early" (midnight to dawn), "morning", "afternoon", "evening" or "night". "" when the story doesn't say; never guess, and never use the Published time.
+- "said": the story's own words for when it happened, copied exactly ("at about 11 pm on Sunday", "in the early hours of Tuesday"), or "".
 - "place": the most exact Nigerian place where it HAPPENED (town, area, road or LGA), as written in the text, or "". Not where victims came from, where officials spoke, or the outlet's city.
 - "state": the Nigerian state where it happened (or "FCT"), or "".
 - "killed", "injured", "abducted", "rescued", "released": people in THIS incident; leave out when not said.
-- "same": the id of an entry under KNOWN, or of an earlier story ("#2"), about the very same incident (same event, place and time), else "".
+- "same": the id of an entry under KNOWN, or of an earlier story ("#2"), about the very same incident, else "". Outlets word it differently ("widow, son and relative", "mother, son, 1 other") and may name the village, the town or only the state: compare the victims, numbers and day.
 - "sure": 0 to 1, how sure you are of "incident" and "phase".
 - "why": at most 12 words, without ids like #2 or K1.
 A kidnapping where the victim has since been rescued, freed or found is "outcome", even if the headline only mentions the abduction. Read the text, not only the headline.
@@ -95,7 +96,7 @@ export function toHint(a, minSure = AI.sure) {
   const state = flat(a.state, 40).replace(/\s+state$/i, "");
   const country = flat(a.country, 40);
   const abroad = country && !/nigeria/i.test(country) && !/^(?:unknown|n\/?a|none|-)$/i.test(country) && sure >= 0.5 ? country : null;
-  const when = a.date ? { date: flat(a.date, 10), time: flat(a.time, 10) } : null;
+  const when = a.date ? { date: flat(a.date, 10), time: flat(a.time, 10), said: flat(a.said, 90) } : null;
   const why = flat(a.why, 120).replace(/(?:^|\s)(?:story )?(?:#|K|H)\d+\b/g, " another story").trim();
   const base = { sure, why, ...(abroad ? { abroad } : {}), ...(when ? { when } : {}), raw: { incident: Boolean(a.incident), phase, kind, where: [place, state].filter(Boolean).join(", ").slice(0, 80), ...(abroad ? { country: abroad } : {}) } };
   if (abroad) return { ...base, notIncident: true };

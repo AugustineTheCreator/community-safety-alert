@@ -1,7 +1,7 @@
-// Reading the outlets' feeds and the GDELT news index. Each source is fetched at most once
+// Reading the outlets' feeds and the Google News searches. Each source is fetched at most once
 // per run, with a clear user agent, a 20-second time limit, and "only if changed" headers.
 import { XMLParser } from "fast-xml-parser";
-import { AGENCY_QUERY, ARTICLE, FEEDS, GDELT, GOOGLE_NEWS, USER_AGENT } from "./config.js";
+import { AGENCY_QUERY, ARTICLE, FEEDS, GOOGLE_NEWS, MORE_QUERY, USER_AGENT } from "./config.js";
 
 const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "@", textNodeName: "#text", cdataPropName: false });
 const asArray = (x) => (x == null ? [] : Array.isArray(x) ? x : [x]);
@@ -107,11 +107,11 @@ async function viaGoogle(f, fetchImpl, error, cache) {
   }
 }
 
-// The broad keyword search on Google News (any Nigerian outlet), like GDELT.
+// The broad keyword search on Google News (any Nigerian outlet).
 export async function fetchGoogleSearch(fetchImpl) {
   const feed = { id: "gnews", name: "Google News search" };
   try {
-    const lists = await Promise.all([googleNews(GOOGLE_NEWS.query, fetchImpl), googleNews(AGENCY_QUERY, fetchImpl).catch(() => [])]);
+    const lists = await Promise.all([googleNews(GOOGLE_NEWS.query, fetchImpl), googleNews(AGENCY_QUERY, fetchImpl).catch(() => []), googleNews(MORE_QUERY, fetchImpl).catch(() => [])]);
     const seenUrl = new Set();
     const merged = lists.flat().filter((it) => it.url && !seenUrl.has(it.url) && seenUrl.add(it.url));
     const items = merged.map((it) => {
@@ -125,44 +125,6 @@ export async function fetchGoogleSearch(fetchImpl) {
 }
 
 const DOMAIN_NAMES = Object.fromEntries(FEEDS.map((f) => [new URL(f.url).host.replace(/^www\./, ""), f]));
-
-// GDELT dates look like 20261216T083000Z.
-const gdeltDate = (s) => (s && /^\d{8}T\d{6}Z$/.test(s) ? `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}T${s.slice(9, 11)}:${s.slice(11, 13)}:${s.slice(13, 15)}Z` : null);
-
-async function fetchGdeltOnce(fetchImpl) {
-  const q = new URLSearchParams({ query: GDELT.query, mode: "artlist", format: "json", maxrecords: String(GDELT.maxrecords), timespan: GDELT.timespan, sort: "datedesc" });
-  const feed = { id: "gdelt", name: "GDELT news index" };
-  try {
-    const res = await get(`${GDELT.url}?${q}`, fetchImpl);
-    if (!res.ok) return { feed, ok: false, items: [], error: `HTTP ${res.status}` };
-    const body = await res.text();
-    let data;
-    try {
-      data = JSON.parse(body);
-    } catch {
-      return { feed, ok: false, items: [], error: body.slice(0, 120) };
-    }
-    const items = (data.articles || [])
-      .filter((a) => !a.language || /english/i.test(a.language))
-      .map((a) => {
-        const host = String(a.domain || "").replace(/^www\./, "");
-        const known = DOMAIN_NAMES[host];
-        return { title: a.title, url: a.url, summary: "", publishedAt: gdeltDate(a.seendate), tags: [], outlet: known?.name || host, outletId: known?.id || host };
-      });
-    return { feed, ok: true, items };
-  } catch (err) {
-    return { feed, ok: false, items: [], error: String(err?.message || err).slice(0, 120) };
-  }
-}
-
-// GDELT is sometimes slow or drops connections: one retry after a short wait.
-export async function fetchGdelt(fetchImpl) {
-  const first = await fetchGdeltOnce(fetchImpl);
-  if (first.ok) return first;
-  await new Promise((r) => setTimeout(r, 4000));
-  const second = await fetchGdeltOnce(fetchImpl);
-  return second.ok ? second : { ...second, error: second.error === "fetch failed" ? "couldn't connect (tried twice)" : second.error };
-}
 
 // ---- The article itself ----
 
