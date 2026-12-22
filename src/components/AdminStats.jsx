@@ -274,7 +274,7 @@ export default function AdminStats() {
           <Tile label="Active users" value={v.active} hint="Opened the app in this period" />
           <Tile label="Reports" value={rs.total} hint={`${(rs.total / v.days).toFixed(1)} a day on average`} />
           <Tile label="Median time to review" value={durationText(v.reviewMedian)} hint={`${v.reviewed} of ${rs.total} reports reviewed`} />
-          <Tile label="Verified by moderators" value={pct(rs.accurate, rs.total)} hint={`${rs.accurate} verified or resolved`} tone="text-green-700" />
+          <Tile label="Verified" value={pct(rs.accurate, rs.total)} hint={`${rs.accurate} verified or resolved`} tone="text-green-700" />
           <Tile label="Marked false" value={rs.falseCount} hint={`${pct(rs.falseCount, rs.total)} of reports`} tone="text-rose-700" />
           <Tile label="Waiting for review" value={rs.waiting} tone="text-amber-700" />
           <Tile label="Confirmed by people" value={pct(rs.confirmed, rs.total)} hint={`${rs.confirmed} had at least one confirmation`} />
