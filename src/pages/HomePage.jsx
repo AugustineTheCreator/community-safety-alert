@@ -22,6 +22,7 @@ import { tr, trn } from "../i18n";
 import { LanguagePills } from "../components/LanguageSheet";
 import { useIsDesktop } from "../lib/useIsDesktop";
 import { isNews } from "../lib/news";
+import { whenMs } from "../lib/happenedAt";
 
 // The map loads only on desktop (it's big), so phones keep a light Home screen.
 const ReportsMap = lazy(() => import("../components/ReportsMap"));
@@ -222,7 +223,7 @@ function Home() {
 
   const local = useMemo(() => reports.filter((r) => inArea(r, area)), [reports, area]);
   const active = useMemo(() => [...local.filter((r) => !isOver(r)), ...local.filter(isOver)], [local]);
-  const urgent = useMemo(() => local.filter((r) => getSeverity(r.severity).rank >= 3 && !isOver(r) && getStatus(r.status).value !== "false" && ms(r.createdAt) >= Date.now() - DAY_MS), [local]);
+  const urgent = useMemo(() => local.filter((r) => getSeverity(r.severity).rank >= 3 && !isOver(r) && getStatus(r.status).value !== "false" && ms(r.createdAt) >= Date.now() - DAY_MS && whenMs(r) >= Date.now() - 2 * DAY_MS), [local]);
   const latest = active.slice(0, 5);
   const urgentWeek = local.filter((r) => getSeverity(r.severity).rank >= 3).length;
   const [searching, setSearching] = useState(false);
