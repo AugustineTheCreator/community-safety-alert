@@ -4,6 +4,8 @@
 import { CATEGORIES, SKIP_SECTIONS, SKIP_TAGS, STALE } from "./lexicon.js";
 import { MAX_AGE_HOURS, MERGE_HOURS, NEAR_MISS_SCORE, PUBLISH_SCORE } from "./config.js";
 import { understand } from "./understand.js";
+import { better, fromAi, withClock } from "./eventTime.js";
+import { foreignCountry } from "./foreign.js";
 
 const HOUR = 3600 * 1000;
 const DAY = 24 * HOUR;
@@ -311,6 +313,7 @@ const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "frida
 export function incidentTime(text, publishedAt, now = Date.now(), maxAgeHours = MAX_AGE_HOURS) {
   const pub = publishedAt || now;
   const lower = text.toLowerCase();
+  const day = /\b(?:today|yesterday|this (?:morning|afternoon|evening)|(?:sun|mon|tues|wednes|thurs|fri|satur)day)\b/i.test(text);
   if (STALE.some((r) => r.test(text))) return { at: null, stale: "about something long past" };
   const year = new Date(now).getUTCFullYear();
   const years = [...text.matchAll(/\b(19|20)(\d\d)\b/g)].map((m) => Number(m[1] + m[2]));
@@ -326,8 +329,10 @@ export function incidentTime(text, publishedAt, now = Date.now(), maxAgeHours = 
     const diff = (lagos.getUTCDay() - target + 7) % 7;
     at = pub - diff * DAY;
   }
-  if (now - at > maxAgeHours * HOUR) return { at, stale: `more than ${maxAgeHours} hours old` };
-  return { at, stale: null };
+  // The clock time or part of the day, when the story gives one.
+  const w = withClock(at, text, day, pub);
+  if (now - w.at > maxAgeHours * HOUR) return { ...w, stale: `more than ${maxAgeHours} hours old` };
+  return { ...w, stale: null };
 }
 
 // ---- 8. Already reported? ----
@@ -551,6 +556,9 @@ export function assess(raw, outlet, ctx) {
   const skip = skipReason(story);
   if (skip) return { ...base, decision: "drop", reason: skip };
   const article = stripHtml(raw.article || "").slice(0, 3000);
+  // Another country's news (the app covers Nigeria only), whatever the admins let the AI change.
+  const abroad = ctx.force ? null : ctx.hint?.abroad || foreignCountry({ title: story.title, text: `${story.summary} ${article.slice(0, 900)}`, outlet: story.outlet, hasPlace: () => Boolean(findPlace(`${story.title}. ${story.summary}`, ctx.gazetteer)) });
+  if (abroad) return { ...base, decision: "drop", reason: `outside Nigeria (${abroad})`, ...(ctx.hint ? { ai: ctx.hint } : {}) };
   const firstPara = article.split(/(?<=\.)\s+/).slice(0, 3).join(" ");
   const text = `${story.title}. ${story.summary}`;
   const learn = ctx.learn;
@@ -614,10 +622,21 @@ export function assess(raw, outlet, ctx) {
       }
     }
   }
-  if (!place) return { ...base, decision: "drop", reason: "no Nigerian place found", category: cls.value };
+  if (!place) {
+    // A serious incident with no place we can put on the map: an admin should know about it.
+    const serious = hint?.incident && !hint.noAdd && ["live", "ongoing"].includes(hint.phase) && (u.counts.killed || u.counts.abducted || ["kidnapping", "violence"].includes(cls.value));
+    if (serious) return { ...base, decision: "near", reason: "serious, but the story doesn't say where in Nigeria", category: cls.value, ai: hint };
+    return { ...base, decision: "drop", reason: "no Nigerian place found", category: cls.value };
+  }
   const maxAge = ctx.maxAgeHours || MAX_AGE_HOURS;
   const publishAt = ctx.publishScore || PUBLISH_SCORE;
   const when = incidentTime(firstPara ? `${text} ${firstPara}` : text, story.publishedAt, now, maxAge);
+  // The AI read the whole story: use its time when it's more exact, or it's very sure.
+  const aiWhen = hint?.incident && hint.when ? fromAi(hint.when, story.publishedAt || now) : null;
+  if (aiWhen && when.at && (better(aiWhen, when) || (hint.sure >= 0.85 && !better(when, aiWhen)))) {
+    Object.assign(when, aiWhen);
+    if (!when.stale && now - when.at > maxAge * HOUR) when.stale = `more than ${maxAge} hours old`;
+  }
   // Old stories aren't live alerts, but they're still worth keeping on record (below).
   const stale = when.stale;
   // "about something long past", "about an earlier year": no date to record it under.
@@ -650,6 +669,7 @@ export function assess(raw, outlet, ctx) {
     place,
     placeKey,
     at: when.at || story.publishedAt || now,
+    whenPrecision: when.precision || "unknown",
     confidence: score,
     outcome,
     phase: u.phase,

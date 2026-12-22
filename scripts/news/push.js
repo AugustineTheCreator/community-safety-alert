@@ -60,7 +60,7 @@ export function messageFor(r, areaName) {
 export function planPushes({ reports, subs, lastAt, now }) {
   const fresh = reports.filter((r) => {
     const t = r.createdMs || ms(r.createdAt);
-    return t > lastAt && t > now - FRESH_HOURS * HOUR && SEV[r.severity] && !r.hidden && !r.binnedAt && r.status !== "false" && r.status !== "resolved";
+    return t > lastAt && t > now - FRESH_HOURS * HOUR && SEV[r.severity] && !r.hidden && !r.binnedAt && r.status !== "false" && r.status !== "resolved" && (!ms(r.incidentAt) || ms(r.incidentAt) > now - 24 * HOUR);
   });
   // One phone can have entries from more than one account: send once, to the newest entry.
   const byToken = new Map();
