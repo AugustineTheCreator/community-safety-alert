@@ -1,6 +1,7 @@
 // The checks a news story goes through, as plain functions (no network, no database),
 // so they can be tested on sample stories:
 //   clean → skip sections → classify → severity → place → time → duplicate → confidence
+import { MAYBE, SAME, likeness, sameKind } from "./match.js";
 import { CATEGORIES, SKIP_SECTIONS, SKIP_TAGS, STALE } from "./lexicon.js";
 import { MAX_AGE_HOURS, MERGE_HOURS, NEAR_MISS_SCORE, PUBLISH_SCORE } from "./config.js";
 import { understand } from "./understand.js";
@@ -54,7 +55,7 @@ export function normalize(raw, outlet) {
     summary: stripHtml(raw.summary).slice(0, 600),
     url: canonicalUrl(raw.url),
     outlet: raw.outlet || outlet?.name || "",
-    outletId: outlet?.id || raw.outletId || "gdelt",
+    outletId: outlet?.id || raw.outletId || "gnews",
     publishedAt: raw.publishedAt ? new Date(raw.publishedAt).getTime() || null : null,
     tags: (raw.tags || []).map((t) => stripHtml(t)),
   };
@@ -238,8 +239,16 @@ const AMBIGUOUS_RE = new RegExp(`\\b(plateau|delta|rivers|cross river|niger)(?!\
 const AMBIGUOUS_AFTER_RE = /\b(?:in|across|from|of|to|around|at)\s+(plateau|delta|rivers|cross river)\b(?!\s+(?:state|of|and|to|in|that|which|where|flowing|bank|basin|region)\b)/gi;
 const AMBIGUOUS_LEAD_RE = /^(Plateau|Delta|Rivers|Cross River|Niger)\s*:/;
 const capital = (s) => /^[A-Z]/.test(s);
+// "Bandits abduct wedding guests in Niger": the state, unless the country next door is meant.
+const IN_NIGER = /\bin Niger(?=\s*(?:$|[.,;:–-]))/g;
+const NIGER_STATE_NEWS = /\b(?:bandits?|gunmen|abduct\w*|kidnap\w*|boat|crash\w*|tanker|flood\w*|police|LGA|farmers|villagers|communit(?:y|ies)|Minna|Suleja|Bida|Kontagora|Shiroro|Mariga|Rafi)\b/i;
+const NIGER_COUNTRY = /\b(?:Niger Republic|Republic of Niger|Niamey|Nigeriens?|junta|Agadez|Diffa|Tahoua|Maradi|Zinder)\b/i;
 export function statesInContext(text) {
+  if (NIGER_STATE_NEWS.test(text) && !NIGER_COUNTRY.test(text)) text = String(text).replace(IN_NIGER, "in Niger State");
   return String(text)
+    .replace(/\bHong Kong\b/g, "") // not Hong in Adamawa
+    .replace(/\bC[’'‘]\s?River\b/g, "Cross River State")
+    .replace(/\bA[’'‘]\s?Ibom\b/g, "Akwa Ibom")
     .replace(AMBIGUOUS_LEAD_RE, "$1 State:")
     .replace(AMBIGUOUS_RE, (m, st) => (capital(st) ? `${st} State` : m))
     .replace(AMBIGUOUS_AFTER_RE, (m, st) => (capital(st) ? `${m} State` : m));
@@ -355,28 +364,37 @@ export function jaccard(a, b) {
   return inter / (a.size + b.size - inter);
 }
 
-// Kinds that often describe the same incident ("gunmen attack" then "12 abducted").
-const RELATED = new Set(["violence|kidnapping", "kidnapping|violence", "fire|hazard", "hazard|fire", "accident|disaster", "disaster|accident"]);
-const sameKind = (a, b) => a === b || RELATED.has(`${a}|${b}`);
-
-// existing: recent news reports, each { id, typeValue, placeKey, at, headlines: [..] }
+// existing: recent news reports, each { id, typeValue, placeKey, at, headlines: [..], ... }. The report this
+// story is most likely about (match.js), with how sure that is.
+const facts = (x) => {
+  const [state, name] = String(x.placeKey || "").split("|");
+  return {
+    typeValue: x.typeValue,
+    headlines: x.headlines || [x.title],
+    state,
+    placeName: name,
+    precision: x.precision || (state && state === name ? "state" : name ? "town" : null),
+    coords: x.coords || null,
+    exactPlace: x.exactPlace || "",
+    counts: x.casualties || {},
+    at: x.at,
+    atKnown: ["time", "part", "day"].includes(x.whenPrecision),
+    pubAt: x.pubAt,
+  };
+};
+export const compareReports = (a, b) => likeness(facts(a), facts(b));
 export function findDuplicate(candidate, existing) {
   const sh = shingles(candidate.title);
+  let best = null;
   for (const r of existing) {
     // Close in time: by when it happened, or (when one date is a guess) by when it was published.
     const near = Math.abs((r.at || 0) - candidate.at) <= MERGE_HOURS * HOUR || (r.pubAt && candidate.pubAt && Math.abs(r.pubAt - candidate.pubAt) <= 24 * HOUR);
     if (!near) continue;
-    if (r.headlines.some((h) => jaccard(sh, shingles(h)) >= 0.6)) return { report: r, why: "same headline" };
-    if (sameKind(r.typeValue, candidate.typeValue) && r.placeKey && r.placeKey === candidate.placeKey) return { report: r, why: "same kind, place and time" };
-    // One story names only the state, the other a place in that state.
-    if (r.typeValue === candidate.typeValue && r.placeKey && candidate.placeKey) {
-      const [s1, n1] = r.placeKey.split("|");
-      const [s2, n2] = candidate.placeKey.split("|");
-      if (s1 === s2 && (s1 === n1 || s2 === n2) && Math.abs((r.at || 0) - candidate.at) <= 24 * HOUR + Math.abs((r.pubAt || 0) - (candidate.pubAt || 0)))
-        return { report: r, why: "same kind and state, same day" };
-    }
+    if (r.headlines.some((h) => jaccard(sh, shingles(h)) >= 0.6)) return { report: r, why: "same headline", score: 9 };
+    const m = compareReports(candidate, r);
+    if (m.score >= MAYBE && (!best || m.score > best.score)) best = { report: r, why: `same incident: ${m.why}`.slice(0, 160), score: m.score };
   }
-  return null;
+  return best;
 }
 
 // ---- 9. How sure are we? ----
@@ -455,6 +473,15 @@ const STORY_KINDS = [
   // "Adeleke mourns…", "Tinubu redeems pledge to fire victims", "Regulators probe…", "police deny…", "FG committed to rescuing…"
   { re: /^(?:[\w’'.,:&-]+\s+){0,4}(?:mourns?|condoles?|commiserates?|sympathi[sz]es?|condemns?|redeems?|pledges?|donates?|relief materials|probes?|investigates?|den(?:y|ies)|vows?|assures?|urges?|calls? for|appeals?|begs?|accuses?|committed to|reacts?|visits?|demands?)\b/i, decision: "near", reason: "a reaction or statement; check before publishing" },
 ];
+// "Soldiers kill 14 terrorists in Adamawa", "14 terrorists killed as troops unleash ground, air firepower".
+const FORCES = "(?:troops?|army|soldiers?|military|naf|air force|police|security (?:forces|operatives|agencies)|joint (?:military|task|security)[\\w ]*|dss|nscdc|mnjtf)";
+const FIGHTERS = "(?:terrorists?|bandits?|insurgents?|militants?|kidnappers?|gunmen|boko haram|iswap)";
+const DOWNED = "(?:kill(?:s|ed|ing)?|neutrali[sz]e[sd]?|eliminate[sd]?)";
+const OPERATION = [new RegExp(`\\b${FORCES}\\b[^.]{0,40}\\b${DOWNED}\\b[^.]{0,25}\\b${FIGHTERS}\\b`, "i"), new RegExp(`\\b${FIGHTERS}\\b[^.]{0,12}\\b(?:killed|neutrali[sz]ed|eliminated)\\b (?:as|by|in|during|after)\\b[^.]{0,30}\\b${FORCES}\\b`, "i"), /^(?:[\w’'.-]+\s+){0,2}(?:police|troops|soldiers|army)\b[^.]{0,40}\b(?:recover|destroy)s?\b[^.]{0,40}\b(?:explosives?|ieds?|bomb-making|motorcycles|arms|ammunition|weapons)\b/i];
+export function isOperation(title) {
+  if (/\b(?:rescue[sd]?|free[sd]?|kidnapped|abduct\w*|residents|villagers|civilians?|farmers|ambush(?:es|ed)? (?:troops|soldiers|police)|(?:soldier|policem[ae]n|officer)s? killed)\b/i.test(title)) return false;
+  return OPERATION.some((re) => re.test(title));
+}
 export function storyKind(title) {
   const k = STORY_KINDS.find((x) => x.re.test(title)) || null;
   // "Bandits demand N140m ransom", "Kidnappers vow…": the attackers acting is the incident itself.
@@ -628,11 +655,14 @@ export function assess(raw, outlet, ctx) {
     if (serious) return { ...base, decision: "near", reason: "serious, but the story doesn't say where in Nigeria", category: cls.value, ai: hint };
     return { ...base, decision: "drop", reason: "no Nigerian place found", category: cls.value };
   }
+  // The headline's own state wins over one picked up further down the story.
+  const titlePlace = findPlace(story.title, ctx.gazetteer, blocked);
+  if (titlePlace && titlePlace.state !== place.state && !(place.fromAi && hint.sure >= 0.9)) place = titlePlace;
   const maxAge = ctx.maxAgeHours || MAX_AGE_HOURS;
   const publishAt = ctx.publishScore || PUBLISH_SCORE;
   const when = incidentTime(firstPara ? `${text} ${firstPara}` : text, story.publishedAt, now, maxAge);
   // The AI read the whole story: use its time when it's more exact, or it's very sure.
-  const aiWhen = hint?.incident && hint.when ? fromAi(hint.when, story.publishedAt || now) : null;
+  const aiWhen = hint?.incident && hint.when ? fromAi(hint.when, story.publishedAt || now, `${text} ${article}`) : null;
   if (aiWhen && when.at && (better(aiWhen, when) || (hint.sure >= 0.85 && !better(when, aiWhen)))) {
     Object.assign(when, aiWhen);
     if (!when.stale && now - when.at > maxAge * HOUR) when.stale = `more than ${maxAge} hours old`;
@@ -648,14 +678,19 @@ export function assess(raw, outlet, ctx) {
   const severity = severityOf(cls.value, article ? `${text} ${firstPara}` : text, c);
   const outcome = hint?.phase === "live" && hint.sure >= 0.75 ? null : detectOutcome(article ? `${text} ${article.slice(0, 700)}` : text, cls.value);
   const placeKey = `${place.state}|${place.name}`.toLowerCase();
-  const candidate = { ...story, typeValue: cls.value, placeKey, at: when.at || story.publishedAt || now, pubAt: story.publishedAt || now };
+  const exactPlace = hint?.incident ? hint.place || "" : "";
+  const candidate = { ...story, typeValue: cls.value, placeKey, precision: place.precision, coords: { lat: place.lat, lng: place.lng }, exactPlace, casualties: c, at: when.at || story.publishedAt || now, whenPrecision: when.precision, pubAt: story.publishedAt || now };
   let dup = ctx.force ? null : findDuplicate(candidate, ctx.existing || []);
   // The AI compared it with recent reports: the same incident told differently, or two separate
   // ones that only share a kind and a state.
-  if (!ctx.force && hint?.same && dup?.report.id !== hint.same) {
+  if (!ctx.force && hint?.same && dup?.report.id !== hint.same && !(dup?.score >= 6)) {
     const r = (ctx.existing || []).find((e) => e.id === hint.same);
-    if (r && sameKind(r.typeValue, cls.value)) dup = { report: r, why: "AI: the same incident" };
-  } else if (dup && /kind and state/.test(dup.why) && hint?.notSame?.has(dup.report.id) && hint.sure >= 0.85) dup = null;
+    // The AI's word is enough unless the details clearly disagree.
+    if (r && sameKind(r.typeValue, cls.value) && compareReports(candidate, r).score >= 0) dup = { report: r, why: "AI: the same incident", score: SAME };
+  }
+  // Only a "maybe": without the AI it needs a bit more; the AI not recognising it keeps them apart
+  // (consolidate.js looks at the pair again).
+  if (dup && dup.score < SAME && hint?.same !== dup.report.id && (hint ? hint.incident : dup.score < 3)) dup = null;
   const trackRecord = ctx.trackRecord?.[story.outletId] ?? 0.7;
   const score = confidence({ score: cls.score, precision: place.precision, at: when.at, outlets: dup ? (dup.report.outlets || 1) + 1 : 1, trackRecord }, now, maxAge);
   const out = {
@@ -668,6 +703,7 @@ export function assess(raw, outlet, ctx) {
     casualties: c,
     place,
     placeKey,
+    exactPlace,
     at: when.at || story.publishedAt || now,
     whenPrecision: when.precision || "unknown",
     confidence: score,
@@ -677,15 +713,21 @@ export function assess(raw, outlet, ctx) {
     ...(hint ? { ai: hint } : {}),
     description: describe(story, cls, place, c),
   };
-  if (dup) return { ...out, decision: "merge", reason: dup.why, into: dup.report.id };
+  const kind = storyKind(story.title);
+  // Before looking for the report it belongs to: an operation against bandits isn't news about the
+  // attack people reported nearby.
+  if (!ctx.force && isOperation(story.title) && !(c.rescued || c.abducted)) return { ...out, decision: "drop", reason: "a security forces' operation, not an attack on people" };
+  if (dup) return { ...out, decision: "merge", reason: dup.why, into: dup.report.id, matchScore: dup.score };
   if (ctx.force) return { ...out, decision: "publish", reason: "published by an admin (Publish anyway)" };
   if (isQuote(story.title)) return { ...out, decision: "drop", reason: "a quote or opinion, not a report of an incident" };
-  const kind = storyKind(story.title);
   if (hint?.phase === "stats") return { ...out, decision: "drop", reason: "AI: statistics or a report, not one incident" };
   if (u.phase === "stats" || /statistics/.test(kind?.reason || "")) return { ...out, decision: "drop", reason: "statistics or a report, not one incident" };
   if (/security forces/.test(kind?.reason || "")) return { ...out, decision: "drop", reason: kind.reason };
   // Past incidents: not a live alert, but kept on record (Resolved) for statistics and reference:
   // rescues and releases, arrests and court cases, burials, long-running kidnappings, old stories.
+  // People taken in the last three days and not back yet: still live, however the story puts it.
+  const stillHeld = !stale && cls.value === "kidnapping" && !outcome && c.abducted > (c.rescued || 0) + (c.released || 0) + (c.escaped || 0) && now - out.at <= 72 * HOUR;
+  if (stillHeld && u.phase === "ongoing" && !/still going on/.test(kind?.reason || "")) u.phase = out.phase = "live";
   const recordAs = (why) =>
     score >= RECORD_SCORE && cls.score >= 3
       ? { ...out, decision: "record", reason: why, record: { why, phase: u.phase }, description: describeFrom({ typeValue: cls.value, fallback: cls.label, label: place.label, placeName: place.name, casualties: c, outlet: story.outlet, record: true }) }
@@ -703,7 +745,7 @@ export function assess(raw, outlet, ctx) {
     return { ...out, decision: "drop", reason: kind?.reason || "a reaction or statement" };
   }
   // "ADC alleges…", "claims 2 killed": one side's claim; let an admin decide.
-  if (!aiLive && /\b(?:alleges?|alleged(?! to)|claims?)\b(?!\s+(?:\w+\s+)?lives?\b)(?!\s+the lives\b)/i.test(story.title) && score >= publishAt)
+  if (!aiLive && !(["accident", "fire", "hazard", "disaster"].includes(cls.value) && /\bclaims?\b/i.test(story.title)) && /\b(?:alleges?|alleged(?! to)|claims?)\b(?!\s+(?:\w+\s+)?lives?\b)(?!\s+the lives\b)/i.test(story.title) && score >= publishAt)
     return { ...out, decision: "near", reason: "a claim by one side; check before publishing" };
   if (score >= publishAt) return { ...out, decision: "publish", reason: `score ${score}` };
   // Just short on points, but the AI read it and is sure, and we know the exact place.
