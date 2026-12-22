@@ -15,6 +15,8 @@ self.addEventListener("push", (event) => {
     self.registration.showNotification(d.title || "Community Safety Alert", {
       body: d.body || "",
       tag: d.tag || undefined,
+      // An update takes the place of the first alert, and still makes a sound.
+      renotify: Boolean(d.tag && d.renotify),
       icon,
       badge: icon,
       data: { url: d.url || "./alerts" },

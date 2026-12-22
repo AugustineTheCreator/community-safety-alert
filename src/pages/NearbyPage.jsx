@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { ChevronUp, LocateFixed, Loader2, Search, X } from "lucide-react";
 import { CATEGORIES, getSeverity } from "../constants/categories";
 import { useAppState } from "../state/appState";
+import { stillHeld } from "../lib/heldRule";
 import { useVisibleReports } from "../lib/useVisibleReports";
 import { distanceKm, getMyPosition } from "../lib/geo";
 import { isOver } from "../lib/community";
@@ -34,7 +35,7 @@ export default function NearbyPage() {
   const [q, setQ] = useState("");
   const [results, setResults] = useState([]);
   const [locating, setLocating] = useState(false);
-  const { reports, status } = useVisibleReports(Number(days));
+  const { reports, status } = useVisibleReports(Number(days), { held: true });
 
   // No area chosen: start from the person's location if they allow it.
   useEffect(() => {
@@ -71,7 +72,7 @@ export default function NearbyPage() {
     if (!center) return [];
     return reports
       .filter((r) => r.coords && distanceKm(center, r.coords) <= km)
-      .filter((r) => (type === "all" ? true : type === "urgent" ? getSeverity(r.severity).rank >= 3 : r.typeValue === type))
+      .filter((r) => (type === "all" ? true : type === "urgent" ? getSeverity(r.severity).rank >= 3 && !stillHeld(r) : r.typeValue === type))
       .sort((a, b) => Number(isOver(a)) - Number(isOver(b)));
   }, [reports, center, km, type]);
 

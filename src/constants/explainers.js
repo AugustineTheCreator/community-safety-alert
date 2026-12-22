@@ -50,6 +50,7 @@ export const EXPLAINERS = {
       { title: "High and Critical reports only", text: "You get a notification for new High or Critical reports inside the areas you watch in Alerts. Lower ones show in the app but don't buzz your phone." },
       { title: "About every 30 minutes", text: "The app checks for new reports about every 30 minutes, so a notification can arrive up to about half an hour after a report. Reports older than 6 hours never send one." },
       { title: "Never more than 3 at once", text: "If more than 3 come in for you at the same time, you get one summary instead. You're never notified about your own reports." },
+      { title: "Updates and corrections", text: "If something changes on a report you were told about or follow, you get an update: people rescued, it's over, or it turned out false. Tap “Stop updates” on the report to end them." },
       { title: "7 pm daily summary (optional)", text: "Turn it on to get one message each evening about your areas, even \"All quiet\" days. It follows your account to your other phones." },
       { title: "Each phone allows it once", text: "Every phone has to allow notifications itself. If they're blocked, change it in your phone's settings for this site or app." },
     ],

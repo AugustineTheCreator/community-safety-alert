@@ -4,7 +4,7 @@
 //  - news about your own reports: verified / resolved, confirmations, people saying it's over
 // The unread count on the Alerts tab = items newer than your last visit to Alerts.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { collection, doc, onSnapshot, query, updateDoc, where } from "firebase/firestore";
+import { collection, doc, onSnapshot, query, Timestamp, updateDoc, where } from "firebase/firestore";
 import { db } from "../firebase";
 import { useAuth } from "../auth/authContext";
 import { useAppState } from "./appState";
@@ -21,6 +21,8 @@ import { placeLabel } from "../lib/format";
 import { getWeather } from "../lib/weather";
 import { sortNewestFirst } from "../lib/reports";
 import { pushLocal, syncPush } from "../lib/push";
+import { watchFollows } from "../lib/follow";
+import { stillHeld } from "../lib/heldRule";
 
 const ms = (ts) => (ts?.toMillis ? ts.toMillis() : Date.now());
 const HOUR = 3600 * 1000;
@@ -63,11 +65,52 @@ function useMyReports(user) {
   return mine.uid === user?.uid ? mine : { list: [], status: "loading" };
 }
 
+// Reports you follow (or stopped following), and the live reports themselves, however old.
+const MAX_FOLLOWED = 20;
+function useFollowed(uid) {
+  const [follows, setFollows] = useState({ uid: null, map: {} });
+  const [docs, setDocs] = useState({});
+  useEffect(() => (uid ? watchFollows(uid, (map) => setFollows({ uid, map })) : undefined), [uid]);
+  const map = follows.uid === uid && uid ? follows.map : NONE;
+  const ids = Object.keys(map).filter((id) => map[id]).slice(-MAX_FOLLOWED).join(",");
+  useEffect(() => {
+    if (!ids) return;
+    const stops = ids.split(",").map((id) =>
+      onSnapshot(
+        doc(db, "incidents", id),
+        (s) => setDocs((d) => ({ ...d, [id]: s.exists() ? { id, ...s.data({ serverTimestamps: "estimate" }) } : null })),
+        () => setDocs((d) => ({ ...d, [id]: null }))
+      )
+    );
+    return () => stops.forEach((stop) => stop());
+  }, [ids]);
+  const list = useMemo(() => ids.split(",").map((id) => docs[id]).filter(Boolean), [ids, docs]);
+  return { follows: map, followed: list };
+}
+const NONE = {};
+
+// Alerts that turned out wrong in the last week (written by the notification sender).
+function useCorrections() {
+  const [list, setList] = useState([]);
+  useEffect(
+    () =>
+      onSnapshot(
+        query(collection(db, "corrections"), where("at", ">=", Timestamp.fromMillis(Date.now() - 7 * 24 * HOUR))),
+        (snap) => setList(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
+        () => setList([])
+      ),
+    []
+  );
+  return list;
+}
+
 export default function AlertsProvider({ children }) {
   const { user } = useAuth();
   const { area } = useAppState();
   const { reports } = useVisibleReports(3);
   const myReports = useMyReports(user);
+  const { follows, followed } = useFollowed(user?.uid);
+  const corrections = useCorrections();
   const [savedWatched, setSavedWatched] = useState(getWatched);
   const [seen, setSeen] = useState(getAlertsSeen);
   const [dailyTick, setDailyTick] = useState(0); // the 7 pm summary was switched on another phone
@@ -117,7 +160,7 @@ export default function AlertsProvider({ children }) {
   const watchKey = watched.map((w) => `${w.id}:${w.lat.toFixed(2)},${w.lng.toFixed(2)}`).join("|");
   useEffect(() => {
     let cancelled = false;
-    watched.slice(0, 2).forEach((w) => {
+    watched.filter((w) => w.kind !== "road").slice(0, 2).forEach((w) => {
       getWeather(w.lat, w.lng)
         .then((s) => !cancelled && setWeather((prev) => ({ ...prev, [w.id]: s })))
         .catch(() => {});
@@ -133,11 +176,12 @@ export default function AlertsProvider({ children }) {
     const now = Date.now();
     // 1. Urgent reports in watched areas.
     for (const r of reports) {
-      if (r.userId === user?.uid || getSeverity(r.severity).rank < 3 || isOver(r)) continue;
+      if (r.userId === user?.uid || getSeverity(r.severity).rank < 3 || isOver(r) || stillHeld(r)) continue;
       const w = watched.find((a) => inArea(r, a));
       if (!w) continue;
       const cat = getCategory(r.typeValue);
       const near =
+        w.kind === "road" ? tr("on the {0}", tr(w.label)) :
         w.kind === "gps" && r.coords ? tr("{0} from {1}", formatDistance(distanceKm(w, r.coords), { bare: true }), tr(w.name)) : tr("in {0}", tr(w.name));
       out.push({
         id: `r-${r.id}`,
@@ -150,8 +194,20 @@ export default function AlertsProvider({ children }) {
         typeValue: cat.value,
       });
     }
+    // What changed on reports you follow, or were alerted to.
+    const updated = new Map([...reports, ...followed].map((r) => [r.id, r]));
+    for (const r of updated.values()) {
+      const at = r.lastUpdate?.at ? ms(r.lastUpdate.at) : 0;
+      const on = follows[r.id] ?? (getSeverity(r.severity).rank >= 3 && watched.some((a) => inArea(r, a)));
+      if (!on || r.hidden || r.binnedAt || !at || now - at > 7 * 24 * HOUR) continue;
+      out.push({ id: `up-${r.id}-${at}`, kind: "update", typeValue: r.typeValue, title: tr("Update: {0}, {1}", tr(getCategory(r.typeValue).short), placeLabel(r)), detail: r.lastUpdate.text.replace(/^./, (c) => c.toUpperCase()), at, to: `/report/${r.id}` });
+    }
+    for (const c of corrections) {
+      const on = follows[c.id] ?? watched.some((a) => inArea(c, a));
+      if (on) out.push({ id: `fix-${c.id}`, kind: "correction", typeValue: c.typeValue, title: tr("Correction: {0}, {1}", tr(getCategory(c.typeValue).short), placeLabel(c)), detail: tr(c.text), at: ms(c.at), to: "/alerts" });
+    }
     // 2. Weather warnings.
-    for (const w of watched.slice(0, 2)) {
+    for (const w of watched.filter((x) => x.kind !== "road").slice(0, 2)) {
       const s = weather[w.id];
       if (s && s.level === "warning") {
         out.push({
@@ -204,7 +260,7 @@ export default function AlertsProvider({ children }) {
       }
     }
     return out.sort((a, b) => b.at - a.at).slice(0, 40);
-  }, [reports, watched, weather, myReports.list, user?.uid]);
+  }, [reports, watched, weather, myReports.list, user?.uid, follows, followed, corrections]);
 
   // New = not on screen the last time Alerts was opened. On a first visit, only the last day counts.
   const isNew = useCallback(
@@ -216,8 +272,8 @@ export default function AlertsProvider({ children }) {
   const markSeen = useCallback(() => setSeen(markAlertsSeen(items.map((i) => i.id))), [items]);
 
   const value = useMemo(
-    () => ({ items, unread, isNew, markSeen, watched, setWatched, myReports, weather }),
-    [items, unread, isNew, markSeen, watched, setWatched, myReports, weather]
+    () => ({ items, unread, isNew, markSeen, watched, setWatched, myReports, weather, follows }),
+    [items, unread, isNew, markSeen, watched, setWatched, myReports, weather, follows]
   );
 
   return <AlertsContext.Provider value={value}>{children}</AlertsContext.Provider>;

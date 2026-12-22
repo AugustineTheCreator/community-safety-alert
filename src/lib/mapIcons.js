@@ -29,13 +29,15 @@ CATEGORIES.forEach((c) => {
 // Map pin with the category's icon, created once per category + severity.
 // Critical reports get a bigger pin with a red pulsing ring; High gets an orange ring.
 const iconCache = {};
-export function markerIconFor(typeValue, severity, { faded = false } = {}) {
+export function markerIconFor(typeValue, severity, { faded = false, calm = false } = {}) {
   const meta = getCategory(typeValue);
-  const sev = faded ? getSeverity("low") : getSeverity(severity);
-  const key = `${meta.value}-${sev.value}-${faded}`;
+  const sev = faded || calm ? getSeverity("low") : getSeverity(severity);
+  const key = `${meta.value}-${sev.value}-${faded}-${calm}`;
   if (!iconCache[key]) {
     const size = sev.value === "critical" ? 46 : 40;
+    // calm: a long-running case (people still held): no red pulse, a quiet ring instead.
     const ring =
+      calm ? "box-shadow:0 0 0 3px #a78bfa,0 6px 18px rgba(0,0,0,.2);" :
       sev.value === "critical" ? "box-shadow:0 0 0 4px #dc2626,0 6px 18px rgba(0,0,0,.3);" :
       sev.value === "high" ? "box-shadow:0 0 0 3px #f97316,0 6px 18px rgba(0,0,0,.25);" :
       "box-shadow:0 6px 18px rgba(0,0,0,.25);";
