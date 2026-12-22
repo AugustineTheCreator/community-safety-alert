@@ -53,6 +53,14 @@ export const GOOGLE_NEWS = {
 export const MORE_QUERY =
   '(drowned OR "robbers attack" OR "stabbed to death" OR "beaten to death" OR "feared dead" OR "burnt to death" OR electrocuted OR "trapped in" OR "goes missing" OR "tanker explosion" OR "killed in" OR "injured in" OR "razed by fire" OR "food poisoning") Nigeria when:1d';
 
+// Statements by the agencies themselves (police, road safety, fire service, NEMA): their own sites
+// are updated too rarely to rely on, so they're found where outlets quote them, plus anything new on
+// government sites. official.js then notes which agency confirmed it.
+export const OFFICIAL_QUERIES = [
+  '("police spokesperson" OR "police public relations officer" OR PPRO OR "sector commander" OR "fire service" OR LASEMA OR LASTMA) (confirmed OR statement) (killed OR injured OR crash OR fire OR attack OR abducted OR rescued OR collapsed) Nigeria when:1d',
+  'site:gov.ng (crash OR fire OR flood OR collapse OR explosion OR "boat mishap" OR rescued OR evacuated) when:2d',
+];
+
 export const MAX_AGE_HOURS = 72; // incidents older than this are dropped
 export const SEEN_DAYS = 7; // links remembered for this long, so each story is handled once
 export const MERGE_HOURS = 48; // stories this close in time about the same incident are merged
@@ -65,7 +73,7 @@ export const RUNNER_UID = "news-runner";
 // or as a key saved in Admin → Settings → AI reader. AI_MODEL overrides the model. aiClient.js keeps
 // each day's use inside the free limits below.
 export const AI = {
-  maxCallsPerRun: 3, // news requests in one run (moderation has its own); 5 with both keys
+  maxCallsPerRun: 3, // news requests in one run (moderation has its own); 2 more for each extra company, 9 at most
   maxHeadlines: 40, // headlines the rules threw out, scanned for missed incidents
   maxRecheck: 3, // live reports posted without the AI, checked per run
   timeoutMs: 45000,
@@ -74,10 +82,13 @@ export const AI = {
   sure: 0.7, // how sure the AI must be before its verdict changes a decision (Admin → News)
   // Share of the day's free allowance kept back for auto-moderation and "Publish anyway" days.
   reserve: 0.15,
-  // Which model to try first while it has room. With both keys saved, work moves between them.
-  order: ["openai/gpt-oss-120b", "gemini-flash-lite-latest", "openai/gpt-oss-20b"],
+  // Which model to try first while it has room. With more than one key saved, work moves between them.
+  order: ["openai/gpt-oss-120b", "gemini-flash-lite-latest", "@cf/openai/gpt-oss-120b", "openai/gpt-oss-20b", "openrouter/free"],
   // Free limits, per model (checked December 2026). rpd = requests a day, tpm/tpd = tokens a
   // minute/day. The second model has its own allowance and takes over when the first runs out.
+  // private: it may be sent people's own reports (the others may keep or learn from what's sent to
+  // their free versions, so they only read news). Limits are per account, so a second key from the
+  // same company adds nothing: a different company does.
   providers: {
     gemini: {
       env: "GEMINI_API_KEY",
@@ -91,6 +102,24 @@ export const AI = {
       models: ["openai/gpt-oss-120b", "openai/gpt-oss-20b"],
       limits: { rpd: 100, tpm: 8000, tpd: 200000 },
       extra: { reasoning_effort: "low" },
+      private: true,
+    },
+    // 10,000 "neurons" a day: about 200,000 tokens of this model. The address holds the account ID.
+    cloudflare: {
+      env: "CLOUDFLARE_AI_KEY",
+      url: "https://api.cloudflare.com/client/v4/accounts/{account}/ai/v1/chat/completions",
+      models: ["@cf/openai/gpt-oss-120b"],
+      limits: { rpd: 100, tpm: 30000, tpd: 190000 },
+      maxField: "max_tokens",
+      private: true,
+    },
+    // 50 requests a day over all its free models; "openrouter/free" picks one that's available.
+    openrouter: {
+      env: "OPENROUTER_API_KEY",
+      url: "https://openrouter.ai/api/v1/chat/completions",
+      models: ["openrouter/free"],
+      limits: { rpd: 45, tpm: 60000, tpd: 1000000 },
+      maxField: "max_tokens",
     },
   },
 };

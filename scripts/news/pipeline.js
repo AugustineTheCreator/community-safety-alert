@@ -383,13 +383,25 @@ const facts = (x) => {
   };
 };
 export const compareReports = (a, b) => likeness(facts(a), facts(b));
+// A story about people taken weeks ago ("freed after 21 days"): the dates are far apart on purpose,
+// so they say nothing for or against.
+const LATER = /\b(?:regain\w*|freed?|frees|release[sd]?|rescue[sd]?|escape[sd]?|reunite[sd]?|in captivity|still (?:held|missing)|remaining|(?:days?|weeks?|months?) after|yet to be|ransom)\b/i;
+const FRESH = /\b(?:abducts?|kidnaps?|whisks?|seizes?|strikes? again|fresh (?:attack|abduction|kidnap))\b/i;
+const isHeldMatch = (candidate, r) => Boolean(r.held && candidate.typeValue === "kidnapping" && (candidate.pubAt || 0) > (r.pubAt || 0) && !FRESH.test(candidate.title) && (candidate.later || LATER.test(candidate.title)));
+const compareLater = (a, b) => likeness({ ...facts(a), atKnown: false, pubAt: 1, at: 1 }, { ...facts(b), atKnown: false, pubAt: 1e13, at: 1e13 });
 export function findDuplicate(candidate, existing) {
   const sh = shingles(candidate.title);
   let best = null;
   for (const r of existing) {
     // Close in time: by when it happened, or (when one date is a guess) by when it was published.
     const near = Math.abs((r.at || 0) - candidate.at) <= MERGE_HOURS * HOUR || (r.pubAt && candidate.pubAt && Math.abs(r.pubAt - candidate.pubAt) <= 24 * HOUR);
-    if (!near) continue;
+    if (!near) {
+      // Needs clear details in common: another kidnapping in the same state is not a follow-up.
+      if (!isHeldMatch(candidate, r)) continue;
+      const m = compareLater(candidate, r);
+      if (m.score >= SAME && (!best || m.score > best.score)) best = { report: r, why: `follow-up: ${m.why}`.slice(0, 160), score: m.score };
+      continue;
+    }
     if (r.headlines.some((h) => jaccard(sh, shingles(h)) >= 0.6)) return { report: r, why: "same headline", score: 9 };
     const m = compareReports(candidate, r);
     if (m.score >= MAYBE && (!best || m.score > best.score)) best = { report: r, why: `same incident: ${m.why}`.slice(0, 160), score: m.score };
@@ -536,6 +548,13 @@ export function followUp(prev, next) {
   let outcome = next.outcome || null;
   // "7 of 18 rescued": good news, but not over while people are still held.
   if (outcome && prev.typeValue === "kidnapping") {
+    // "Kaduna victims regain freedom after 3 weeks": no number, and nobody said to be left behind.
+    const was = tally(before);
+    const now = tally(after);
+    if (now.held && now.back === was.back && detectOutcome(next.title || "", "kidnapping") && !/\b(?:some|one of|two of|\d+ of|few|part of|others?|remaining|still|yet to|more)\b/i.test(next.title || "")) {
+      after.released = (after.released || 0) + now.held;
+      changed.push("everyone released");
+    }
     const t = tally(after);
     if (t.held) outcome = null;
     if (t.back) changed.push(t.held ? `${t.held} still held` : `all ${t.taken || t.back} back`);
@@ -670,7 +689,9 @@ export function assess(raw, outlet, ctx) {
   // Old stories aren't live alerts, but they're still worth keeping on record (below).
   const stale = when.stale;
   // "about something long past", "about an earlier year": no date to record it under.
-  if (stale && (!when.at || now - when.at > RECORD_MAX_DAYS * DAY)) return { ...base, decision: "drop", reason: `old: ${stale}`, category: cls.value };
+  const tooOld = stale && (!when.at || now - when.at > RECORD_MAX_DAYS * DAY);
+  // …unless it could be news about people still held.
+  if (tooOld && !(cls.value === "kidnapping" && (ctx.existing || []).some((e) => e.held))) return { ...base, decision: "drop", reason: `old: ${stale}`, category: cls.value };
   const c0 = casualties(article ? `${text} ${article}` : text);
   const uc = u.counts;
   const c = { ...c0 };
@@ -679,14 +700,14 @@ export function assess(raw, outlet, ctx) {
   const outcome = hint?.phase === "live" && hint.sure >= 0.75 ? null : detectOutcome(article ? `${text} ${article.slice(0, 700)}` : text, cls.value);
   const placeKey = `${place.state}|${place.name}`.toLowerCase();
   const exactPlace = hint?.incident ? hint.place || "" : "";
-  const candidate = { ...story, typeValue: cls.value, placeKey, precision: place.precision, coords: { lat: place.lat, lng: place.lng }, exactPlace, casualties: c, at: when.at || story.publishedAt || now, whenPrecision: when.precision, pubAt: story.publishedAt || now };
+  const candidate = { ...story, typeValue: cls.value, placeKey, precision: place.precision, coords: { lat: place.lat, lng: place.lng }, exactPlace, casualties: c, at: when.at || story.publishedAt || now, whenPrecision: when.precision, pubAt: story.publishedAt || now, later: ["ongoing", "outcome"].includes(u.phase) || Boolean(outcome) };
   let dup = ctx.force ? null : findDuplicate(candidate, ctx.existing || []);
   // The AI compared it with recent reports: the same incident told differently, or two separate
   // ones that only share a kind and a state.
   if (!ctx.force && hint?.same && dup?.report.id !== hint.same && !(dup?.score >= 6)) {
     const r = (ctx.existing || []).find((e) => e.id === hint.same);
     // The AI's word is enough unless the details clearly disagree.
-    if (r && sameKind(r.typeValue, cls.value) && compareReports(candidate, r).score >= 0) dup = { report: r, why: "AI: the same incident", score: SAME };
+    if (r && sameKind(r.typeValue, cls.value) && (isHeldMatch(candidate, r) ? compareLater(candidate, r) : compareReports(candidate, r)).score >= 0) dup = { report: r, why: "AI: the same incident", score: SAME };
   }
   // Only a "maybe": without the AI it needs a bit more; the AI not recognising it keeps them apart
   // (consolidate.js looks at the pair again).
@@ -718,6 +739,7 @@ export function assess(raw, outlet, ctx) {
   // attack people reported nearby.
   if (!ctx.force && isOperation(story.title) && !(c.rescued || c.abducted)) return { ...out, decision: "drop", reason: "a security forces' operation, not an attack on people" };
   if (dup) return { ...out, decision: "merge", reason: dup.why, into: dup.report.id, matchScore: dup.score };
+  if (tooOld && !ctx.force) return { ...out, decision: "drop", reason: `old: ${stale}` };
   if (ctx.force) return { ...out, decision: "publish", reason: "published by an admin (Publish anyway)" };
   if (isQuote(story.title)) return { ...out, decision: "drop", reason: "a quote or opinion, not a report of an incident" };
   if (hint?.phase === "stats") return { ...out, decision: "drop", reason: "AI: statistics or a report, not one incident" };
