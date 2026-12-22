@@ -225,7 +225,7 @@
 "No urgent reports in the areas you watch.": "No urgent report for the areas wey you dey watch.",
 "Add an area to get alerts for it.": "Add area to get alerts for am.",
 "New since your last visit": "New since the last time wey you come",
-"Earlier": "Before",
+"Earlier": "E don happen before",
 "How safe it's been lately": "How safe e don be lately",
 "Choose your area to see how it's been this week.": "Choose your area to see how e don be this week.",
 "How is this worked out?": "How dem take calculate am?",
@@ -310,5 +310,13 @@
 "moderators check": "moderators go check",
 "Picture: an exact pin next to an approximate dashed circle": "Picture: exact pin near circle wey no too exact",
 "Approximate area": "Area wey no too exact",
-"Exact spot": "Exact place"
+"Exact spot": "Exact place",
+"Picture: what the public sees and what moderators see": "Picture: wetin people see and wetin moderators see",
+"Got it": "I don understand",
+"Nothing matches.": "Nothing match.",
+"Name (e.g. Mum)": "Name (like Mama)",
+"Phone (e.g. 0803 123 4567)": "Phone (like 0803 123 4567)",
+"That doesn't look like a phone number. Numbers outside Nigeria need their + code.": "That one no look like phone number. Numbers wey no be Nigeria need their + code.",
+"Tell your people you're safe": "Tell your people say you dey safe",
+"The people you tell when you're safe.": "The people wey you dey tell when you dey safe."
 }
