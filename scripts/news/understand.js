@@ -170,7 +170,14 @@ const COUNTS = {
 };
 
 export function countPeople(raw) {
-  const text = cleanForCounting(raw);
+  // "after three weeks", "20 days in captivity": time, not people. "Two of five": as figures.
+  const NUMS = Object.entries(NUM_WORDS).filter(([w]) => !["a", "an", "some", "many"].includes(w));
+  const text = cleanForCounting(raw)
+    .replace(/\b(?:\w+|\d+) (?:hours?|days?|weeks?|months?|years?)\b(?= (?:in|after|later|on|ago|of)\b)|\bafter (?:\w+|\d+) (?:hours?|days?|weeks?|months?|years?)\b/gi, "later")
+    .replace(/\b(\w+) (?:out )?of (?:the )?(\w+)\b/gi, (m, a, b) => {
+      const n = (w) => (/^\d+$/.test(w) ? w : NUMS.find(([x]) => x === w.toLowerCase())?.[1]);
+      return n(a) && n(b) ? `${n(a)} of ${n(b)}` : m;
+    });
   const out = { killed: 0, injured: 0, abducted: 0, rescued: 0, released: 0, escaped: 0, missing: 0, displaced: 0 };
   for (const [key, list] of Object.entries(COUNTS)) {
     const v = alt(list);
@@ -194,7 +201,7 @@ export function countPeople(raw) {
     out.killed = Math.max(1, Math.min(people.length, 6));
   }
   // "rescue 7 of 18 abducted travellers": 7 rescued out of 18 taken.
-  for (const m of text.matchAll(/\b(\d+) (?:out )?of (?:the )?(\d+) (?:[\w’'-]+ ){0,3}?(?:abducted|kidnapped|kidnap victims|victims|hostages|captives|abductees|passengers|travell?ers|students|worshipp?ers|people)\b/gi)) {
+  for (const m of text.matchAll(/\b(\d+) (?:out )?of (?:the )?(\d+) (?:[\w’'-]+ ){0,3}?(?:abducted|kidnapped|kidnap victims|victims|farmers|girls|boys|women|men|children|pupils|hostages|captives|abductees|passengers|travell?ers|students|worshipp?ers|people)\b/gi)) {
     const [a, b] = [Number(m[1]), Number(m[2])];
     if (a > 0 && b >= a && b < 5000) {
       out.abducted = Math.max(out.abducted, b);

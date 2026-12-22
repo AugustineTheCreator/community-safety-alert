@@ -6,12 +6,15 @@
 //   2. writes daily/{day} totals for each finished day not yet written (up to 35 days back):
 //      active people, devices, where they are, new accounts, reports and shares;
 //   3. deletes activity records older than 90 days (their totals live on in daily/{day});
-//   4. records how the run went in meta/nightly.
+//   4. tells the admins if the news runner has stopped;
+//   5. records how the run went in meta/nightly.
 // It only ever writes accounts, daily, meta and deletes old activity. It never changes
 // reports or anyone's data. It needs the FIREBASE_SERVICE_ACCOUNT secret; without it, it stops.
 import { cert, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { FieldValue, getFirestore, Timestamp } from "firebase-admin/firestore";
+import { getMessaging } from "firebase-admin/messaging";
+import { checkStopped } from "../news/health.js";
 import { addDays, dayOf, dayStartMs, daysBetween, summarizeDay } from "../../src/lib/dailyStats.js";
 
 const KEEP_ACTIVITY_DAYS = 90;
@@ -147,6 +150,13 @@ async function pruneActivity() {
   }
   log(`activity older than ${cutoff}: ${deleted} removed`);
   return deleted;
+}
+
+// Has the news runner stopped? It can't tell anyone itself (scripts/news/health.js).
+try {
+  if (await checkStopped({ db, sendEach: (m) => getMessaging().sendEach(m) })) log("the news runner has stopped");
+} catch (err) {
+  console.error("Runner check failed:", err);
 }
 
 try {

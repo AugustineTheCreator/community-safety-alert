@@ -2,6 +2,7 @@
 // member's account when signed in (cloudPrefs.js).
 import { distanceKm } from "./geo";
 import { savePref } from "./cloudPrefs";
+import { onRoad } from "./roadRule";
 import { DEFAULT_AREA_RADIUS_KM, DEFAULT_STATE_RADIUS_KM } from "../constants/places";
 
 const AREA_KEY = "csa.area.v1";
@@ -82,6 +83,7 @@ const hasGps = (r) => r.coords && Number.isFinite(r.coords.lat) && Number.isFini
 // names the area (e.g. "Lekki", "Lagos").
 export function inArea(report, area) {
   if (!area) return true;
+  if (area.kind === "road") return onRoad(report, area);
   if (hasGps(report) && distanceKm(area, report.coords) <= area.radiusKm) return true;
   const text = `${report.location || ""} ${report.locationName || ""}`;
   return (area.keys || []).some((k) => k && nameIn(k, text));
