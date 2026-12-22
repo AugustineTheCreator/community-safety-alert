@@ -1,5 +1,4 @@
 {
-"On Android, in Chrome:": "For Android, for Chrome:",
 "at the top right.": "for the top right.",
 "The app's words change straight away. Reports people write stay in the language they were written in.": "The app words go change sharp sharp. Reports wey people write go stay for the language wey dem take write am.",
 "This language is in Beta: some words may be wrong or sound unnatural. If you speak it well, please help correct it.": "This language still dey Beta: some words fit no correct or dem fit no sound natural. If you sabi am well, abeg help correct am.",
@@ -333,5 +332,7 @@
 "At least 5 reports, at least 3 of them verified by moderators or by the news, and none found to be false.": "At least 5 reports, moderators or news don verify at least 3, and none be lie.",
 "Only solid proof counts": "Na only strong proof dey count",
 "Badges come from reports that moderators checked or that matched the news, not from other members' confirmations or the number of reports alone. A report found to be false removes the Trusted badge.": "Badge dey come from reports wey moderators check or wey match news, no be from other members confirmation or number of reports alone. Report wey be lie go remove the Trusted badge.",
-"Tells everyone you can see it's still happening. The number of people who confirmed shows on the report, and 3 confirmations verify it.": "E dey tell everybody say you fit see say e still dey happen. Number of people wey confirm go show for the report, and 3 confirmations go verify am."
+"Tells everyone you can see it's still happening. The number of people who confirmed shows on the report, and 3 confirmations verify it.": "E dey tell everybody say you fit see say e still dey happen. Number of people wey confirm go show for the report, and 3 confirmations go verify am.",
+"The news didn't say what time it happened.": "News no talk the time wey e happen.",
+"Joined to another report of the same incident. Open it": "We don join am to another report of the same thing. Open am"
 }
