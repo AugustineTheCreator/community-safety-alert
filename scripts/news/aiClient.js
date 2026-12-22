@@ -3,7 +3,7 @@
 //   - counts today's requests and tokens for each model (kept between runs in meta/aiUsage) and
 //     spreads them over the day, so the evening isn't left without any
 //   - waits when a minute's tokens are used up, instead of giving up
-//   - moves to the second model when the first has run out or fails
+//   - moves to another model, or the other company's, when one has run out, is busy or fails
 import { AI } from "./config.js";
 
 const DAY = 24 * 3600e3;
@@ -11,16 +11,17 @@ const utcDay = (ms) => new Date(ms).toISOString().slice(0, 10);
 // About 3.3 characters a token for this kind of text (on the safe side).
 export const tokensOf = (text) => Math.ceil(String(text || "").length / 3.3);
 
-// The key comes from a GitHub secret (GEMINI_API_KEY / GROQ_API_KEY) or, more simply, from
-// Admin → Settings → AI reader, saved in secrets/ai (only the runner can read it).
-export function aiProvider(env = process.env, saved = null) {
-  const make = (name, key, model) => {
-    const p = AI.providers[name];
-    return { name, url: p.url, key, models: model ? [model] : p.models, limits: p.limits, extra: p.extra || {} };
-  };
-  for (const [name, p] of Object.entries(AI.providers)) if (env[p.env]) return make(name, env[p.env], env.AI_MODEL);
-  if (saved?.key && AI.providers[saved.provider]) return make(saved.provider, saved.key, saved.model);
-  return null;
+// The keys come from GitHub secrets (GEMINI_API_KEY, GROQ_API_KEY) or, more simply, from
+// Admin → Settings → AI reader, saved where only the runner can read them. saved: [{ provider, key }].
+// With both, both are used. Returns a list, empty without a key.
+export function aiProviders(env = process.env, saved = []) {
+  const out = [];
+  for (const [name, p] of Object.entries(AI.providers)) {
+    const key = env[p.env] || (saved || []).find((s) => s?.provider === name && s.key)?.key;
+    if (!key) continue;
+    out.push({ name, url: p.url, key, models: env[p.env] && env.AI_MODEL ? [env.AI_MODEL] : p.models, limits: p.limits, extra: p.extra || {} });
+  }
+  return out;
 }
 
 // Tolerant JSON reading: some models wrap the JSON in text or code fences.
@@ -38,69 +39,69 @@ export function parseJson(text) {
 
 const waitFor = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// usage: { day, provider, models: { [model]: { req, tokens, until } } } from the last run.
-export function createAi({ provider, usage = null, fetchImpl = fetch, clock = Date.now, wait = waitFor, maxWaitMs = 150e3, log = () => {} }) {
-  const stats = { provider: provider?.name || null, calls: 0, errors: 0, lastError: null, quota: false, waited: 0 };
+// usage: { day, models: { [model]: { req, tokens, until } } } from the last run.
+export function createAi({ providers = [], usage = null, fetchImpl = fetch, clock = Date.now, wait = waitFor, maxWaitMs = 150e3, log = () => {} }) {
+  // One lane per model, best first. Each has its own free allowance.
+  const rank = (m) => (AI.order.indexOf(m) + 1 || 99);
+  const lanes = providers.flatMap((p) => p.models.map((model) => ({ ...p, model }))).sort((a, b) => rank(a.model) - rank(b.model));
+  const on = lanes.length > 0;
+  const stats = { provider: providers.map((p) => p.name).join(" + ") || null, calls: 0, errors: 0, lastError: null, quota: false, waited: 0, by: {} };
   const today = utcDay(clock());
-  const u = usage?.day === today && usage.provider === provider?.name ? structuredClone(usage) : { day: today, provider: provider?.name || null, models: {} };
+  const u = { day: today, models: usage?.day === today ? structuredClone(usage.models || {}) : {} };
   const of = (m) => (u.models[m] ||= { req: 0, tokens: 0, until: 0 });
   const recent = {}; // model → [{ at, tokens }] in the last minute
-  const limits = provider?.limits;
 
-  const open = (m, need) => {
-    const x = of(m);
-    return x.until <= clock() && x.req < limits.rpd && x.tokens + need <= limits.tpd;
+  // The news reader's share of a lane grows through the day, with a sixth of it there from the
+  // start, and leaves some for auto-moderation, which may use everything that's left.
+  const share = (purpose) => (purpose === "news" ? Math.min(1, (clock() % DAY) / DAY + 1 / 6) * (1 - AI.reserve) : 1);
+  const open = (lane, need, purpose) => {
+    const x = of(lane.model);
+    const part = share(purpose);
+    return x.until <= clock() && x.req < lane.limits.rpd * part && x.tokens + need <= lane.limits.tpd * part;
   };
-  const totals = () => {
-    const sum = { req: 0, tokens: 0 };
-    for (const m of provider.models) {
-      const x = of(m);
-      sum.req += x.until > clock() ? limits.rpd : x.req;
-      sum.tokens += x.until > clock() ? limits.tpd : x.tokens;
-    }
-    return sum;
+  // People's own reports go to Groq when there's a choice: Google may use what's sent to its free
+  // tier to improve its products. News stories are public anyway.
+  const lanesFor = (purpose) => {
+    if (purpose === "news") return lanes;
+    const others = lanes.filter((l) => l.name !== "gemini");
+    return others.length ? others : lanes;
   };
+  const can = (purpose = "news", need = 6000) => lanesFor(purpose).some((l) => open(l, need, purpose));
 
-  // May the news reader use another request now? Moderation always may, while anything is left.
-  // The allowance grows through the day, with a sixth of it available from the start.
-  function can(purpose = "news", need = 6000) {
-    if (!provider || !provider.models.some((m) => open(m, need))) return false;
-    if (purpose !== "news") return true;
-    const n = provider.models.length;
-    const part = Math.min(1, (clock() % DAY) / DAY + 1 / 6) * (1 - AI.reserve);
-    const t = totals();
-    return t.req < limits.rpd * n * part && t.tokens + need <= limits.tpd * n * part;
-  }
+  const usedNow = (lane) => {
+    const list = (recent[lane.model] ||= []);
+    while (list.length && clock() - list[0].at >= 60e3) list.shift();
+    return list.reduce((n, x) => n + x.tokens, 0);
+  };
+  const roomNow = (lane, need) => !recent[lane.model]?.length || usedNow(lane) + need <= lane.limits.tpm;
 
   // Wait until this model's last minute has room for `need` tokens.
-  async function pace(model, need) {
-    const list = (recent[model] ||= []);
-    for (;;) {
-      const now = clock();
-      while (list.length && now - list[0].at >= 60e3) list.shift();
-      const used = list.reduce((n, x) => n + x.tokens, 0);
-      if (!list.length || used + need <= limits.tpm) return true;
-      const ms = 60e3 - (now - list[0].at) + 500;
+  async function pace(lane, need) {
+    while (!roomNow(lane, need)) {
+      const first = recent[lane.model][0];
+      if (!first) return true;
+      const ms = 60e3 - (clock() - first.at) + 500;
       if (stats.waited + ms > maxWaitMs) return false;
       stats.waited += ms;
       await wait(ms);
     }
+    return true;
   }
 
-  async function send(model, system, user, maxOut) {
+  async function send(lane, system, user, maxOut) {
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), AI.timeoutMs);
     try {
-      const res = await fetchImpl(provider.url, {
+      const res = await fetchImpl(lane.url, {
         method: "POST",
         signal: ctl.signal,
-        headers: { "content-type": "application/json", authorization: `Bearer ${provider.key}` },
+        headers: { "content-type": "application/json", authorization: `Bearer ${lane.key}` },
         body: JSON.stringify({
-          model,
+          model: lane.model,
           temperature: 0,
           max_completion_tokens: maxOut,
           response_format: { type: "json_object" },
-          ...provider.extra,
+          ...lane.extra,
           messages: [
             { role: "system", content: system },
             { role: "user", content: user },
@@ -119,35 +120,50 @@ export function createAi({ provider, usage = null, fetchImpl = fetch, clock = Da
   }
 
   // One question. Returns { data } (the parsed JSON) or { error }.
-  async function ask(system, user, { maxOut = AI.maxOutput } = {}) {
-    if (!provider) return { error: "no key" };
+  async function ask(system, user, { maxOut = AI.maxOutput, purpose = "news" } = {}) {
+    if (!on) return { error: "no key" };
     const need = tokensOf(system) + tokensOf(user) + maxOut;
     let error = "quota";
-    for (const model of provider.models) {
-      for (let tries = 0; tries < 2 && open(model, need); tries += 1) {
-        if (!(await pace(model, Math.min(need, limits.tpm)))) break;
-        const x = of(model);
-        x.req += 1;
-        stats.calls += 1;
-        const r = await send(model, system, user, maxOut);
-        const tokens = r.tokens || (r.data || r.error ? need - maxOut : 0);
-        x.tokens += tokens;
-        recent[model].push({ at: clock(), tokens });
-        if (r.data) return { data: r.data, model };
-        if (r.status === 429) {
-          // A short wait means the minute is full; a long one means the day is.
-          if (r.retryMs <= 90e3 && stats.waited + r.retryMs <= maxWaitMs && tries === 0) {
-            stats.waited += r.retryMs;
-            await wait(r.retryMs + 500);
-            continue;
-          }
-          x.until = clock() + r.retryMs;
-          log(`AI: ${model} is out for ${Math.round(r.retryMs / 60e3)} min`);
-          break;
-        }
-        error = r.error || "unreadable answer";
-        break; // try the other model
+    const tried = new Set();
+    for (;;) {
+      const free = lanesFor(purpose).filter((l) => !tried.has(l.model) && open(l, need, purpose));
+      if (!free.length) break;
+      // The best model with room this minute; if none has, wait for the best one.
+      const lane = free.find((l) => roomNow(l, Math.min(need, l.limits.tpm))) || free[0];
+      const { model } = lane;
+      if (!(await pace(lane, Math.min(need, lane.limits.tpm)))) {
+        tried.add(model);
+        continue;
       }
+      const x = of(model);
+      x.req += 1;
+      stats.calls += 1;
+      const r = await send(lane, system, user, maxOut);
+      const tokens = r.tokens || (r.data || r.error ? need - maxOut : 0);
+      x.tokens += tokens;
+      (recent[model] ||= []).push({ at: clock(), tokens });
+      if (r.data) {
+        stats.by[lane.name] = (stats.by[lane.name] || 0) + 1;
+        return { data: r.data, model };
+      }
+      if (r.status === 429) {
+        // Out for now (a short time means the minute is full, a long one the day): use another
+        // model; with none left, wait if it's short.
+        x.until = clock() + r.retryMs;
+        log(`AI: ${model} is out for ${Math.ceil(r.retryMs / 60e3)} min`);
+        const other = lanesFor(purpose).some((l) => !tried.has(l.model) && open(l, need, purpose));
+        if (!other && r.retryMs <= 90e3 && stats.waited + r.retryMs <= maxWaitMs && !x.waited) {
+          x.waited = true;
+          stats.waited += r.retryMs;
+          await wait(r.retryMs + 500);
+          x.until = 0;
+          continue;
+        }
+        if (!other) break;
+        continue;
+      }
+      error = r.error || "unreadable answer";
+      tried.add(model);
     }
     stats.errors += 1;
     stats.lastError = error;
@@ -155,11 +171,17 @@ export function createAi({ provider, usage = null, fetchImpl = fetch, clock = Da
     return { error };
   }
 
+  // For the next run and Admin → News: today's use of each model.
   const summary = () => {
-    if (!provider) return null;
-    const n = provider.models.length;
-    const t = totals();
-    return { ...u, used: t.req, tokens: t.tokens, limit: limits.rpd * n, tokenLimit: limits.tpd * n, updatedAt: new Date(clock()) };
+    if (!on) return null;
+    const models = {};
+    for (const [m, x] of Object.entries(u.models)) models[m] = { req: x.req, tokens: x.tokens, until: x.until };
+    return {
+      day: u.day,
+      models,
+      lanes: lanes.map((l) => ({ provider: l.name, model: l.model, req: of(l.model).req, tokens: of(l.model).tokens, rpd: l.limits.rpd, tpd: l.limits.tpd, out: of(l.model).until > clock() })),
+      updatedAt: new Date(clock()),
+    };
   };
-  return { provider, stats, can, ask, usage: summary };
+  return { on, stats, can, ask, usage: summary, tpm: on ? Math.min(...lanes.map((l) => l.limits.tpm)) : 0, maxCalls: AI.maxCallsPerRun + (providers.length > 1 ? 2 : 0) };
 }
