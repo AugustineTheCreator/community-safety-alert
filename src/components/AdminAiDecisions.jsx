@@ -78,14 +78,14 @@ function changeText(d) {
 // What the report is now, after a mark or anything else.
 function reportNow(r) {
   if (!r) return "";
-  if (isBinned(r)) return "in the Bin";
+  if (isBinned(r)) return r.mergedInto ? "joined to another report" : "in the Bin";
   return { resolved: "resolved", verified: "verified", false: "marked false" }[r.status] || "live";
 }
 const REMOVES = ["not", "foreign", "duplicate"];
 // What saving a correction does to the report, before you save it.
 function effect(should, r) {
   if (!r) return "This story has no report of its own to change.";
-  if (isBinned(r)) return "The report is already in the Bin.";
+  if (isBinned(r)) return r.mergedInto ? "The report was joined to another one about the same incident." : "The report is already in the Bin.";
   if (REMOVES.includes(should)) return "The report moves to the Bin straight away. You can restore it from there.";
   if (should === "past") return r.status === "resolved" ? "The report is already Resolved." : "The report is marked Resolved straight away.";
   if (should === "live") return r.status === "resolved" ? "The report goes live again straight away." : "The report is already live.";

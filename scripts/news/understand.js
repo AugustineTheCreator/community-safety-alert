@@ -55,13 +55,13 @@ const KINDS = {
     weak: ["attack(?:s|ed)?", "clash(?:es|ed)?", "violence", "unrest", "riots?", "invasion", "gunmen", "bandits?", "terrorists?", "insurgents?", "cultists?"],
   },
   kidnapping: {
-    verbs: verbs("abduct", "kidnap", ["whisk away", "whisked away", "whisks away"], ["carry away", "carried away"], ["take hostage", "took hostage", "taken hostage"], ["hold captive", "held captive", "holding captive"]),
+    verbs: verbs("abduct", "kidnap", ["whisk away", "whisked away", "whisks away"], ["carry away", "carried away"], ["take hostage", "took hostage", "taken hostage"], ["hold captive", "held captive", "holding captive"], ["goes missing", "went missing", "gone missing", "declared missing", "reported missing"]),
     nouns: ["mass (?:abduction|kidnapping)", "abductions?", "kidnappings?", "kidnap", "mass abduction", "hostages?", "captivity", "ransom"],
     weak: ["missing", "ransom", "kidnappers?", "abductors?"],
   },
   fire: {
     verbs: verbs("gut", "engulf", "raze", ["burn", "burns", "burnt", "burned", "burning"], ["go up in flames", "goes up in flames", "went up in flames"], ["catch fire", "catches fire", "caught fire"], "ravage"),
-    nouns: ["fire", "fires", "inferno", "blaze", "fire outbreaks?", "fire incidents?", "flames", "burnt (?:market|shops?|houses?|vehicles?)"],
+    nouns: ["fire", "fires", "inferno", "blazes?", "(?:shop|house|apartment|market|building|warehouse|factory|school|office) (?:fire|blaze)s?", "fire outbreaks?", "fire incidents?", "flames", "burnt (?:market|shops?|houses?|vehicles?)"],
     weak: ["fire", "smoke"],
   },
   hazard: {
@@ -91,7 +91,7 @@ const KINDS = {
   },
 };
 // Nouns that are an incident on their own ("mass abduction", "inferno", "boat mishap").
-const STRONG_NOUNS = /\b(?:massacre|mass (?:abduction|kidnapping|killing|burial)|bloodbath|carnage|inferno|building collapse|tanker explosion|gas explosion|boat mishap|boat accident|plane crash|flash floods?|landslide|death toll|outbreak|food poisoning|armed robbery|one-chance|jungle justice|communal clash|cult clash|suicide bomb(?:ing)?)\b/i;
+const STRONG_NOUNS = /\b(?:massacre|mass (?:abduction|kidnapping|killing|burial)|bloodbath|carnage|inferno|(?:shop|house|apartment|market|building|warehouse|factory|school|office) (?:fire|blaze)s?|building collapse|tanker explosion|gas explosion|boat mishap|boat accident|plane crash|flash floods?|landslide|death toll|outbreak|food poisoning|armed robbery|one-chance|jungle justice|communal clash|cult clash|suicide bomb(?:ing)?)\b/i;
 // The order they're tried in when more than one fits: the most serious first.
 const ORDER = ["kidnapping", "violence", "hazard", "fire", "accident", "disaster", "medical", "crime"];
 
@@ -114,10 +114,12 @@ const NOT = [
   [/\b(?:crash(?:es|ed)? out|stock market crash|market crash|crash course|crash diet|website crash(?:es|ed)?|app crash(?:es|ed)?|system crash)\b/i, "crash in another sense"],
   [/\b(?:killing (?:the |our |\w+ )?(?:industry|airlines?|business(?:es)?|economy|creativity|music)|kill (?:the |a )?bill|death penalty|death sentence|death rumou?r|debunks? death|faking? (?:his|her) death|heart attack|cyber[- ]?attack|panic attack|asthma attack)\b/i, "a figure of speech"],
   // Politics talk: "Shettima attacks opposition", "ADC slams APC", "do-or-die"
-  [/\b(?:attack(?:s|ed)?|slams?|knocks?|blasts?|lambasts?|berates?|fires? back at|hits? back at) (?:the )?(?:opposition|critics|government|govt|fg|presidency|tinubu|atiku|obi|kwankwaso|apc|pdp|adc|lp|ndc|nnpp|inec|senate|governor|president|minister|media|press|party|rivals?|detractors)\b/i, "politics talk"],
+  [/\b(?:attack(?:s|ed)?|slams?|knocks?|blasts?|lambasts?|berates?|fires? back at|hits? back at) (?:the )?(?:opposition|critics|government|govt|fg|presidency|tinubu|atiku|obi|kwankwaso|apc|pdp|adc|lp|ndc|nnpp|inec|senate|governor|president|minister|media|press|party|rivals?|detractors)\b(?!\s+(?:supporters?|members?|campaign\w*|convoy|rally|chieftains?|chairman|secretariat|office|leaders?|candidates?))/i, "politics talk"],
+  // "Tinubu wants to steal ADC through court", "votes to be stolen"
+  [/\b(?:steal\w*|stolen|rig(?:s|ged|ging)?|hijack\w*|snatch\w*|kill\w*|destroy\w*) (?:the |our |my |his )?(?:apc|pdp|adc|ndc|lp|nnpp|party|mandate|votes?|elections?)\b|\bvotes? (?:to be |being |be )?stolen\b|\bthrough (?:the )?courts?\b|\bsecurity budget\b/i, "politics talk"],
   [/\b(?:do[- ]or[- ]die|rig and die|i(?:'|’)?d rather die|would rather die|ready to die for)\b/i, "politics talk"],
   // Obituaries and life events
-  [/\b(?:dies at \d+|died at (?:the age of )?\d+|is dead at \d+|passes on|passed on at|bows out|transition(?:ed)? to glory|celebrates|birthday|anniversary|wedding|graduat(?:es|ion)|convocation|award)\b/i, "not an incident (life event)"],
+  [/^(?!.*\b(?:abduct\w*|kidnap\w*|drown\w*|gunmen|bandits|crash\w*|explosion|capsize\w*|boat|killed)\b).*\b(?:dies at \d+|died at (?:the age of )?\d+|is dead at \d+|passes on|passed on at|bows out|transition(?:ed)? to glory|celebrates|birthday|anniversary|wedding|graduat(?:es|ion)|convocation|award)\b/i, "not an incident (life event)"],
   // Warnings, plans and advice, not something that happened
   [/\b(?:warns? (?:against|residents|motorists|nigerians|people)|tips (?:to|on|for)|how to (?:avoid|prevent|stay)|safety tips|sensiti[sz]ation|campaign against|plans? to (?:disarm|end|curb)|90-day plan|unveils plan|disarm bandits|reintegrate)\b/i, "advice or plans, not an incident"],
   // Government and agency events, operations and preparedness
