@@ -1,6 +1,6 @@
 // One report: map, badges, "Is it still happening?", updates timeline, confirm and share.
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { BadgeCheck, ChevronLeft, ChevronRight, Clock, Copy, ExternalLink, Flag, HeartHandshake, Loader2, Navigation, Newspaper, SearchX, Send, Share2, UserCheck, Users } from "lucide-react";
 import { doc, onSnapshot, updateDoc } from "firebase/firestore";
 import { Circle, MapContainer, Marker, TileLayer } from "react-leaflet";
@@ -121,6 +121,8 @@ export default function ReportDetailPage() {
   }, [mine, isGuest, report?.reporterKind, id]);
 
   if (state === "loading") return <p className="text-center text-slate-500 py-16">{tr("Loading report…")}</p>;
+  // Joined to another report of the same incident (scripts/news/consolidate.js): old links open that one.
+  if (state === "ready" && isBinned(report) && report.mergedInto && !isAdmin) return <Navigate to={`/report/${report.mergedInto}`} replace />;
   // Reports in the Bin are only shown to admins.
   if (state === "missing" || (isBinned(report) && !isAdmin))
     return (
@@ -304,6 +306,12 @@ export default function ReportDetailPage() {
               <Clock size={14} aria-hidden="true" />
               {tr("Happened {0}", happenedText(report))}
             </p>
+          )}
+          {isNews(report) && !isRecord(report) && !happenedText(report) && <p className="mt-1 text-[13px] text-slate-500">{tr("The news didn't say what time it happened.")}</p>}
+          {report.mergedInto && isBinned(report) && (
+            <Link to={`/report/${report.mergedInto}`} className="mt-1 inline-block text-[13px] font-semibold text-blue-700 underline">
+              {tr("Joined to another report of the same incident. Open it")}
+            </Link>
           )}
           {report.location && report.location !== report.locationName && <p className="text-xs text-slate-500 mt-0.5 break-words">{report.location}</p>}
           {approxLabel(report) && <p className="text-xs text-slate-500 mt-0.5">{tr("Approximate area: {0} · {1}", approxLabel(report), <HowLink id="approx">{tr("Why?")}</HowLink>)}</p>}
