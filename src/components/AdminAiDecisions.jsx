@@ -351,7 +351,7 @@ export function AiDecisions({ runs, requests, reports, onEditPlace, onPublish, o
   );
 }
 
-const COMPANY = { groq: "Groq", gemini: "Gemini" };
+const COMPANY = { groq: "Groq", gemini: "Gemini", cloudflare: "Cloudflare", openrouter: "OpenRouter" };
 function Usage({ usage }) {
   const today = new Date().toISOString().slice(0, 10);
   const lanes = usage?.day === today ? usage.lanes || [] : [];
@@ -359,7 +359,7 @@ function Usage({ usage }) {
     const mine = lanes.filter((l) => l.provider === id);
     const sum = (k) => mine.reduce((n, l) => n + l[k], 0);
     const pct = !mine.length ? 0 : mine.every((l) => l.out) ? 100 : Math.min(100, Math.round(Math.max(sum("req") / sum("rpd"), sum("tokens") / sum("tpd")) * 100));
-    return { id, pct, req: sum("req") };
+    return { id, pct, req: sum("req"), problem: mine.length > 0 && mine.every((l) => l.problem) ? mine[0].problem : "" };
   });
   return (
     <div className="space-y-2.5">
@@ -370,7 +370,7 @@ function Usage({ usage }) {
           <div className="flex items-baseline justify-between text-[13px]">
             <span>{COMPANY[r.id] || r.id}</span>
             <span className="tabular-nums text-slate-600">
-              {r.req} request{r.req === 1 ? "" : "s"} · {r.pct}%
+              {r.problem ? "key not accepted" : `${r.req} request${r.req === 1 ? "" : "s"} · ${r.pct}%`}
             </span>
           </div>
           <div className="mt-1 h-2 rounded-full bg-slate-100 overflow-hidden" role="img" aria-label={`${COMPANY[r.id] || r.id}: ${r.pct}% used`}>
@@ -378,7 +378,7 @@ function Usage({ usage }) {
           </div>
         </div>
       ))}
-      <p className="text-xs text-slate-500">It's spread over the day, and some is kept for auto-moderation. {rows.length > 1 ? "If one runs out, the other carries on." : "If it runs out, the rules carry on alone. Add the other company's free key in Settings for more."} It starts again at 1 am.</p>
+      <p className="text-xs text-slate-500">It's spread over the day, and some is kept for auto-moderation. {rows.length > 1 ? "If one runs out, the next carries on." : "If it runs out, the rules carry on alone. Add another company's free key in Settings for more."} It starts again at 1 am.</p>
     </div>
   );
 }
