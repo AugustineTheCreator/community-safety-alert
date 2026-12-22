@@ -2,11 +2,15 @@
 // what happened, with Right / Wrong buttons; and the controls that steer it.
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Check, ExternalLink, Send, ThumbsDown, ThumbsUp } from "lucide-react";
+import { ArrowRight, Check, ExternalLink, Send, ThumbsDown, ThumbsUp, Trash2 } from "lucide-react";
 import { useAuth } from "../auth/authContext";
 import { decisionsFrom, feedbackId, markDecision, saveAiTuning, unmarkDecision, watchAiFeedback, watchAiTuning, watchAiUsage } from "../lib/aiTuning";
 import { AI_MAY, AI_SURE, MAX_INSTRUCTIONS } from "../lib/aiTuningRules";
-import { getCategory } from "../constants/categories";
+import { applyCorrection, noteWrongPlace } from "../lib/newsFixes";
+import { isBinned, restoreReport } from "../lib/bin";
+import { whenMs } from "../lib/happenedAt";
+import { happenedText } from "../lib/happened";
+import { CATEGORIES, getCategory } from "../constants/categories";
 import { downloadCsv } from "../lib/csv";
 import { timeAgo } from "../lib/format";
 import Sheet from "./shell/Sheet";
@@ -27,6 +31,7 @@ const SHOULD = [
   { value: "live", label: "It's a live incident" },
   { value: "past", label: "It's real, but already over" },
   { value: "not", label: "It's not an incident" },
+  { value: "foreign", label: "It didn't happen in Nigeria" },
   { value: "kind", label: "The type is wrong" },
   { value: "place", label: "The place is wrong" },
   { value: "duplicate", label: "We already have this incident" },
@@ -35,6 +40,7 @@ const kindOf = (v) => (v ? getCategory(v).short : "");
 
 function saidText(ai) {
   if (!ai) return "";
+  if (ai.country) return `outside Nigeria (${ai.country})`;
   if (!ai.incident) return "not an incident";
   return ["an incident", PHASE[ai.phase], kindOf(ai.kind), ai.where].filter(Boolean).join(", ");
 }
@@ -51,6 +57,8 @@ const COLUMNS = [
   { label: "AI said", value: (d) => saidText(d.ai) },
   { label: "AI: how sure", value: (d) => `${Math.round((d.ai?.sure || 0) * 100)}%` },
   { label: "AI: why", value: (d) => d.ai?.why || "" },
+  { label: "Happened", value: (d) => (d.final?.at ? new Date(d.final.at) : d.report?.incidentPrecision && d.report.incidentPrecision !== "unknown" ? new Date(whenMs(d.report)) : "") },
+  { label: "Report now", value: (d) => reportNow(d.report) },
   { label: "What happened", value: (d) => outcome(d.final?.decision).label },
   { label: "What the AI changed", value: (d) => (d.changed || []).join(", ") },
   { label: "Your mark", value: (d) => d.mark?.verdict || "" },
@@ -67,7 +75,26 @@ function changeText(d) {
   return out.join(" · ");
 }
 
-function DecisionRow({ d, busy, onRight, onWrong, onUndo, onPublish, request }) {
+// What the report is now, after a mark or anything else.
+function reportNow(r) {
+  if (!r) return "";
+  if (isBinned(r)) return "in the Bin";
+  return { resolved: "resolved", verified: "verified", false: "marked false" }[r.status] || "live";
+}
+const REMOVES = ["not", "foreign", "duplicate"];
+// What saving a correction does to the report, before you save it.
+function effect(should, r) {
+  if (!r) return "This story has no report of its own to change.";
+  if (isBinned(r)) return "The report is already in the Bin.";
+  if (REMOVES.includes(should)) return "The report moves to the Bin straight away. You can restore it from there.";
+  if (should === "past") return r.status === "resolved" ? "The report is already Resolved." : "The report is marked Resolved straight away.";
+  if (should === "live") return r.status === "resolved" ? "The report goes live again straight away." : "The report is already live.";
+  if (should === "kind") return "The report changes to the type you pick.";
+  if (should === "place") return "The edit window opens next, so you can set the right place.";
+  return "";
+}
+
+function DecisionRow({ d, busy, onRemove, onRight, onWrong, onUndo, onPublish, request }) {
   const changed = d.changed?.length > 0;
   const more = changeText(d);
   const unused = d.ai?.unsure ? "Not sure enough, so the rules decided." : d.ai?.held ? "You switched this kind of change off, so the rules decided." : "";
@@ -99,6 +126,9 @@ function DecisionRow({ d, busy, onRight, onWrong, onUndo, onPublish, request }) 
         AI: {saidText(d.ai)} <span className="text-slate-500">({Math.round((d.ai?.sure || 0) * 100)}% sure)</span>
         {d.ai?.why && <span className="text-slate-600">. “{d.ai.why}”</span>}
       </p>
+      {happenedText(d.final?.at ? { incidentAt: d.final.at, incidentPrecision: d.final.atPrecision } : d.report) && (
+        <p className="text-xs text-slate-600">Happened {happenedText(d.final?.at ? { incidentAt: d.final.at, incidentPrecision: d.final.atPrecision } : d.report)}</p>
+      )}
       {more && <p className="text-xs font-semibold text-indigo-700">Corrected {more}</p>}
       {unused && <p className="text-xs text-amber-800">{unused}</p>}
       <div className="flex flex-wrap items-center gap-2 pt-0.5">
@@ -110,6 +140,7 @@ function DecisionRow({ d, busy, onRight, onWrong, onUndo, onPublish, request }) 
               <Link to={`/report/${d.id}`} className="font-semibold text-blue-700">
                 Open report
               </Link>
+              {d.report && ` (${reportNow(d.report)})`}
             </>
           )}
         </span>
@@ -133,6 +164,12 @@ function DecisionRow({ d, busy, onRight, onWrong, onUndo, onPublish, request }) 
             </button>
           </>
         )}
+        {d.mark?.verdict === "wrong" && d.own && !isBinned(d.own) && (REMOVES.includes(d.mark.should) || d.mark.should === "place") && (
+          <button type="button" disabled={busy} onClick={() => onRemove(d)} className="h-8 px-2.5 rounded-lg border border-rose-200 bg-rose-50 text-rose-800 text-xs font-semibold inline-flex items-center gap-1">
+            <Trash2 size={13} aria-hidden="true" />
+            Remove the report
+          </button>
+        )}
         {d.mark?.verdict === "wrong" && d.mark.should === "live" && !d.id && !request && (
           <button type="button" onClick={() => onPublish({ ...d, category: d.final?.category || d.ai?.kind || null })} className="h-8 px-2.5 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-800 text-xs font-semibold inline-flex items-center gap-1">
             <Send size={13} aria-hidden="true" />
@@ -148,6 +185,7 @@ function DecisionRow({ d, busy, onRight, onWrong, onUndo, onPublish, request }) 
 function WrongSheet({ d, onClose, onSave }) {
   const [should, setShould] = useState("");
   const [note, setNote] = useState("");
+  const [toType, setToType] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   return (
@@ -169,20 +207,31 @@ function WrongSheet({ d, onClose, onSave }) {
             </button>
           ))}
         </div>
+        {should === "kind" && d.own && (
+          <select aria-label="Right type" value={toType} onChange={(e) => setToType(e.target.value)} className="w-full h-11 rounded-xl border border-slate-300 px-3 text-sm bg-white">
+            <option value="">Pick the right type…</option>
+            {CATEGORIES.filter((c) => c.value !== d.own.typeValue).map((c) => (
+              <option key={c.value} value={c.value}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+        )}
         <label className="block text-sm font-semibold">
           Why? <span className="font-normal text-slate-500">(optional, helps it learn)</span>
           <input value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} placeholder="e.g. this was a military operation" className="mt-1 w-full h-11 rounded-xl border border-slate-300 px-3 text-sm font-normal" />
         </label>
-        <p className="text-xs text-slate-500">The AI sees your latest corrections as examples from the next run on. This doesn't change the report itself.</p>
+        {should && <p className="text-[13px] font-medium text-slate-800 bg-slate-50 rounded-xl px-3 py-2">{effect(should, d.own)}</p>}
+        <p className="text-xs text-slate-500">The AI also sees your latest corrections as examples from the next run on.</p>
         {error && <p className="text-sm text-rose-700">{error}</p>}
         <button
           type="button"
-          disabled={!should || busy}
+          disabled={!should || busy || (should === "kind" && d.own && !toType)}
           onClick={async () => {
             setBusy(true);
             setError("");
             try {
-              await onSave({ should, note });
+              await onSave({ should, note }, toType);
             } catch (err) {
               console.error(err);
               setError("That didn't save. Check that the latest rules are published.");
@@ -204,14 +253,22 @@ const FILTERS = [
   { value: "wrong", label: "Marked wrong" },
 ];
 
-export function AiDecisions({ runs, requests, onPublish, onNotice }) {
+export function AiDecisions({ runs, requests, reports, onEditPlace, onPublish, onNotice }) {
   const { user } = useAuth();
   const [marks, setMarks] = useState({});
   const [filter, setFilter] = useState("all");
   const [wrong, setWrong] = useState(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => watchAiFeedback(setMarks), []);
-  const all = useMemo(() => decisionsFrom(runs || []).map((d) => ({ ...d, mark: marks[feedbackId(d.url || d.title)] || null })), [runs, marks]);
+  const all = useMemo(() => {
+    const byId = new Map((reports || []).map((r) => [r.id, r]));
+    return decisionsFrom(runs || []).map((d) => {
+      const report = byId.get(d.id) || null;
+      // own: the report made from this very story. A story that only joined another report must not
+      // take that report down with it.
+      return { ...d, report, own: d.final?.decision === "merge" ? null : report, mark: marks[feedbackId(d.url || d.title)] || null };
+    });
+  }, [runs, marks, reports]);
   const list = all.filter((d) => (filter === "changed" ? d.changed.length : filter === "wrong" ? d.mark?.verdict === "wrong" : true));
   const right = Object.values(marks).filter((m) => m.verdict === "right").length;
   const bad = Object.values(marks).filter((m) => m.verdict === "wrong").length;
@@ -256,7 +313,17 @@ export function AiDecisions({ runs, requests, onPublish, onNotice }) {
               request={requests?.[d.url]}
               onRight={(x) => run(() => markDecision(user, x, { verdict: "right", said: saidText(x.ai) }))}
               onWrong={setWrong}
-              onUndo={(x) => run(() => unmarkDecision(x))}
+              onRemove={(x) => run(async () => onNotice({ kind: "success", text: await applyCorrection(user, x.own, x.mark.should === "place" ? "foreign" : x.mark.should) }))}
+              onUndo={(x) =>
+                run(async () => {
+                  await unmarkDecision(x);
+                  // It was this mark that binned it: bring it back.
+                  if (x.own && isBinned(x.own) && x.mark?.verdict === "wrong" && REMOVES.includes(x.mark.should) && / \(news\)$/.test(x.own.binReason || "")) {
+                    await restoreReport(user, x.own);
+                    onNotice({ kind: "success", text: "Mark removed, and the report is back." });
+                  }
+                })
+              }
               onPublish={onPublish}
             />
           )}
@@ -266,10 +333,17 @@ export function AiDecisions({ runs, requests, onPublish, onNotice }) {
         <WrongSheet
           d={wrong}
           onClose={() => setWrong(null)}
-          onSave={async (v) => {
+          onSave={async (v, toType) => {
             await markDecision(user, wrong, { verdict: "wrong", said: saidText(wrong.ai), ...v });
+            const r = wrong.own && !isBinned(wrong.own) ? wrong.own : null;
+            const did = r ? await applyCorrection(user, r, v.should, toType) : "";
             setWrong(null);
-            onNotice({ kind: "success", text: "Saved. The AI will see this correction from the next run on." });
+            if (r && v.should === "place") {
+              await noteWrongPlace(user, r);
+              onEditPlace(r);
+              return;
+            }
+            onNotice({ kind: "success", text: `Saved. ${did || "The AI will see this correction from the next run on."}` });
           }}
         />
       )}
@@ -277,20 +351,34 @@ export function AiDecisions({ runs, requests, onPublish, onNotice }) {
   );
 }
 
+const COMPANY = { groq: "Groq", gemini: "Gemini" };
 function Usage({ usage }) {
   const today = new Date().toISOString().slice(0, 10);
-  const u = usage?.day === today ? usage : null;
-  const pct = u ? Math.min(100, Math.round(Math.max(u.used / u.limit, u.tokens / u.tokenLimit) * 100)) : 0;
+  const lanes = usage?.day === today ? usage.lanes || [] : [];
+  const rows = [...new Set((usage?.lanes || []).map((l) => l.provider))].map((id) => {
+    const mine = lanes.filter((l) => l.provider === id);
+    const sum = (k) => mine.reduce((n, l) => n + l[k], 0);
+    const pct = !mine.length ? 0 : mine.every((l) => l.out) ? 100 : Math.min(100, Math.round(Math.max(sum("req") / sum("rpd"), sum("tokens") / sum("tpd")) * 100));
+    return { id, pct, req: sum("req") };
+  });
   return (
-    <div>
-      <div className="flex items-baseline justify-between text-[13px]">
-        <span className="font-semibold">Free allowance used today</span>
-        <span className="tabular-nums text-slate-600">{pct}%</span>
-      </div>
-      <div className="mt-1.5 h-2 rounded-full bg-slate-100 overflow-hidden" role="img" aria-label={`${pct}% used`}>
-        <span className={`block h-full rounded-full ${pct >= 85 ? "bg-amber-500" : "bg-teal-600"}`} style={{ width: `${pct}%` }} />
-      </div>
-      <p className="mt-1 text-xs text-slate-500">{u ? `${u.used} of about ${u.limit} requests. ` : ""}It's spread over the day, and some is kept for auto-moderation. If it runs out, the rules carry on alone. It starts again at 1 am.</p>
+    <div className="space-y-2.5">
+      <p className="text-[13px] font-semibold">Free allowance used today</p>
+      {!rows.length && <p className="text-xs text-slate-500">Shows after the next run.</p>}
+      {rows.map((r) => (
+        <div key={r.id}>
+          <div className="flex items-baseline justify-between text-[13px]">
+            <span>{COMPANY[r.id] || r.id}</span>
+            <span className="tabular-nums text-slate-600">
+              {r.req} request{r.req === 1 ? "" : "s"} · {r.pct}%
+            </span>
+          </div>
+          <div className="mt-1 h-2 rounded-full bg-slate-100 overflow-hidden" role="img" aria-label={`${COMPANY[r.id] || r.id}: ${r.pct}% used`}>
+            <span className={`block h-full rounded-full ${r.pct >= 85 ? "bg-amber-500" : "bg-teal-600"}`} style={{ width: `${r.pct}%` }} />
+          </div>
+        </div>
+      ))}
+      <p className="text-xs text-slate-500">It's spread over the day, and some is kept for auto-moderation. {rows.length > 1 ? "If one runs out, the other carries on." : "If it runs out, the rules carry on alone. Add the other company's free key in Settings for more."} It starts again at 1 am.</p>
     </div>
   );
 }

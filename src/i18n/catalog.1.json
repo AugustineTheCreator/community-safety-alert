@@ -1100,6 +1100,12 @@
   ]
  },
  {
+  "en": "Happened {0}",
+  "where": [
+   "pages/ReportDetailPage"
+  ]
+ },
+ {
   "en": "Approximate area: {0} · {1}",
   "where": [
    "pages/ReportDetailPage"
@@ -2009,6 +2015,31 @@
   ]
  },
  {
+  "en": "When did it happen?",
+  "where": [
+   "components/report/WhenPicker"
+  ]
+ },
+ {
+  "en": "Happening now",
+  "where": [
+   "components/report/WhenPicker"
+  ]
+ },
+ {
+  "en": "Earlier",
+  "where": [
+   "components/report/WhenPicker",
+   "pages/AlertsPage"
+  ]
+ },
+ {
+  "en": "Date and time it happened",
+  "where": [
+   "components/report/WhenPicker"
+  ]
+ },
+ {
   "en": "Work",
   "where": [
    "pages/AlertsPage"
@@ -2257,12 +2288,6 @@
  },
  {
   "en": "New since your last visit",
-  "where": [
-   "pages/AlertsPage"
-  ]
- },
- {
-  "en": "Earlier",
   "where": [
    "pages/AlertsPage"
   ]
@@ -2917,6 +2942,12 @@
  },
  {
   "en": "Network error. Check your connection and try again.",
+  "where": [
+   "auth/authContext"
+  ]
+ },
+ {
+  "en": "This sign-in method isn't enabled yet.",
   "where": [
    "auth/authContext"
   ]

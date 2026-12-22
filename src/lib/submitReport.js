@@ -5,7 +5,7 @@
 // accept (2) if this user's previous report was long enough ago:
 //   members: 1 report per minute
 //   guests:  1 (quick, emergency) report per day — marked "Unverified guest"
-import { collection, doc, getDoc, serverTimestamp, writeBatch } from "firebase/firestore";
+import { Timestamp, collection, doc, getDoc, serverTimestamp, writeBatch } from "firebase/firestore";
 import { db } from "../firebase";
 import { getCategory, getSeverity, hasValidCoords } from "../constants/categories";
 import { firstName } from "../state/appState";
@@ -55,7 +55,8 @@ export async function secondsUntilNextReport(user) {
   }
 }
 
-// data: { typeValue, severity, description, location, locationName, area, coords }
+// data: { typeValue, severity, description, location, locationName, area, coords, happenedAt }
+// happenedAt: ms, only when it happened earlier than now.
 // options: { hideName, quick }
 export async function submitReport(user, data, { hideName = false, quick = false } = {}) {
   if (!hasValidCoords(data.coords)) throw new MissingLocationError();
@@ -81,6 +82,7 @@ export async function submitReport(user, data, { hideName = false, quick = false
     userId: user.uid,
     createdAt: serverTimestamp(),
   };
+  if (data.happenedAt) Object.assign(report, { incidentAt: Timestamp.fromMillis(data.happenedAt), incidentPrecision: "time" });
   const area = cleanArea(data.area);
   if (area) report.area = area; // state / LGA / neighbourhood, for the stats pages
   const name = firstName(user);

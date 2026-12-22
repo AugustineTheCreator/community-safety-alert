@@ -3,6 +3,7 @@
 import { CATEGORIES, getCategory, getSeverity } from "../constants/categories";
 import { isAccurate } from "./reputation";
 import { confirmCount } from "./community";
+import { lagosHour, lagosWeekday, timeKnown, whenMs } from "./happenedAt";
 
 export const DAY = 24 * 60 * 60 * 1000;
 const ms = (ts) => (ts?.toMillis ? ts.toMillis() : 0);
@@ -54,9 +55,18 @@ const TIME_SLOTS = [
 ];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
+const hourLabel = (h) => `${h % 12 || 12} ${h < 12 ? "am" : "pm"}`;
+function median(list) {
+  const s = [...list].sort((a, b) => a - b);
+  return s.length ? s[Math.floor(s.length / 2)] : null;
+}
+
 export function reportStats(reports, now = Date.now()) {
   const times = reports.map((r) => ms(r.createdAt)).filter(Boolean);
   const count = (fn) => reports.filter(fn).length;
+  const happened = reports.map(whenMs).filter(Boolean);
+  const hours = reports.filter((r) => timeKnown(r) && whenMs(r) && r.incidentPrecision !== "part").map((r) => lagosHour(whenMs(r)));
+  const parts = reports.filter((r) => r.incidentPrecision === "part" && whenMs(r)).map((r) => lagosHour(whenMs(r)));
   return {
     total: reports.length,
     week: times.filter((t) => now - t < 7 * DAY).length,
@@ -68,8 +78,15 @@ export function reportStats(reports, now = Date.now()) {
     guest: count((r) => r.reporterKind === "guest"),
     perDay: perDay(times, 30, now),
     byCategory: CATEGORIES.map((c) => ({ ...c, count: count((r) => getCategory(r.typeValue).value === c.value) })).sort((a, b) => b.count - a.count),
-    byTime: TIME_SLOTS.map((s) => ({ ...s, count: times.filter((t) => { const h = new Date(t).getHours(); return h >= s.from && h < s.to; }).length })),
-    byMonth: MONTHS.map((label, i) => ({ label, count: times.filter((t) => new Date(t).getMonth() === i).length })),
+    // When they happened (not when they were reported), in Nigerian time. Times of day only count
+    // reports whose time is known; the day and month count them all.
+    byTime: TIME_SLOTS.map((s) => ({ ...s, count: [...hours, ...parts].filter((h) => h >= s.from && h < s.to).length })),
+    byHour: Array.from({ length: 24 }, (_, h) => ({ t: h, label: hourLabel(h), count: hours.filter((x) => x === h).length })),
+    byWeekday: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((label, i) => ({ label, count: happened.filter((t) => lagosWeekday(t) === i).length })),
+    byMonth: MONTHS.map((label, i) => ({ label, count: happened.filter((t) => new Date(t + 3600e3).getUTCMonth() === i).length })),
+    timed: hours.length + parts.length,
+    // Typical delay between it happening and reaching the app, where the time is exact.
+    delay: median(reports.filter((r) => r.incidentPrecision === "time").map((r) => ms(r.createdAt) - whenMs(r)).filter((d) => d > 0)),
   };
 }
 

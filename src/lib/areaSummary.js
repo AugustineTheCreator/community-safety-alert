@@ -1,13 +1,13 @@
 // Area summary: how this week compares with a usual week, what happens most and when, and the
 // spots with the most reports. Worked out in the browser from the area's last 8 weeks.
 import { getSeverity } from "../constants/categories";
+import { timeKnown, whenMs } from "./happenedAt";
 
 const HOUR = 3600 * 1000;
 const DAY = 24 * HOUR;
 export const WEEKS = 8;
 
-const ms = (t) => (t?.toMillis ? t.toMillis() : typeof t === "number" ? t : 0);
-export const when = (r) => ms(r.incidentAt) || ms(r.createdAt);
+export const when = whenMs;
 // Nigeria is UTC+1 all year.
 const lagos = (t) => new Date(t + HOUR);
 
@@ -85,6 +85,8 @@ export function summarize(reports, now = Date.now()) {
   for (const r of list) {
     const d = lagos(when(r));
     byDay[(d.getUTCDay() + 6) % 7] += 1;
+    // News that doesn't say what time it happened doesn't count towards the times of day.
+    if (!timeKnown(r)) continue;
     const h = d.getUTCHours();
     byTime[TIMES.findIndex((x) => h >= x.from && h < x.to)] += 1;
   }

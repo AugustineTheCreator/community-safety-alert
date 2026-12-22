@@ -448,5 +448,13 @@
 "You don't have permission to change this report.": "Ba ka da izinin canza wannan rahoto.",
 "Couldn't save changes. Check your connection and try again.": "Ba a iya ajiye canje-canje ba. Duba haɗin intanet ɗinka ka sake gwadawa.",
 "Edit report (admin)": "Gyara rahoto (mai gudanarwa)",
-"Edit your report": "Gyara rahotonka"
+"Edit your report": "Gyara rahotonka",
+"Incident Type": "Nau'in abin da ya faru",
+"Severity": "Tsanani",
+"Description": "Bayani",
+"Location": "Wuri",
+"Keep the GPS point (shows this report on the map)": "Riƙe wurin GPS (yana nuna wannan rahoto a taswira)",
+"Moderation": "Sa ido",
+"Status": "Matsayi",
+"Hide from the public dashboard": "Ɓoye daga shafin jama'a"
 }

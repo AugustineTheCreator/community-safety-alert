@@ -96,6 +96,16 @@ service cloud.firestore {
     }
 
     // Shape checks shared by create and update.
+    // When it happened: not in the future, and (for reporters) within the last week.
+    function validHappened(d, maxDays) {
+      return !d.keys().hasAny(['incidentAt','incidentPrecision'])
+        || (d.keys().hasAll(['incidentAt','incidentPrecision'])
+            && d.incidentPrecision in ['time','part','day','unknown']
+            && d.incidentAt is timestamp
+            && d.incidentAt <= request.time + duration.value(10, 'm')
+            && d.incidentAt >= request.time - duration.value(maxDays, 'd'));
+    }
+
     function validContent(d) {
       return d.typeValue in ['fire','crime','violence','kidnapping','accident','disaster','medical',
                              'hazard','suspicious','other']
@@ -349,13 +359,13 @@ service cloud.firestore {
     // Nobody can read it from the app; the runner reads it with its service account.
     match /secrets/{id} {
       allow read: if false;
-      allow create, update: if isAdmin() && id == 'ai'
+      allow create, update: if isAdmin() && id in ['ai','ai-groq','ai-gemini']
         && request.resource.data.keys().hasOnly(['provider','key','updatedAt'])
         && request.resource.data.updatedAt == request.time
         && request.resource.data.provider in ['gemini','groq']
         && request.resource.data.key is string
         && request.resource.data.key.size() >= 10 && request.resource.data.key.size() <= 200;
-      allow delete: if isAdmin() && id == 'ai';
+      allow delete: if isAdmin() && id in ['ai','ai-groq','ai-gemini'];
     }
 
     // How admins steer the AI reader (Admin → News): how sure it must be, what it may change, and
@@ -377,7 +387,7 @@ service cloud.firestore {
       allow create, update: if isAdmin()
         && request.resource.data.keys().hasOnly(['verdict','should','title','url','said','note','by','at'])
         && request.resource.data.verdict in ['right','wrong']
-        && request.resource.data.should in ['','live','past','not','place','kind','duplicate']
+        && request.resource.data.should in ['','live','past','not','foreign','place','kind','duplicate']
         && request.resource.data.title is string && request.resource.data.title.size() <= 200
         && request.resource.data.url is string && request.resource.data.url.size() <= 1000
         && request.resource.data.said is string && request.resource.data.said.size() <= 120
@@ -393,8 +403,11 @@ service cloud.firestore {
       allow write: if isAdmin()
         && request.resource.data.updatedAt == request.time
         && ((id == 'ai'
-             && request.resource.data.keys().hasOnly(['provider','updatedAt'])
-             && request.resource.data.provider in ['gemini','groq',''])
+             && request.resource.data.keys().hasOnly(['provider','providers','updatedAt'])
+             && request.resource.data.provider in ['gemini','groq','']
+             && (!('providers' in request.resource.data)
+                 || (request.resource.data.providers is map
+                     && request.resource.data.providers.keys().hasOnly(['gemini','groq']))))
           || (id == 'moderation'
              && request.resource.data.keys().hasOnly(['enabled','autoHide','updatedAt'])
              && request.resource.data.enabled is bool && request.resource.data.autoHide is bool)
@@ -487,7 +500,9 @@ service cloud.firestore {
         && notSuspended()
         && request.resource.data.keys().hasOnly(
              ['typeValue','type','severity','description','location','locationName','coords',
-              'userId','status','hidden','createdAt','reporterKind','reporterName','hideName','quick','area'])
+              'userId','status','hidden','createdAt','reporterKind','reporterName','hideName','quick','area',
+              'incidentAt','incidentPrecision'])
+        && validHappened(request.resource.data, 8)
         && request.resource.data.keys().hasAll(
              ['typeValue','description','location','coords','userId','status','hidden','createdAt','reporterKind'])
         && request.resource.data.userId == request.auth.uid
@@ -591,14 +606,17 @@ service cloud.firestore {
           // can't remove the map point, and can say their incident is over (endedAt).
           (isOwner(resource.data) && !wasBinned()
             && changed().hasOnly(['typeValue','type','severity','description','location','locationName','coords',
-                                  'editedAt','updatedAt','endedAt'])
+                                  'editedAt','updatedAt','endedAt','incidentAt','incidentPrecision'])
+            && (!changed().hasAny(['incidentAt','incidentPrecision']) || validHappened(request.resource.data, 30))
             && (resource.data.get('coords', null) == null || validCoords(request.resource.data.coords))
             && (!changed().hasAny(['endedAt']) || request.resource.data.endedAt == request.time))
           ||
           // Admin: content and moderation fields, and moving a guest's report to a member account.
           (isAdmin()
             && changed().hasOnly(['typeValue','type','severity','description','location','locationName','coords',
-                                  'editedAt','updatedAt','status','hidden','userId','reporterKind'])
+                                  'editedAt','updatedAt','status','hidden','userId','reporterKind',
+                                  'incidentAt','incidentPrecision'])
+            && (!changed().hasAny(['incidentAt','incidentPrecision']) || validHappened(request.resource.data, 3650))
             && request.resource.data.get('status', 'unverified') in ['unverified','verified','resolved','false']
             && request.resource.data.get('hidden', false) is bool
             && request.resource.data.get('userId', '') is string

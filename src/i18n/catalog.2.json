@@ -1,11 +1,5 @@
 [
  {
-  "en": "This sign-in method isn't enabled yet.",
-  "where": [
-   "auth/authContext"
-  ]
- },
- {
   "en": "Guest access isn't enabled yet.",
   "where": [
    "auth/authContext"
@@ -151,6 +145,12 @@
  },
  {
   "en": "Keep the GPS point (shows this report on the map)",
+  "where": [
+   "components/EditReportModal"
+  ]
+ },
+ {
+  "en": "When it happened",
   "where": [
    "components/EditReportModal"
   ]
@@ -1922,13 +1922,13 @@
   ]
  },
  {
-  "en": "Google Gemini",
+  "en": "Groq",
   "where": [
    "lib/aiSettings"
   ]
  },
  {
-  "en": "Groq",
+  "en": "Google Gemini",
   "where": [
    "lib/aiSettings"
   ]
@@ -2068,7 +2068,8 @@
  {
   "en": "Night",
   "where": [
-   "lib/areaSummary"
+   "lib/areaSummary",
+   "lib/happenedAt"
   ]
  },
  {
@@ -2080,7 +2081,8 @@
  {
   "en": "Morning",
   "where": [
-   "lib/areaSummary"
+   "lib/areaSummary",
+   "lib/happenedAt"
   ]
  },
  {
@@ -2092,7 +2094,8 @@
  {
   "en": "Afternoon",
   "where": [
-   "lib/areaSummary"
+   "lib/areaSummary",
+   "lib/happenedAt"
   ]
  },
  {
@@ -2104,7 +2107,8 @@
  {
   "en": "Evening",
   "where": [
-   "lib/areaSummary"
+   "lib/areaSummary",
+   "lib/happenedAt"
   ]
  },
  {
@@ -2250,6 +2254,42 @@
   "en": "Your browser doesn't support location.",
   "where": [
    "lib/geo"
+  ]
+ },
+ {
+  "en": "{0}, about {1}",
+  "where": [
+   "lib/happened"
+  ]
+ },
+ {
+  "en": "{0}, in the early hours",
+  "where": [
+   "lib/happened"
+  ]
+ },
+ {
+  "en": "{0}, in the morning",
+  "where": [
+   "lib/happened"
+  ]
+ },
+ {
+  "en": "{0}, in the afternoon",
+  "where": [
+   "lib/happened"
+  ]
+ },
+ {
+  "en": "{0}, in the evening",
+  "where": [
+   "lib/happened"
+  ]
+ },
+ {
+  "en": "{0}, at night",
+  "where": [
+   "lib/happened"
   ]
  },
  {

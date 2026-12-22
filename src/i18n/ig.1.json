@@ -328,7 +328,7 @@
 "No urgent reports in the areas you watch.": "Enweghị akụkọ ngwa ngwa na mpaghara ị na-elekọta.",
 "Add an area to get alerts for it.": "Tinye mpaghara ka ị nweta ọkwa maka ya.",
 "New since your last visit": "Ọhụrụ kemgbe nleta ikpeazụ gị",
-"Earlier": "Na mbụ",
+"Earlier": "Tupu ugbu a",
 "Your area": "Mpaghara gị",
 "How safe it's been lately": "Otu nchekwa si dị n'oge na-adịbeghị anya",
 "Choose your area to see how it's been this week.": "Họrọ mpaghara gị ka ị hụ otu o si dị n'izu a.",
@@ -446,5 +446,13 @@
 "You don't have permission to change this report.": "Ị nweghị ikike ịgbanwe akụkọ a.",
 "Couldn't save changes. Check your connection and try again.": "Enweghị ike ichekwa mgbanwe. Lelee njikọ gị ma nwaa ọzọ.",
 "Edit report (admin)": "Dezie akụkọ (onye nchịkwa)",
-"Edit your report": "Dezie akụkọ gị"
+"Edit your report": "Dezie akụkọ gị",
+"Incident Type": "Ụdị ihe mere",
+"Severity": "Otu ọ dị njọ",
+"Description": "Nkọwa",
+"Location": "Ebe",
+"Keep the GPS point (shows this report on the map)": "Debe ebe GPS (ọ na-egosi akụkọ a na map)",
+"Moderation": "Nlekọta",
+"Status": "Ọnọdụ",
+"Hide from the public dashboard": "Zoo ya n'ihu ọha"
 }

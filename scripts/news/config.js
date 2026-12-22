@@ -64,7 +64,7 @@ export const RUNNER_UID = "news-runner";
 // or as a key saved in Admin → Settings → AI reader. AI_MODEL overrides the model. aiClient.js keeps
 // each day's use inside the free limits below.
 export const AI = {
-  maxCallsPerRun: 3, // news requests in one run (moderation has its own)
+  maxCallsPerRun: 3, // news requests in one run (moderation has its own); 5 with both keys
   maxHeadlines: 40, // headlines the rules threw out, scanned for missed incidents
   maxRecheck: 3, // live reports posted without the AI, checked per run
   timeoutMs: 45000,
@@ -73,6 +73,8 @@ export const AI = {
   sure: 0.7, // how sure the AI must be before its verdict changes a decision (Admin → News)
   // Share of the day's free allowance kept back for auto-moderation and "Publish anyway" days.
   reserve: 0.15,
+  // Which model to try first while it has room. With both keys saved, work moves between them.
+  order: ["openai/gpt-oss-120b", "gemini-flash-lite-latest", "openai/gpt-oss-20b"],
   // Free limits, per model (checked December 2026). rpd = requests a day, tpm/tpd = tokens a
   // minute/day. The second model has its own allowance and takes over when the first runs out.
   providers: {

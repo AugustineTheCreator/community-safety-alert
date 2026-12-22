@@ -2,6 +2,8 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Loader2, ShieldAlert } from "lucide-react";
+import WhenPicker from "../../components/report/WhenPicker";
+import { timeProblem } from "../../lib/happened";
 import { useAuth } from "../../auth/authContext";
 import { useAppState } from "../../state/appState";
 import { getCategory, getSeverity } from "../../constants/categories";
@@ -102,6 +104,9 @@ export default function ReportFlow() {
     // The same checks the auto-moderation job uses: phone numbers, links, insults, naming suspects…
     const problem = firstProblem(draft.description);
     if (problem) return setError(tr(problem));
+    const earlier = draft.when?.mode === "earlier";
+    const wrongTime = earlier && timeProblem(draft.when.at);
+    if (wrongTime) return setError(tr(wrongTime));
     setSending(true);
     setError("");
     try {
@@ -115,6 +120,7 @@ export default function ReportFlow() {
           locationName: draft.location.locationName,
           area: draft.location.area,
           coords: draft.location.coords,
+          happenedAt: earlier ? draft.when.at : null,
         },
         { hideName: draft.hideName },
       );
@@ -221,6 +227,7 @@ export default function ReportFlow() {
               </span>
             </div>
           </div>
+          <WhenPicker value={draft.when} onChange={(v) => update({ when: v })} />
           <Toggle
             checked={draft.hideName}
             onChange={(v) => update({ hideName: v })}

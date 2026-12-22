@@ -447,5 +447,13 @@
 "You don't have permission to change this report.": "O kò ní àṣẹ láti yí ìròyìn yìí padà.",
 "Couldn't save changes. Check your connection and try again.": "A kò lè fi àyípadà pamọ́. Ṣàyẹ̀wò ìsopọ̀ rẹ kí o sì tún gbìyànjú.",
 "Edit report (admin)": "Ṣàtúnṣe ìròyìn (alákòóso)",
-"Edit your report": "Ṣàtúnṣe ìròyìn rẹ"
+"Edit your report": "Ṣàtúnṣe ìròyìn rẹ",
+"Incident Type": "Oríṣi ìṣẹ̀lẹ̀",
+"Severity": "Bí ó ṣe le tó",
+"Description": "Àpèjúwe",
+"Location": "Ibi",
+"Keep the GPS point (shows this report on the map)": "Pa àmì GPS mọ́ (ó ń fi ìròyìn yìí hàn lórí máàpù)",
+"Moderation": "Ìṣàbójútó",
+"Status": "Ipò",
+"Hide from the public dashboard": "Fi pamọ́ fún gbogbo ènìyàn"
 }

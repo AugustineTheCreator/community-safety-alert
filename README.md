@@ -194,7 +194,7 @@ Other commands: `npm run build`, `npm run preview`, `npm run lint`. Try the news
 
 **GitHub secrets** (Settings → Secrets and variables → Actions): the `VITE_*` values above for the build, and `FIREBASE_SERVICE_ACCOUNT` (a Firebase service account key as JSON) for the jobs.
 
-**AI key**: paste a free key from [Google AI Studio](https://aistudio.google.com/apikey) or [Groq](https://console.groq.com/keys) in **Admin → Settings → AI reader**. It's stored where the app can't read it back. Without it, the news runner and auto-moderation use rules only.
+**AI key**: paste a free key from [Groq](https://console.groq.com/keys), [Google AI Studio](https://aistudio.google.com/apikey) or both in **Admin → Settings → AI reader**. With both, the work moves between them. They're stored where the app can't read them back. Without it, the news runner and auto-moderation use rules only.
 
 ---
 
@@ -212,7 +212,7 @@ Other commands: `npm run build`, `npm run preview`, `npm run lint`. Try the news
 
 | Path | What it holds |
 |---|---|
-| `incidents/{id}` | a report: type, severity, description, place and `coords`, reporter, status, counts, `source` for news stories, `mod` for auto-moderation |
+| `incidents/{id}` | a report: type, severity, description, place and `coords`, reporter, status, counts, `incidentAt` and `incidentPrecision` (when it happened, and how exactly that's known), `source` for news stories, `mod` for auto-moderation |
 | `incidents/{id}/confirmations · flags · overs/{uid}` | one person's "confirm", "seems false" or "it's over" |
 | `incidents/{id}/updates/{id}` | the updates timeline |
 | `prefs/{uid}` | a member's settings: area, watched areas, My people, language, tips |
@@ -220,7 +220,7 @@ Other commands: `npm run build`, `npm run preview`, `npm run lint`. Try the news
 | `admins`, `moderators`, `suspended` | roles (admins are added in the console only) |
 | `adminLog/{id}` | the admin activity log (append-only) |
 | `settings/{id}` | `news`, `moderation`, `languages`, `autoClose`, `push`, `geocoding`, `ai` |
-| `secrets/ai` | the AI key (write-only from the app) |
+| `secrets/ai-groq`, `secrets/ai-gemini` | the AI keys (write-only from the app) |
 | `aiTuning/settings`, `aiFeedback/{id}` | how admins steer the AI reader, and the decisions they marked right or wrong |
 | `meta`, `runnerRuns`, `daily`, `activity`, `visits` | job state, run history and usage stats |
 | `pushSubs`, `shares`, `newsFeedback`, `newsRequests` | phone notifications, share counts, and admin feedback and requests for the news runner |

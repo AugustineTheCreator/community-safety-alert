@@ -1,7 +1,7 @@
 // One report: map, badges, "Is it still happening?", updates timeline, confirm and share.
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ChevronLeft, ChevronRight, Copy, ExternalLink, Flag, HeartHandshake, Loader2, Navigation, Newspaper, SearchX, Send, Share2, UserCheck, Users } from "lucide-react";
+import { ChevronLeft, ChevronRight, Clock, Copy, ExternalLink, Flag, HeartHandshake, Loader2, Navigation, Newspaper, SearchX, Send, Share2, UserCheck, Users } from "lucide-react";
 import { doc, onSnapshot, updateDoc } from "firebase/firestore";
 import { Circle, MapContainer, Marker, TileLayer } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
@@ -31,6 +31,7 @@ import { ConfirmDeleteButton, Message } from "../components/ui";
 import { HowLink } from "../components/Explainer";
 import { tr, trn } from "../i18n";
 import { firstProblem } from "../lib/moderationRules";
+import { happenedText } from "../lib/happened";
 
 const STATUS_PILL = {
   verified: "bg-green-100 text-green-800",
@@ -297,6 +298,12 @@ export default function ReportDetailPage() {
         <div>
           <h1 className="text-[19px] lg:text-[26px] font-bold leading-snug break-words">{report.description}</h1>
           <p className="mt-1.5 text-[13px] text-slate-600">{tr("{0} · {1} · by {2}", placeLabel(report), timeAgo(report.createdAt), mine ? tr("you") : reporterLabel(report))}</p>
+          {happenedText(report) && (
+            <p className="mt-1 text-[13px] font-semibold text-slate-700 flex items-center gap-1.5">
+              <Clock size={14} aria-hidden="true" />
+              {tr("Happened {0}", happenedText(report))}
+            </p>
+          )}
           {report.location && report.location !== report.locationName && <p className="text-xs text-slate-500 mt-0.5 break-words">{report.location}</p>}
           {approxLabel(report) && <p className="text-xs text-slate-500 mt-0.5">{tr("Approximate area: {0} · {1}", approxLabel(report), <HowLink id="approx">{tr("Why?")}</HowLink>)}</p>}
           {badge && (

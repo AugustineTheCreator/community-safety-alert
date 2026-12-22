@@ -9,6 +9,8 @@ import { Message } from "./ui";
 import { useBackToClose } from "../lib/useBackToClose";
 import { tr } from "../i18n";
 import { firstProblem } from "../lib/moderationRules";
+import { fromInput, timeProblem, toInput } from "../lib/happened";
+import { whenMs } from "../lib/happenedAt";
 
 // Edit a report. Owners can change the content; admins can also change status/visibility.
 export default function EditReportModal({ report, asAdmin = false, onClose, onSaved }) {
@@ -20,6 +22,10 @@ export default function EditReportModal({ report, asAdmin = false, onClose, onSa
   const [keepGps, setKeepGps] = useState(Boolean(report.coords));
   const [status, setStatus] = useState(getStatus(report.status).value);
   const [hidden, setHidden] = useState(Boolean(report.hidden));
+  // When it happened: shown to the minute; only saved if changed.
+  const [startWhen] = useState(() => (whenMs(report) ? toInput(whenMs(report)) : ""));
+  const [when, setWhen] = useState(startWhen);
+  const whenChanged = when !== startWhen && Boolean(when);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -32,6 +38,7 @@ export default function EditReportModal({ report, asAdmin = false, onClose, onSa
   }, [onClose, saving]);
 
   const contentChanged =
+    whenChanged ||
     typeValue !== (report.typeValue || "other") ||
     severity !== getSeverity(report.severity).value ||
     description.trim() !== (report.description || "") ||
@@ -50,6 +57,11 @@ export default function EditReportModal({ report, asAdmin = false, onClose, onSa
       setError(tr(problem));
       return;
     }
+    const wrongTime = whenChanged ? timeProblem(fromInput(when), asAdmin ? 3650 : 30) : null;
+    if (wrongTime) {
+      setError(tr(wrongTime));
+      return;
+    }
     if (!contentChanged && !moderationChanged) {
       onClose();
       return;
@@ -65,6 +77,7 @@ export default function EditReportModal({ report, asAdmin = false, onClose, onSa
         location,
         locationName: locationChanged ? location : report.locationName || location,
         coords: keepGps ? report.coords : null,
+        happenedAt: whenChanged ? fromInput(when) : null,
       };
       if (asAdmin) {
         // Admin changes are written together with an activity-log entry.
@@ -142,6 +155,12 @@ export default function EditReportModal({ report, asAdmin = false, onClose, onSa
               {tr("Keep the GPS point (shows this report on the map)")}
             </label>
           )}
+        </div>
+        <div>
+          <label htmlFor="edit-when" className="block font-semibold text-gray-700 mb-1 text-sm">
+            {tr("When it happened")}
+          </label>
+          <input id="edit-when" type="datetime-local" value={when} max={toInput(Date.now())} onChange={(e) => setWhen(e.target.value)} className={inputClass} disabled={saving} />
         </div>
         {asAdmin && (
           <div className="rounded-xl bg-gray-50 border border-gray-200 p-4 space-y-3">

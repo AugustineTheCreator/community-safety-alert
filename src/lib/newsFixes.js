@@ -8,7 +8,8 @@ import { collection, doc, onSnapshot, orderBy, query, limit, serverTimestamp, wr
 import { db } from "../firebase";
 import { getCategory } from "../constants/categories";
 import { addLogEntry } from "./adminLog";
-import { binFields } from "./bin";
+import { adminBinReport, binFields } from "./bin";
+import { adminSetStatus } from "./reports";
 
 const cut = (s, n) => String(s || "").slice(0, n);
 
@@ -49,6 +50,33 @@ export async function noteWrongPlace(user, report) {
   const batch = writeBatch(db);
   batch.set(doc(collection(db, "newsFeedback")), feedbackDoc(user, report, "wrong-place"));
   await batch.commit();
+}
+
+// An AI decision marked wrong: put the report itself right, at once. Returns what was done, in words.
+//   not, foreign, duplicate → the Bin · past → Resolved · live → open again · kind → the right type
+// ("place" needs the edit window, opened by the page.)
+export async function applyCorrection(user, report, should, toType) {
+  if (should === "not") {
+    await markNotIncident(user, report);
+    return "The report was moved to the Bin.";
+  }
+  if (should === "foreign" || should === "duplicate") {
+    await adminBinReport(user, report, should === "foreign" ? "Not in Nigeria (news)" : "Already reported (news)");
+    return "The report was moved to the Bin.";
+  }
+  if (should === "past" && report.status !== "resolved") {
+    await adminSetStatus(user, report, "resolved");
+    return "The report was marked Resolved.";
+  }
+  if (should === "live" && report.status === "resolved") {
+    await adminSetStatus(user, report, "unverified");
+    return "The report is live again.";
+  }
+  if (should === "kind" && toType) {
+    await fixKind(user, report, toType);
+    return `The type was changed to ${getCategory(toType).label}.`;
+  }
+  return "";
 }
 
 // sample: a near miss from the run log { title, url, outlet, category }

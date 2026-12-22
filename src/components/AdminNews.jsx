@@ -19,6 +19,8 @@ import { PreviewList } from "./FullList";
 import { AiDecisions, AiTuning } from "./AdminAiDecisions";
 import { reportActions, useSelection } from "../lib/bulkActions";
 import * as bulk from "../lib/bulk";
+import { PRECISION_LABEL } from "../lib/happenedAt";
+import { happenedText } from "../lib/happened";
 import AdminNotice from "./AdminNotice";
 
 const HOUR = 3600 * 1000;
@@ -38,6 +40,8 @@ const REPORT_COLUMNS = [
   { label: "Outlets", value: (r) => newsOutlets(r).length },
   { label: "Headline", value: (r) => r.source?.headline || "" },
   { label: "Link", value: (r) => r.source?.url || "" },
+  { label: "Happened", value: (r) => tsDate(r.incidentAt) || "" },
+  { label: "How exact the time is", value: (r) => PRECISION_LABEL[r.incidentPrecision || "unknown"] },
   { label: "Published", value: (r) => tsDate(r.createdAt) },
   { label: "Status", value: (r) => r.status || "" },
   { label: "In Bin", value: (r) => (isBinned(r) ? "Yes" : "") },
@@ -112,7 +116,7 @@ function StoryList({ title, items, empty, requests, onPublish }) {
                 </p>
               )}
             </div>
-            {onPublish && (!req || req.status === "failed") && (
+            {onPublish && !/doesn't say where/.test(s.reason || "") && (!req || req.status === "failed") && (
               <button
                 type="button"
                 onClick={() => onPublish(s)}
@@ -383,7 +387,7 @@ export default function AdminNews() {
         </Section>
       )}
 
-      <AiDecisions runs={runs} requests={requestByUrl} onPublish={publishAnyway} onNotice={setNotice} />
+      <AiDecisions runs={runs} requests={requestByUrl} reports={reports} onEditPlace={setEditing} onPublish={publishAnyway} onNotice={setNotice} />
       <AiTuning on={Boolean(state?.lastAi)} onNotice={setNotice} />
 
       <Section title="Published per day" subtitle="Last 14 days." className="xl:col-span-2">
@@ -426,7 +430,7 @@ export default function AdminNews() {
                     </Link>
                     <p className="text-xs text-slate-600 line-clamp-2">{r.source?.headline}</p>
                     <p className="text-[11px] text-slate-500">
-                      {[timeAgo(r.createdAt), r.status === "resolved" ? (r.autoClosedAt ? "auto-closed" : "resolved") : r.status === "verified" ? "verified" : null, r.hidden ? "hidden" : null, outlets.map((o) => o.name).join(", "), `score ${r.source?.confidence ?? "?"}`, r.source?.precision && `${r.source.precision} level`].filter(Boolean).join(" · ")}
+                      {[timeAgo(r.createdAt), happenedText(r) && `happened ${happenedText(r)}`, r.status === "resolved" ? (r.autoClosedAt ? "auto-closed" : "resolved") : r.status === "verified" ? "verified" : null, r.hidden ? "hidden" : null, outlets.map((o) => o.name).join(", "), `score ${r.source?.confidence ?? "?"}`, r.source?.precision && `${r.source.precision} level`].filter(Boolean).join(" · ")}
                     </p>
                   </div>
                   <button

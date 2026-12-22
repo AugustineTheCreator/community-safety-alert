@@ -1,6 +1,6 @@
 // All writes to the `incidents` collection go through here, so the fields always
 // match what firestore.rules expects.
-import { doc, serverTimestamp, updateDoc, writeBatch } from "firebase/firestore";
+import { Timestamp, doc, serverTimestamp, updateDoc, writeBatch } from "firebase/firestore";
 import { db } from "../firebase";
 import { getCategory, getSeverity, getStatus } from "../constants/categories";
 import { addLogEntry } from "./adminLog";
@@ -9,7 +9,7 @@ import { addStatusUpdate } from "./updates";
 export const MAX_DESCRIPTION = 1000; // matches firestore.rules
 export const MAX_LOCATION = 300; // matches firestore.rules
 
-function contentFields({ typeValue, severity, description, location, locationName, coords }) {
+function contentFields({ typeValue, severity, description, location, locationName, coords, happenedAt }) {
   const category = getCategory(typeValue);
   const loc = location.trim();
   return {
@@ -20,6 +20,7 @@ function contentFields({ typeValue, severity, description, location, locationNam
     location: loc,
     locationName: (locationName || loc).trim(),
     coords: coords ? { lat: coords.lat, lng: coords.lng } : null,
+    ...(happenedAt ? { incidentAt: Timestamp.fromMillis(happenedAt), incidentPrecision: "time" } : {}),
     editedAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   };
@@ -85,6 +86,7 @@ export async function adminEditReport(user, report, fields, moderation = null) {
   if (update.severity !== getSeverity(report.severity).value) changedContent.push("severity");
   if (update.description !== report.description) changedContent.push("description");
   if (update.location !== report.location) changedContent.push("location");
+  if (update.incidentAt) changedContent.push("time it happened");
   if (changedContent.length) notes.unshift(`Changed ${changedContent.join(", ")}`);
   batch.update(doc(db, "incidents", report.id), update);
   addLogEntry(batch, user, { action: "edit", report: { ...report, ...update }, details: notes.join(" · ") });

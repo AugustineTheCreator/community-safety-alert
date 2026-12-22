@@ -10,7 +10,7 @@
 // the admin activity log as "Auto-moderation", and admins can unhide it as usual.
 // News reports are skipped (the news runner has its own checks).
 import { checkText } from "../../src/lib/moderationRules.js";
-import { aiProvider, createAi } from "./aiClient.js";
+import { aiProviders, createAi } from "./aiClient.js";
 
 export const MOD_VERSION = 1;
 export const MOD_DEFAULTS = { enabled: true, autoHide: true };
@@ -31,7 +31,7 @@ const needsCheck = (r) => !isNews(r) && !r.binnedAt && (!r.mod || r.mod.v !== MO
 
 async function askAi(ai, reports) {
   const body = reports.map((r, i) => `#${i + 1} [${r.typeValue || "other"}, ${r.severity || "medium"}] ${r.locationName || r.location || ""}\n${String(r.description || "").slice(0, 600)}`).join("\n\n");
-  const { data, error } = await ai.ask(SYSTEM, body, { maxOut: 1500 });
+  const { data, error } = await ai.ask(SYSTEM, body, { maxOut: 1500, purpose: "moderation" });
   return error ? { error } : { answers: Array.isArray(data.reports) ? data.reports : [] };
 }
 
@@ -59,9 +59,9 @@ export async function moderateOnce({ store, fetchImpl = fetch, env = process.env
     if (!block.length) forAi.push(r);
   }
 
-  const provider = aiProvider(env, store.getAiKey ? await store.getAiKey().catch(() => null) : null);
+  const providers = aiProviders(env, store.getAiKeys ? await store.getAiKeys().catch(() => []) : []);
   // The day's free allowance is shared with the news runner, which always leaves some for this.
-  const ai = provider && forAi.length ? createAi({ provider, usage: store.getAiUsage ? await store.getAiUsage().catch(() => null) : null, fetchImpl, log, ...(aiWait ? { wait: aiWait } : {}) }) : null;
+  const ai = providers.length && forAi.length ? createAi({ providers, usage: store.getAiUsage ? await store.getAiUsage().catch(() => null) : null, fetchImpl, log, ...(aiWait ? { wait: aiWait } : {}) }) : null;
   if (ai) {
     for (let i = 0, calls = 0; i < forAi.length && calls < AI_MAX_CALLS; i += AI_BATCH, calls++) {
       const batch = forAi.slice(i, i + AI_BATCH);
@@ -90,7 +90,7 @@ export async function moderateOnce({ store, fetchImpl = fetch, env = process.env
   if (ai && !dry && store.saveAiUsage) await store.saveAiUsage(ai.usage());
 
   for (const r of todo) {
-    const res = results.get(r.id) || { verdict: "ok", reasons: [], by: provider ? "ai" : "rules" };
+    const res = results.get(r.id) || { verdict: "ok", reasons: [], by: providers.length ? "ai" : "rules" };
     let verdict = res.verdict;
     if (verdict === "hide" && !settings.autoHide) verdict = "review";
     stats.checked += 1;
@@ -112,9 +112,15 @@ export async function moderateOnce({ store, fetchImpl = fetch, env = process.env
     if (!dry) await store.apply(r.id, patch, logEntry);
   }
   const cursor = Math.max(ms(state.cursor) || 0, ...todo.map((r) => Math.max(ms(r.createdAt), ms(r.editedAt))));
-  if (!dry) await store.saveState({ lastRunAt: new Date(now), cursor: cursor ? new Date(cursor) : state.cursor || null, stats, provider: provider?.name || null });
+  if (!dry) await store.saveState({ lastRunAt: new Date(now), cursor: cursor ? new Date(cursor) : state.cursor || null, stats, provider: providers.map((p) => p.name).join(" + ") || null });
   log(`Auto-moderation: ${JSON.stringify(stats)}`);
   return stats;
+}
+
+// The keys admins saved in Admin → Settings: one document each ("ai" is the first, older place).
+export async function savedAiKeys(db) {
+  const docs = await db.getAll(db.doc("secrets/ai-groq"), db.doc("secrets/ai-gemini"), db.doc("secrets/ai"));
+  return docs.filter((d) => d.exists).map((d) => d.data());
 }
 
 export function firestoreModStore({ db, Timestamp }) {
@@ -126,9 +132,7 @@ export function firestoreModStore({ db, Timestamp }) {
     async getState() {
       return (await db.doc("meta/moderation").get()).data();
     },
-    async getAiKey() {
-      return (await db.doc("secrets/ai").get()).data() || null;
-    },
+    getAiKeys: () => savedAiKeys(db),
     async getAiUsage() {
       return (await db.doc("meta/aiUsage").get()).data() || null;
     },

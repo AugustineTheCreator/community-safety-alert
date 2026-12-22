@@ -1,6 +1,6 @@
 // The report being written, kept for this visit so going back and forth between steps
 // (or briefly to another tab) doesn't lose it.
-const EMPTY = { typeValue: "", severity: "medium", location: { coords: null, location: "", locationName: "", source: null }, description: "", hideName: false };
+const EMPTY = { typeValue: "", severity: "medium", location: { coords: null, location: "", locationName: "", source: null }, description: "", hideName: false, when: { mode: "now", at: null } };
 let draft = { ...EMPTY };
 
 export const getDraft = () => draft;

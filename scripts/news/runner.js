@@ -9,8 +9,10 @@ import { assess, classify, describeFrom, followUp, learnFrom, linkKey, normalize
 import { fetchFeeds, fetchGdelt, fetchGoogleSearch, googleArticleId, pool, readArticle } from "./fetch.js";
 import { mightBeIncident } from "./understand.js";
 import { loadGazetteer } from "./gazetteer.js";
-import { aiProvider, cleanTuning, correctionLines, readWithAi } from "./ai.js";
+import { aiProviders, cleanTuning, correctionLines, readWithAi } from "./ai.js";
 import { createAi } from "./aiClient.js";
+import { savedAiKeys } from "./moderate.js";
+import { better, fromAi } from "./eventTime.js";
 import { AI, ARTICLE, MAX_AGE_HOURS, MERGE_HOURS, PUBLISH_SCORE, RUNNER_UID, SEEN_DAYS } from "./config.js";
 
 const HOUR = 3600 * 1000;
@@ -46,7 +48,9 @@ export function reportDoc(r, runId, nowMs) {
     // Past incidents (rescues, arrests, old stories…) are kept on record as Resolved: no alerts.
     status: r.decision === "record" ? "resolved" : "unverified",
     hidden: false,
+    // When it happened, and how exactly the story says so (src/lib/happenedAt.js).
     incidentAt: new Date(r.at),
+    incidentPrecision: r.whenPrecision || "unknown",
     newsKey: r.placeKey,
     source: {
       kind: "news",
@@ -84,7 +88,7 @@ const sample = (r) => ({
 // ---- What the AI said and what came of it, for Admin → News → AI decisions ----
 
 const aiSaid = (h) => ({ ...h.raw, sure: h.sure, why: cut(h.why, 120), ...(h.unsure ? { unsure: true } : {}), ...(h.held ? { held: h.held } : {}), ...(h.same || h.sameStory ? { same: true } : {}) });
-const sideOf = (r) => ({ decision: r.decision, reason: cut(r.reason, 120), ...(r.category ? { category: r.category } : {}), ...(r.place ? { place: r.place.label } : {}) });
+const sideOf = (r) => ({ ...(r.whenPrecision && r.whenPrecision !== "unknown" ? { at: r.at, atPrecision: r.whenPrecision } : {}), decision: r.decision, reason: cut(r.reason, 120), ...(r.category ? { category: r.category } : {}), ...(r.place ? { place: r.place.label } : {}) });
 
 function aiChanges(before, after) {
   const out = [];
@@ -116,6 +120,8 @@ async function recheckList(recent, fetchImpl, cache) {
   return pool(open, ARTICLE.concurrency, async (report) => ({
     key: `report:${report.id}`,
     title: report.source.headline,
+    outlet: report.source.outlet || "",
+    publishedAt: report.pubAt || null,
     summary: "",
     article: await readArticle({ url: report.source.url }, fetchImpl, cache),
     report,
@@ -193,6 +199,7 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
       severity: r.severity,
       status: r.status,
       label: r.location,
+      whenPrecision: r.incidentPrecision || "unknown",
       placeName: r.source?.placeName || String(r.newsKey || "").split("|")[1] || "",
       firstOutlet: r.source?.outlet,
       record: Boolean(r.source?.record),
@@ -235,13 +242,14 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
   // the rules use on the second, real pass below. Headlines the rules threw out are scanned in the
   // same request; one that looks like a missed incident is read in full.
   const tuning = cleanTuning(await maybe(store.getAiTuning));
-  const provider = aiProvider(env, await maybe(store.getAiKey));
-  const ai = createAi({ provider, usage: provider ? await maybe(store.getAiUsage) : null, fetchImpl: aiFetch || fetchImpl, log, ...(aiWait ? { wait: aiWait } : {}) });
+  const providers = aiProviders(env, (await maybe(store.getAiKeys)) || []);
+  const provider = providers.length > 0;
+  const ai = createAi({ providers, usage: provider ? await maybe(store.getAiUsage) : null, fetchImpl: aiFetch || fetchImpl, log, ...(aiWait ? { wait: aiWait } : {}) });
   const firstLook = [];
   const headlines = [];
   const byKey = new Map();
   if (provider) {
-    const story = (it, st, key) => ({ key, title: st.title, summary: st.summary, article: it.article });
+    const story = (it, st, key) => ({ key, title: st.title, summary: st.summary, article: it.article, publishedAt: st.publishedAt, outlet: st.outlet });
     for (const { it, outlet } of items) {
       const st = normalize(it, outlet);
       const key = linkKey(st.url);
@@ -265,10 +273,10 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
   const hints = first.hints;
   const aiStats = first.stats;
   // Missed incidents: read the article, then ask again about the full story.
-  if (first.missed.length && aiStats.calls < AI.maxCallsPerRun) {
+  if (first.missed.length && aiStats.calls < ai.maxCalls) {
     const found = first.missed.map((k) => ({ k, ...byKey.get(k) })).filter((x) => x.it);
     await pool(found, ARTICLE.concurrency, async ({ it }) => (it.article ||= await readArticle(it, fetchImpl, googleCache)));
-    const second = await readWithAi(found.map(({ k, it, st }) => ({ key: k, title: st.title, summary: st.summary, article: it.article })), { ...aiOpts, maxCalls: 1 });
+    const second = await readWithAi(found.map(({ k, it, st }) => ({ key: k, title: st.title, summary: st.summary, article: it.article, publishedAt: st.publishedAt, outlet: st.outlet })), { ...aiOpts, maxCalls: 1 });
     for (const [k, h] of second.hints) hints.set(k, h);
     for (const k of ["asked", "answered", "calls", "errors"]) aiStats[k] += second.stats[k];
     Object.assign(aiStats, { lastError: second.stats.lastError, quota: second.stats.quota });
@@ -383,6 +391,11 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
           log(`UPDATE  ${r.into}: ${note}`);
         }
       }
+      // This story says when it happened and the first one didn't.
+      if (target && better({ precision: r.whenPrecision }, { precision: target.whenPrecision })) {
+        Object.assign(target, { at: r.at, whenPrecision: r.whenPrecision });
+        if (live && store.setWhen) writes.push(() => store.setWhen(r.into, r.at, r.whenPrecision));
+      }
       target?.headlines.push(r.title);
       counts.merged += 1;
       merged.push({ into: r.into, ...sample(r) });
@@ -404,7 +417,9 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
   for (const f of firstLook) {
     const hint = f.report && hints.get(f.key);
     if (!hint) continue;
-    const verdict = hint.sure >= 0.85 ? (hint.notIncident ? "not an incident" : ["outcome", "aftermath"].includes(hint.phase) ? "already over" : null) : null;
+    // "Not an incident" counts as soon as the AI is as sure as admins ask for; "already over" needs more.
+    const verdict = hint.abroad ? `outside Nigeria (${hint.abroad})` : hint.notIncident ? "not an incident" : hint.sure >= 0.85 && ["outcome", "aftermath"].includes(hint.phase) ? "already over" : null;
+    const when = hint.incident && hint.when ? fromAi(hint.when, f.publishedAt || now) : null;
     decisions.push({
       title: cut(f.title, 200),
       url: f.report.source?.url || "",
@@ -421,7 +436,7 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
       counts.aiClosed += 1;
       log(`AI CLOSE ${f.report.id} (${verdict}: ${hint.why}): ${f.title}`);
     }
-    if (mode === "publish" && store.finishAiCheck) writes.push(() => store.finishAiCheck(f.report.id, verdict ? `Closed by the news runner after the AI read the story: ${verdict} (${hint.why || "no reason given"}). Reopen it if this is wrong.` : null));
+    if (mode === "publish" && store.finishAiCheck) writes.push(() => store.finishAiCheck(f.report.id, verdict ? `Closed by the news runner after the AI read the story: ${verdict} (${hint.why || "no reason given"}). Reopen it if this is wrong.` : null, when && better(when, { precision: f.report.incidentPrecision }) ? when : null));
   }
 
   // "Publish anyway" requests from admins (near misses they want posted).
@@ -463,7 +478,7 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
     mode,
     ms: Date.now() - started,
     counts,
-    ...(aiStats.provider ? { ai: { provider: aiStats.provider, calls: aiStats.calls, errors: aiStats.errors, lastError: aiStats.lastError, quota: aiStats.quota, corrections: aiOpts.corrections.length } } : {}),
+    ...(aiStats.provider ? { ai: { provider: aiStats.provider, calls: aiStats.calls, by: ai.stats.by, errors: aiStats.errors, lastError: aiStats.lastError, quota: aiStats.quota, corrections: aiOpts.corrections.length } } : {}),
     ...(decisions.length ? { aiDecisions: decisions.slice(0, 60) } : {}),
     feeds: feedStatus,
     published: published.slice(0, 40),
@@ -517,9 +532,7 @@ export function firestoreStoreFrom({ db, FieldValue, Timestamp }) {
       return (await db.doc("settings/news").get()).data();
     },
     // The AI key admins saved in Admin → Settings (nobody else can read secrets/ai).
-    async getAiKey() {
-      return (await db.doc("secrets/ai").get()).data() || null;
-    },
+    getAiKeys: () => savedAiKeys(db),
     // How admins steer the AI, and the decisions they marked right or wrong (Admin → News).
     async getAiTuning() {
       return (await db.doc("aiTuning/settings").get()).data() || null;
@@ -535,9 +548,9 @@ export function firestoreStoreFrom({ db, FieldValue, Timestamp }) {
       await db.doc("meta/aiUsage").set(u);
     },
     // The AI has read a live report's story: noted, and closed with a note if it was a mistake.
-    async finishAiCheck(id, closeText) {
+    async finishAiCheck(id, closeText, when = null) {
       const b = db.batch();
-      b.update(db.doc(`incidents/${id}`), { "source.aiChecked": true, ...(closeText ? { status: "resolved", autoClosedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() } : {}) });
+      b.update(db.doc(`incidents/${id}`), { "source.aiChecked": true, ...(when ? { incidentAt: new Date(when.at), incidentPrecision: when.precision } : {}), ...(closeText ? { status: "resolved", autoClosedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() } : {}) });
       if (closeText) b.set(db.collection(`incidents/${id}/updates`).doc(), { text: closeText.slice(0, 280), kind: "status", uid: "auto-close", createdAt: FieldValue.serverTimestamp() });
       await b.commit();
     },
@@ -573,6 +586,9 @@ export function firestoreStoreFrom({ db, FieldValue, Timestamp }) {
         "source.confidence": confidence,
         updatedAt: FieldValue.serverTimestamp(),
       });
+    },
+    async setWhen(id, at, precision) {
+      await db.doc(`incidents/${id}`).update({ incidentAt: new Date(at), incidentPrecision: precision });
     },
     async updateReport(id, fields, note) {
       const b = db.batch();
@@ -653,14 +669,15 @@ export function memoryStore(seed = {}) {
   return {
     data: s,
     getSettings: async () => s.settings,
-    getAiKey: async () => s.aiKey || null,
+    getAiKeys: async () => s.aiKeys || [],
     getAiTuning: async () => s.aiTuning || null,
     getAiFeedback: async () => s.aiFeedback || [],
     getAiUsage: async () => s.aiUsage || null,
     saveAiUsage: async (u) => void (s.aiUsage = u),
-    finishAiCheck: async (id, text) => {
+    finishAiCheck: async (id, text, when) => {
       const r = s.reports.find((x) => x.id === id);
       r.source.aiChecked = true;
+      if (when) Object.assign(r, { incidentAt: new Date(when.at), incidentPrecision: when.precision });
       if (text) Object.assign(r, { status: "resolved", autoClosedAt: true, closeText: text });
     },
     getState: async () => s.state,
@@ -676,6 +693,7 @@ export function memoryStore(seed = {}) {
       r.source.confidence = confidence;
     },
     saveRun: async (id, run) => void (s.runs[id] = run),
+    setWhen: async (id, at, precision) => void Object.assign(s.reports.find((x) => x.id === id), { incidentAt: new Date(at), incidentPrecision: precision }),
     updateReport: async (id, fields, note) => {
       const r = s.reports.find((x) => x.id === id);
       Object.assign(r, { severity: fields.severity, description: fields.description, ...(fields.status ? { status: fields.status } : {}) });
