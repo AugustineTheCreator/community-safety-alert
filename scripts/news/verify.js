@@ -2,6 +2,7 @@
 // people's reports are linked and before phone notifications go out. A report is marked Verified
 // when there's proof from outside it:
 //   outlets  a news report carried by 3 or more different outlets
+//   official a news report in 2 or more outlets where an agency (FRSC, police, NEMA…) confirms it
 //   news     someone's report matches a news report: same kind of thing, place and time
 //   people   different accounts reported the same thing within 1 km and 3 hours
 //   members  3 members confirmed it
@@ -17,7 +18,7 @@ import { jaccard, shingles } from "./pipeline.js";
 
 const HOUR = 3600e3;
 const DAY = 24 * HOUR;
-export const VERIFY = { outlets: 3, members: 3, trusted: 1, accountAgeMs: DAY, peopleKm: 1, peopleHours: 3, newsKm: { hood: 4, town: 10 }, maxAgeDays: 7 };
+export const VERIFY = { outlets: 3, withOfficial: 2, members: 3, trusted: 1, accountAgeMs: DAY, peopleKm: 1, peopleHours: 3, newsKm: { hood: 4, town: 10 }, maxAgeDays: 7 };
 
 const RELATED = new Set(["violence|kidnapping", "kidnapping|violence", "fire|hazard", "hazard|fire", "crime|violence", "violence|crime"]);
 const sameKind = (a, b) => a === b || RELATED.has(`${a}|${b}`);
@@ -74,7 +75,8 @@ export function sameByOthers(p, open) {
 export function proofWords(proof) {
   return proof
     .map((p) =>
-      p.kind === "outlets" ? `reported by ${p.n} news outlets`
+      p.kind === "official" ? `confirmed by ${p.names} in ${p.n} news outlets`
+      : p.kind === "outlets" ? `reported by ${p.n} news outlets`
       : p.kind === "news" ? `matches a news report from ${p.outlet}`
       : p.kind === "people" ? `reported by ${p.n} different people`
       : p.kind === "members" ? `confirmed by ${p.n} members`
@@ -82,6 +84,7 @@ export function proofWords(proof) {
     .join("; ");
 }
 
+const official = (r, outlets) => isNews(r) && outlets >= VERIFY.withOfficial && r.source?.officials?.length > 0;
 const candidate = (r, now) =>
   clean(r) &&
   now - (r.createdMs || ms(r.createdAt)) <= VERIFY.maxAgeDays * DAY &&
@@ -107,7 +110,7 @@ export async function verifyOnce({ open, store, now = Date.now(), log = console.
     const votes = Number(r.confirmCount) > 0 ? await store.confirmationsOf(r.id) : [];
     const since = isNews(r) ? 0 : r.editedMs || ms(r.editedAt);
     const confirmers = votes.filter((v) => v.uid !== r.userId && (v.at || 0) > since).map((v) => v.uid);
-    if (outlets >= VERIFY.outlets || news || others.length || confirmers.length || edited(r)) facts.push({ r, others, news, outlets, confirmers });
+    if (outlets >= VERIFY.outlets || official(r, outlets) || news || others.length || confirmers.length || edited(r)) facts.push({ r, others, news, outlets, confirmers });
   }
   const uids = [...new Set(facts.flatMap((f) => [...f.confirmers, ...f.others.map((o) => o.userId), f.r.userId]))].filter((u) => u && u !== "news-runner");
   const who = uids.length ? await store.accounts(uids) : {};
@@ -119,6 +122,7 @@ export async function verifyOnce({ open, store, now = Date.now(), log = console.
     const members = confirmers.filter(full).length;
     const proof = [];
     if (outlets >= VERIFY.outlets) proof.push({ kind: "outlets", n: outlets });
+    if (official(r, outlets)) proof.push({ kind: "official", n: outlets, names: r.source.officials.slice(0, 3).join(", ") });
     if (news && !who[r.userId]?.suspended && (news.exact || members >= 1)) proof.push({ kind: "news", outlet: String(news.outlet).slice(0, 80) });
     // Guests and brand-new accounts count half, and at least one full member is needed.
     const crowd = [r, ...others].filter((x) => !who[x.userId]?.suspended);
