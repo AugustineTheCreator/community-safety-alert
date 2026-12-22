@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { WifiOff } from "lucide-react";
 import { useAutoUpdate } from "../lib/autoUpdate";
+import { useOpenFromPush } from "../lib/openFromPush";
 import StatusStrip from "./shell/StatusStrip";
 import UpdateNote from "./UpdateNote";
 import { tr } from "../i18n";
@@ -9,6 +10,7 @@ import { tr } from "../i18n";
 export default function AppStatus() {
   const [online, setOnline] = useState(() => navigator.onLine !== false);
   const updating = useAutoUpdate();
+  useOpenFromPush();
 
   useEffect(() => {
     const on = () => setOnline(true);
