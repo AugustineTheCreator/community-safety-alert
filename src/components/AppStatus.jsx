@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { WifiOff } from "lucide-react";
 import { useAutoUpdate } from "../lib/autoUpdate";
+import StatusStrip from "./shell/StatusStrip";
 import UpdateNote from "./UpdateNote";
 import { tr } from "../i18n";
 
@@ -22,9 +23,10 @@ export default function AppStatus() {
 
   return (
     <>
+      <StatusStrip dark={!online} />
       <UpdateNote updating={updating} />
       {!online && (
-        <div role="status" className="bg-slate-800 text-white text-sm px-4 py-2 pt-[calc(8px+env(safe-area-inset-top))] flex items-center justify-center gap-2">
+        <div role="status" className="bg-slate-800 text-white text-sm px-4 py-2 pt-[calc(8px+env(safe-area-inset-top))] mb-[calc(-1*env(safe-area-inset-top))] flex items-center justify-center gap-2">
           <WifiOff size={16} aria-hidden="true" />
           {tr("You're offline. Showing the reports saved on this device.")}
         </div>

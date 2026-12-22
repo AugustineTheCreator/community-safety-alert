@@ -32,7 +32,19 @@ body { -webkit-tap-highlight-color: transparent; }
 @media (min-width: 1024px) {
   .pb-nav { padding-bottom: 48px; }
 }
-.bottom-safe { bottom: calc(18px + env(safe-area-inset-bottom)); }
+/* Just clear of the home indicator. Safari changes this inset as its toolbar hides, so the
+   difference is kept small or the tab bar jumps. */
+.bottom-safe { bottom: max(16px, calc(env(safe-area-inset-bottom) - 8px)); }
+
+/* Pop-up panels: never taller than what's visible, and never under the notch. */
+@media (max-width: 1023px) {
+  .sheet-max { max-height: 92vh; max-height: min(92dvh, calc(100dvh - env(safe-area-inset-top) - 12px)); }
+}
+
+/* iPhones zoom the whole page in when a text box smaller than 16px is tapped, and stay zoomed. */
+@supports (-webkit-touch-callout: none) {
+  input, textarea, select { font-size: 16px !important; }
+}
 
 @keyframes csa-drop { from { transform: translateY(-120%); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes csa-rise { from { transform: translateY(100%); } to { transform: none; } }

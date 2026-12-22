@@ -4,6 +4,7 @@ import { useAuth } from "../../auth/authContext";
 import { useAppState } from "../../state/appState";
 import { useUnreadAlerts } from "../../lib/useAlerts";
 import { useScrollCompact } from "../../lib/useScrollCompact";
+import { useTyping } from "../../lib/useTyping";
 import { tr } from "../../i18n";
 
 const TABS = [
@@ -22,8 +23,11 @@ export default function BottomNav() {
   const unread = useUnreadAlerts();
   const compact = useScrollCompact(); // shrinks a little while scrolling down
 
+  const typing = useTyping();
+
   const report = () => (isGuest ? openSignIn("report", "/new") : navigate("/new"));
 
+  if (typing) return null;
   return (
     <nav aria-label={tr("Main")} className="fixed-layer fixed left-0 right-0 bottom-safe z-[900] px-4 pointer-events-none lg:hidden">
       <div data-compact={compact ? "true" : "false"} className={`nav-capsule max-w-lg mx-auto flex items-center gap-2.5 pointer-events-auto ${compact ? "is-compact" : ""}`}>

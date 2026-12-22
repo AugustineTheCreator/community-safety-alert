@@ -60,7 +60,7 @@ export default function Sheet({ title, onClose, children, labelledBy }) {
         aria-modal="true"
         aria-label={labelledBy ? undefined : title}
         aria-labelledby={labelledBy}
-        className={`relative w-full max-w-lg max-h-[92vh] overflow-y-auto overscroll-contain bg-white rounded-t-[28px] px-5 pt-2.5 pb-[calc(24px+env(safe-area-inset-bottom))] outline-none lg:max-w-xl lg:max-h-[86vh] lg:rounded-[24px] lg:p-6 lg:shadow-2xl ${
+        className={`relative w-full max-w-lg sheet-max overflow-y-auto overscroll-contain bg-white rounded-t-[28px] px-5 pt-2.5 pb-[calc(24px+env(safe-area-inset-bottom))] outline-none lg:max-w-xl lg:max-h-[86vh] lg:rounded-[24px] lg:p-6 lg:shadow-2xl ${
           closing ? "anim-sink sheet-out" : "anim-rise sheet-in"
         }`}
       >

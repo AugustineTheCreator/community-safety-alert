@@ -82,6 +82,7 @@ function Onboarding({ onDone }) {
   // Covers the whole screen (and the tab bar) until setup is done.
   return (
     <div className="fixed inset-0 z-[960] bg-canvas overflow-y-auto">
+      <div aria-hidden="true" className="sticky top-0 z-10 h-[env(safe-area-inset-top)] mb-[calc(-1*env(safe-area-inset-top))] bg-canvas" />
       <div className="max-w-md mx-auto px-5 pt-[calc(20px+env(safe-area-inset-top))] pb-10 space-y-5">
         <Progress step={step} />
         {step === 1 && (
