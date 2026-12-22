@@ -32,6 +32,9 @@ import { HowLink } from "../components/Explainer";
 import { tr, trn } from "../i18n";
 import { firstProblem } from "../lib/moderationRules";
 import { happenedText } from "../lib/happened";
+import FollowCard from "../components/report/FollowCard";
+import StillHeldPill from "../components/StillHeld";
+import { stillHeld } from "../lib/heldRule";
 import { isAutoVerified, proofText } from "../lib/proof";
 
 const STATUS_PILL = {
@@ -212,7 +215,7 @@ export default function ReportDetailPage() {
           <MapContainer center={[coords.lat, coords.lng]} zoom={approxZoom(report)} zoomControl={false} scrollWheelZoom={false} dragging={false} className="h-full w-full">
             <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
             {approxRadiusKm(report) > 0 && <Circle center={[coords.lat, coords.lng]} radius={approxRadiusKm(report) * 1000} pathOptions={circleStyle(report)} interactive={false} />}
-            <Marker position={[coords.lat, coords.lng]} icon={markerIconFor(report.typeValue, report.severity, { faded: over })} />
+            <Marker position={[coords.lat, coords.lng]} icon={markerIconFor(report.typeValue, report.severity, { faded: over, calm: Boolean(stillHeld(report)) })} />
           </MapContainer>
         ) : (
           <div className="h-full flex items-center justify-center text-sm text-slate-500">{tr("No map point for this older report")}</div>
@@ -286,6 +289,7 @@ export default function ReportDetailPage() {
             {tr(cat.short)}
           </span>
           <SeverityPill severity={report.severity} showLow size="md" />
+          <StillHeldPill report={report} size="md" />
           {STATUS_PILL[status] && <span className={`h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center ${STATUS_PILL[status]}`}>{tr(getStatus(status).label)}</span>}
           {over && status !== "resolved" && status !== "false" && (
             <span className="h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center bg-slate-200 text-slate-700">{tr("Probably over")}</span>
@@ -307,6 +311,7 @@ export default function ReportDetailPage() {
               {tr("Happened {0}", happenedText(report))}
             </p>
           )}
+          {report.source?.officials?.length > 0 && <p className="mt-1 text-[13px] text-slate-600">{tr("Officials quoted in the news: {0}", report.source.officials.join(", "))}</p>}
           {isNews(report) && !isRecord(report) && !happenedText(report) && <p className="mt-1 text-[13px] text-slate-500">{tr("The news didn't say what time it happened.")}</p>}
           {report.mergedInto && isBinned(report) && (
             <Link to={`/report/${report.mergedInto}`} className="mt-1 inline-block text-[13px] font-semibold text-blue-700 underline">
@@ -518,6 +523,7 @@ export default function ReportDetailPage() {
             </div>
           </div>
         )}
+        {!binned && !report.hidden && !["resolved", "false"].includes(status) && <FollowCard report={{ ...report, id }} user={user} mine={mine} confirmed={confirmed} onError={(t) => setNotice({ kind: "error", text: t })} />}
         {offersSafe(report) && (
           <div className="bg-green-50 border border-green-200 rounded-[18px] px-3.5 py-3 flex items-center gap-3">
             <span className="h-10 w-10 shrink-0 rounded-xl bg-green-600 text-white flex items-center justify-center">
