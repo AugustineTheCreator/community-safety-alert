@@ -77,6 +77,7 @@ export const AI = {
   maxHeadlines: 40, // headlines the rules threw out, scanned for missed incidents
   maxRecheck: 3, // live reports posted without the AI, checked per run
   timeoutMs: 45000,
+  maxRunMs: 240e3, // answers and waiting together, in one run
   articleChars: 1400,
   maxOutput: 2200, // tokens for the answer (thinking included)
   sure: 0.7, // how sure the AI must be before its verdict changes a decision (Admin → News)

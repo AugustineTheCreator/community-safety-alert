@@ -51,6 +51,7 @@ export function createAi({ providers = [], usage = null, fetchImpl = fetch, cloc
   const today = utcDay(clock());
   const u = { day: today, models: usage?.day === today ? structuredClone(usage.models || {}) : {} };
   const of = (m) => (u.models[m] ||= { req: 0, tokens: 0, until: 0 });
+  let spent = 0; // time spent on answers, in ms
   const recent = {}; // model → [{ at, tokens }] in the last minute
 
   // The news reader's share of a lane grows through the day, with a sixth of it there from the
@@ -130,6 +131,11 @@ export function createAi({ providers = [], usage = null, fetchImpl = fetch, cloc
     let error = "quota";
     const tried = new Set();
     for (;;) {
+      // GitHub stops a run after 10 minutes: leave time for everything else.
+      if (spent + stats.waited > AI.maxRunMs) {
+        error = "slow answers, out of time for this run";
+        break;
+      }
       const free = lanesFor(purpose).filter((l) => !tried.has(l.model) && open(l, need, purpose));
       if (!free.length) break;
       // The best model with room this minute; if none has, wait for the best one.
@@ -142,7 +148,9 @@ export function createAi({ providers = [], usage = null, fetchImpl = fetch, cloc
       const x = of(model);
       x.req += 1;
       stats.calls += 1;
+      const t0 = Date.now();
       const r = await send(lane, system, user, maxOut);
+      spent += Date.now() - t0;
       const tokens = r.tokens || (r.data || r.error ? need - maxOut : 0);
       x.tokens += tokens;
       (recent[model] ||= []).push({ at: clock(), tokens });
