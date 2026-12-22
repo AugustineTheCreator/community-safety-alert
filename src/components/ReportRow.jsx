@@ -43,7 +43,8 @@ export default function ReportRow({ report, area }) {
             ) : (
               <SeverityPill severity={report.severity} />
             )}
-            {report.reporterKind === "guest" && <span className="shrink-0 text-[11px] font-semibold rounded-full px-2 py-0.5 bg-amber-100 text-amber-800">{tr("Unverified guest")}</span>}
+            {report.status === "verified" && <span className="shrink-0 text-[11px] font-semibold rounded-full px-2 py-0.5 bg-green-100 text-green-800">{tr("Verified")}</span>}
+            {report.reporterKind === "guest" && report.status !== "verified" && <span className="shrink-0 text-[11px] font-semibold rounded-full px-2 py-0.5 bg-amber-100 text-amber-800">{tr("Unverified guest")}</span>}
             {report.reporterKind === "news" && !report.source?.record && (
               <span className="shrink-0 text-[11px] font-semibold rounded-full px-2 py-0.5 bg-indigo-100 text-indigo-800">{tr("From the news")}</span>
             )}

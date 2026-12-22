@@ -18,7 +18,7 @@ import { INVITE_TEMPLATES, appShareText, appUrl } from "../lib/share";
 import { ReportList } from "../components/ReportRow";
 import ReporterBadge from "../components/ReporterBadge";
 import { useReporterBadge } from "../lib/useReporterBadge";
-import { BADGES, TRUSTED_MIN_REPORTS, TRUSTED_MIN_VERIFIED, isAccurate } from "../lib/reputation";
+import { BADGES, TRUSTED_MIN_REPORTS, TRUSTED_MIN_VERIFIED, earnsBadge } from "../lib/reputation";
 import { useSuspension } from "../lib/useSuspension";
 import { Message } from "../components/ui";
 import { HowLink } from "../components/Explainer";
@@ -29,7 +29,7 @@ import { useLangSheetState } from "../lib/useLangSheet";
 // Your badge, or how close you are to "Trusted reporter".
 function ReporterLevel({ uid, reports }) {
   const badge = useReporterBadge(uid);
-  const verified = reports.filter(isAccurate).length;
+  const verified = reports.filter(earnsBadge).length;
   const falseOnes = reports.filter((r) => r.status === "false").length;
   return (
     <div className="rounded-xl bg-slate-50 px-3 py-2.5 space-y-1.5">
@@ -43,7 +43,7 @@ function ReporterLevel({ uid, reports }) {
           <p className="text-[13px] font-semibold">{tr("Become a {0}", BADGES.trusted.label.toLowerCase())}</p>
           <p className="text-xs text-slate-600">
             {tr(
-              "{0} of {1} reports · {2} of {3} verified by moderators{4}",
+              "{0} of {1} reports · {2} of {3} verified{4}",
               Math.min(reports.length, TRUSTED_MIN_REPORTS),
               TRUSTED_MIN_REPORTS,
               Math.min(verified, TRUSTED_MIN_VERIFIED),

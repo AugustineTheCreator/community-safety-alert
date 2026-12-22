@@ -318,5 +318,20 @@
 "Phone (e.g. 0803 123 4567)": "Phone (like 0803 123 4567)",
 "That doesn't look like a phone number. Numbers outside Nigeria need their + code.": "That one no look like phone number. Numbers wey no be Nigeria need their + code.",
 "Tell your people you're safe": "Tell your people say you dey safe",
-"The people you tell when you're safe.": "The people wey you dey tell when you dey safe."
+"The people you tell when you're safe.": "The people wey you dey tell when you dey safe.",
+"Send it with one tap. Edit the message if you like.": "Send am with one tap. Change the message if you like.",
+"You're counted as safe on this report.": "Dem don count you as safe for this report.",
+"Opened {0}": "You don open {0}",
+"Add someone": "Add person",
+"Add the people you'd tell": "Add the people wey you go tell",
+"Copied": "E don copy",
+"{0} The app never sends anything for you; your WhatsApp or SMS app opens with the message ready.": "{0} The app no dey send anything for you; your WhatsApp or SMS app go open with the message ready.",
+"As a guest, names and numbers stay on this phone only. Sign in to have them on every phone you use.": "As guest, names and numbers go stay only for this phone. Sign in make dem dey for every phone wey you dey use.",
+"Saved privately to your account, so they're on every phone you sign in on. Only you can see them.": "E dey saved for your account privately, so dem dey for every phone wey you sign in. Na only you fit see them.",
+"Free. No app store needed.": "E free. You no need app store.",
+"Open it in one tap from your Home Screen. It works on slow networks and shows the last reports even offline.": "Open am with one tap from your Home Screen. E dey work for slow network and e dey show the last reports even when network no dey.",
+"It's already installed on this phone.": "E don already install for this phone.",
+"On iPhone, in Safari:": "For iPhone, for Safari:",
+"{0} at the bottom of the screen.": "{0} for the bottom of the screen.",
+"Tap {0} in the top corner.": "Tap {0} for the top corner."
 }

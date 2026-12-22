@@ -409,7 +409,8 @@ service cloud.firestore {
                  || (request.resource.data.providers is map
                      && request.resource.data.providers.keys().hasOnly(['gemini','groq']))))
           || (id == 'moderation'
-             && request.resource.data.keys().hasOnly(['enabled','autoHide','updatedAt'])
+             && request.resource.data.keys().hasOnly(['enabled','autoHide','autoVerify','updatedAt'])
+             && request.resource.data.get('autoVerify', true) is bool
              && request.resource.data.enabled is bool && request.resource.data.autoHide is bool)
           || (id == 'languages'
              && request.resource.data.keys().hasOnly(['enabled','off','updatedAt'])

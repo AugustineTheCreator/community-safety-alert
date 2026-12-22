@@ -19,13 +19,26 @@ export const EXPLAINERS = {
   // src/lib/reputation.js (BADGES, reporterStats)
   badges: {
     title: "What reporter badges mean",
-    summary: "Badges show members whose reports moderators have found to be true.",
+    summary: "Badges show members whose reports were found to be true.",
     tone: "violet",
     steps: [
-      { title: "Trusted reporter", text: "At least 5 reports, at least 3 of them checked and verified by moderators, and none found to be false." },
+      { title: "Trusted reporter", text: "At least 5 reports, at least 3 of them verified by moderators or by the news, and none found to be false." },
       { title: "Top reporter this month", text: "The member with the most verified reports this calendar month (at least 2). It can change every month." },
-      { title: "Only moderators' decisions count", text: "Badges come from what moderators decide about each report, not from likes or the number of reports alone. A report found to be false removes the Trusted badge." },
+      { title: "Only solid proof counts", text: "Badges come from reports that moderators checked or that matched the news, not from other members' confirmations or the number of reports alone. A report found to be false removes the Trusted badge." },
       { title: "Updated from time to time", text: "Badges are refreshed by the admins, so a new badge can take a little while to appear." },
+    ],
+  },
+  // scripts/news/verify.js (VERIFY, verifyOnce)
+  verified: {
+    title: "How a report gets verified",
+    summary: "A report is verified when there's proof it really happened, and it says what the proof is.",
+    tone: "green",
+    steps: [
+      { title: "Checked by moderators", text: "A moderator can look into a report and mark it verified." },
+      { title: "It's in the news", text: "A news report is verified when 3 or more different outlets carry it. Someone's report is verified when it matches a news story about the same thing, in the same place, around the same time." },
+      { title: "People back it up", text: "Different people report the same thing close by, or 3 members tap \"I can confirm\". For a trusted reporter, 1 member is enough." },
+      { title: "If someone says it's false", text: "It isn't verified automatically. Moderators decide." },
+      { title: "Not verified doesn't mean false", text: "Many true reports are new or have nobody nearby to confirm them yet. Stay careful, and confirm it if you can see it." },
     ],
   },
   // scripts/news/push.js (planPushes, dailyDue) and src/lib/push.js
@@ -47,7 +60,7 @@ export const EXPLAINERS = {
     summary: "People nearby keep reports accurate with one tap.",
     tone: "slate",
     steps: [
-      { title: "Yes, still there", text: "Tells everyone you can see it's still happening. The number of people who confirmed shows on the report, and it helps moderators verify it faster." },
+      { title: "Yes, still there", text: "Tells everyone you can see it's still happening. The number of people who confirmed shows on the report, and 3 confirmations verify it." },
       { title: "It's over", text: "When 2 people say it's over (or 1 person after 2 hours), the report fades on the map and drops below active ones. The reporter or a moderator can also close it." },
       { title: "This seems false", text: "Sends the report to moderators to check. It isn't hidden straight away; moderators decide. Reports found false are removed and count against the reporter." },
       { title: "Members only, one tap each", text: "You need an account to use these, so they can't be faked. You can tap again to undo. Guests can still say \"I'm safe\"." },

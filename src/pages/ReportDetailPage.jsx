@@ -1,7 +1,7 @@
 // One report: map, badges, "Is it still happening?", updates timeline, confirm and share.
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ChevronLeft, ChevronRight, Clock, Copy, ExternalLink, Flag, HeartHandshake, Loader2, Navigation, Newspaper, SearchX, Send, Share2, UserCheck, Users } from "lucide-react";
+import { BadgeCheck, ChevronLeft, ChevronRight, Clock, Copy, ExternalLink, Flag, HeartHandshake, Loader2, Navigation, Newspaper, SearchX, Send, Share2, UserCheck, Users } from "lucide-react";
 import { doc, onSnapshot, updateDoc } from "firebase/firestore";
 import { Circle, MapContainer, Marker, TileLayer } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
@@ -32,6 +32,7 @@ import { HowLink } from "../components/Explainer";
 import { tr, trn } from "../i18n";
 import { firstProblem } from "../lib/moderationRules";
 import { happenedText } from "../lib/happened";
+import { isAutoVerified, proofText } from "../lib/proof";
 
 const STATUS_PILL = {
   verified: "bg-green-100 text-green-800",
@@ -60,8 +61,8 @@ function Timeline({ report, updates }) {
         <li key={u.id} className="flex gap-2.5">
           <span className={`h-2.5 w-2.5 rounded-full mt-1.5 shrink-0 ${dot[u.kind] || dot.created}`} aria-hidden="true" />
           <div className="min-w-0">
-            <p className="text-[13px] break-words">{tr(u.text)}</p>
-            <p className="text-xs text-slate-500">{[who[u.kind], timeAgo(u.createdAt)].filter(Boolean).join(" · ")}</p>
+            <p className="text-[13px] break-words">{u.uid === "auto-verify" && isAutoVerified(report) && /^Verified/.test(u.text) ? tr("Verified automatically: {0}", proofText(report)) : tr(u.text)}</p>
+            <p className="text-xs text-slate-500">{[/^auto-/.test(u.uid || "") ? tr("Automatic") : who[u.kind], timeAgo(u.createdAt)].filter(Boolean).join(" · ")}</p>
           </div>
         </li>
       ))}
@@ -287,7 +288,7 @@ export default function ReportDetailPage() {
           {over && status !== "resolved" && status !== "false" && (
             <span className="h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center bg-slate-200 text-slate-700">{tr("Probably over")}</span>
           )}
-          {report.reporterKind === "guest" && <span className="h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center bg-amber-100 text-amber-800">{tr("Unverified guest")}</span>}
+          {report.reporterKind === "guest" && status !== "verified" && <span className="h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center bg-amber-100 text-amber-800">{tr("Unverified guest")}</span>}
           {isNews(report) && <span className="h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center bg-indigo-100 text-indigo-800">{tr("From the news")}</span>}
           {isRecord(report) && <span className="h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center bg-slate-800 text-white">{tr("Past incident · on record")}</span>}
           {!isNews(report) && report.newsLinks?.length > 0 && (
@@ -306,6 +307,17 @@ export default function ReportDetailPage() {
           )}
           {report.location && report.location !== report.locationName && <p className="text-xs text-slate-500 mt-0.5 break-words">{report.location}</p>}
           {approxLabel(report) && <p className="text-xs text-slate-500 mt-0.5">{tr("Approximate area: {0} · {1}", approxLabel(report), <HowLink id="approx">{tr("Why?")}</HowLink>)}</p>}
+          {status === "verified" && (
+            <p className="mt-1.5 text-[13px] font-semibold text-green-800 flex items-start gap-1.5">
+              <BadgeCheck size={15} className="shrink-0 mt-0.5" aria-hidden="true" />
+              <span>
+                {isAutoVerified(report) ? tr("Verified: {0}", proofText(report)) : tr("Verified: checked by moderators")}{" "}
+                <HowLink id="verified" className="text-xs text-slate-500">
+                  {tr("How?")}
+                </HowLink>
+              </span>
+            </p>
+          )}
           {badge && (
             <div className="mt-2 flex items-center gap-2">
               <ReporterBadge badge={badge} />

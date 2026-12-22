@@ -454,5 +454,20 @@
 "Keep the GPS point (shows this report on the map)": "Debe ebe GPS (ọ na-egosi akụkọ a na map)",
 "Moderation": "Nlekọta",
 "Status": "Ọnọdụ",
-"Hide from the public dashboard": "Zoo ya n'ihu ọha"
+"Hide from the public dashboard": "Zoo ya n'ihu ọha",
+"Save changes": "Chekwaa mgbanwe",
+"Emergency numbers": "Akara ekwentị mberede",
+"Call {0}, {1}": "Kpọọ {0}, {1}",
+"Call {0}": "Kpọọ {0}",
+"Calm": "Jụụ",
+"As usual": "Dịka ọ na-adị",
+"Busier than usual": "Karịa ka ọ na-adị",
+"Picture: three weeks compared with the usual weeks": "Foto: izu atọ e jiri tụnyere izu nkịtị",
+"Grey bars: usual weeks · coloured bar: this week": "Mkpanaka ntụ: izu nkịtị · mkpanaka nwere agba: izu a",
+"Picture: the two reporter badges": "Foto: baajị abụọ nke ndị na-akọ akụkọ",
+"Shown next to the member's name on their reports": "Ọ na-egosi n'akụkụ aha onye otu n'akụkọ ya",
+"Trusted reporter": "Onye akụkọ a tụkwasịrị obi",
+"Top reporter this month": "Onye akụkọ kacha mma n'ọnwa a",
+"Picture: a notification on a phone's lock screen": "Foto: ọkwa na ihuenyo mkpọchi ekwentị",
+"High and Critical only · up to 3 at once · never your own": "Naanị Dị elu na Oke egwu · ruo 3 n'otu oge · ọ bụghị nke gị"
 }

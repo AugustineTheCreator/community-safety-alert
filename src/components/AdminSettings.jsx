@@ -8,7 +8,7 @@ import { MAX_AGE, PUBLISH_SCORE, saveNewsSettings, watchNewsSettings } from "../
 import { timeAgo } from "../lib/format";
 import { isVapidKey, savePushKey, watchPushSettings, watchPushState } from "../lib/pushAdmin";
 import { saveLanguageSettings, watchLanguageSettings } from "../lib/languageSettings";
-import { saveModerationSettings, watchModerationSettings, watchModerationState } from "../lib/moderationSettings";
+import { saveModerationSettings, saveVerifySwitch, watchModerationSettings, watchModerationState, watchVerifyState } from "../lib/moderationSettings";
 import { LANGUAGES } from "../i18n";
 import AiKeySettings from "./AdminAiKey";
 
@@ -430,6 +430,48 @@ function ModerationSettings({ onNotice }) {
   );
 }
 
+// Automatic verification: reports with enough proof are marked Verified, every 30 minutes (scripts/news/verify.js).
+function VerifySettings({ onNotice }) {
+  const { user } = useAuth();
+  const [s, setS] = useState(null);
+  const [last, setLast] = useState(null);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => watchModerationSettings(setS), []);
+  useEffect(() => watchVerifyState(setLast), []);
+  const save = async (on) => {
+    setSaving(true);
+    try {
+      await saveVerifySwitch(user, s, on);
+      onNotice({ kind: "success", text: on ? "Automatic verification turned on." : "Automatic verification turned off. Reports already verified stay verified." });
+    } catch (err) {
+      console.error(err);
+      onNotice({ kind: "error", text: "Couldn't change automatic verification. Publish the latest Firestore rules first." });
+    } finally {
+      setSaving(false);
+    }
+  };
+  const lastAt = last?.lastRunAt?.toDate ? last.lastRunAt.toDate() : null;
+  return (
+    <section className={card}>
+      <h3 className="text-sm font-semibold text-gray-700">Automatic verification</h3>
+      <p className="text-xs text-gray-600 mt-0.5">Every 30 minutes, a report is marked Verified, with the reason, when any one of these is true:</p>
+      <ul className="text-xs text-gray-600 list-disc pl-4 mt-1 mb-2 space-y-0.5">
+        <li>3 or more different news outlets reported it (news reports).</li>
+        <li>It matches a news story: same kind of incident, place and time. If the story only names a town, one member must confirm it too.</li>
+        <li>Different people reported the same thing within 1 km and 3 hours.</li>
+        <li>3 members confirmed it, or 1 member if the reporter has the Trusted badge.</li>
+      </ul>
+      <p className="text-xs text-gray-600 mb-2">
+        Only accounts at least a day old count in full. A report someone marked as false, or that auto-moderation doubts, is always left to you. If you undo one, it won't be verified automatically again. See them in Review → Auto-verified.
+      </p>
+      {!s ? <p className="text-sm text-gray-500">Loading…</p> : <Toggle checked={s.autoVerify} disabled={saving} onChange={save} label={s.autoVerify ? "Automatic verification is on" : "Automatic verification is off"} />}
+      <p className="mt-2 text-xs text-gray-500">
+        {!lastAt ? "Hasn't run yet. It runs with the next news-runner run (within 30 minutes)." : last.off ? `Off at the last run, ${lastAt.toLocaleString()}.` : `Last check ${lastAt.toLocaleString()}: ${last.checked} checked, ${last.verified} verified${last.withdrawn ? `, ${last.withdrawn} put back after an edit` : ""}.`}
+      </p>
+    </section>
+  );
+}
+
 // Languages: one switch for all of them, and one per language (e.g. to pause a Beta one).
 function LanguageSettings({ onNotice }) {
   const { user } = useAuth();
@@ -497,6 +539,7 @@ export default function AdminSettings({ onNotice }) {
       <div className="space-y-4 min-w-0">
       <AiKeySettings onNotice={onNotice} />
       <ModerationSettings onNotice={onNotice} />
+      <VerifySettings onNotice={onNotice} />
       <LanguageSettings onNotice={onNotice} />
       </div>
       <div className="space-y-4 min-w-0">

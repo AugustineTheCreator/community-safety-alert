@@ -137,6 +137,7 @@ export default function SafetyPage() {
           <ExplainerSection id="buttons" />
           <ExplainerSection id="approx" />
           <ExplainerSection id="hideName" />
+          <ExplainerSection id="verified" />
           <ExplainerSection id="badges" />
         </>
       )}
