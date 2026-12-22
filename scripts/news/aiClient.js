@@ -12,14 +12,16 @@ const utcDay = (ms) => new Date(ms).toISOString().slice(0, 10);
 export const tokensOf = (text) => Math.ceil(String(text || "").length / 3.3);
 
 // The keys come from GitHub secrets (GEMINI_API_KEY, GROQ_API_KEY) or, more simply, from
-// Admin → Settings → AI reader, saved where only the runner can read them. saved: [{ provider, key }].
-// With both, both are used. Returns a list, empty without a key.
+// Admin → Settings → AI reader, saved where only the runner can read them. saved:
+// [{ provider, key, account? }]. All of them are used. Returns a list, empty without a key.
 export function aiProviders(env = process.env, saved = []) {
   const out = [];
   for (const [name, p] of Object.entries(AI.providers)) {
     const key = env[p.env] || (saved || []).find((s) => s?.provider === name && s.key)?.key;
     if (!key) continue;
-    out.push({ name, url: p.url, key, models: env[p.env] && env.AI_MODEL ? [env.AI_MODEL] : p.models, limits: p.limits, extra: p.extra || {} });
+    const account = p.url.includes("{account}") ? env.CLOUDFLARE_ACCOUNT_ID || (saved || []).find((s) => s?.provider === name)?.account : null;
+    if (p.url.includes("{account}") && !/^[0-9a-f]{32}$/i.test(account || "")) continue;
+    out.push({ name, url: p.url.replace("{account}", account), key, models: env[p.env] && env.AI_MODEL ? [env.AI_MODEL] : p.models, limits: p.limits, extra: p.extra || {}, private: p.private === true, maxField: p.maxField || "max_completion_tokens" });
   }
   return out;
 }
@@ -59,11 +61,11 @@ export function createAi({ providers = [], usage = null, fetchImpl = fetch, cloc
     const part = share(purpose);
     return x.until <= clock() && x.req < lane.limits.rpd * part && x.tokens + need <= lane.limits.tpd * part;
   };
-  // People's own reports go to Groq when there's a choice: Google may use what's sent to its free
-  // tier to improve its products. News stories are public anyway.
+  // People's own reports go to the companies marked private when there's a choice (config.js).
+  // News stories are public anyway.
   const lanesFor = (purpose) => {
     if (purpose === "news") return lanes;
-    const others = lanes.filter((l) => l.name !== "gemini");
+    const others = lanes.filter((l) => l.private);
     return others.length ? others : lanes;
   };
   const can = (purpose = "news", need = 6000) => lanesFor(purpose).some((l) => open(l, need, purpose));
@@ -99,7 +101,7 @@ export function createAi({ providers = [], usage = null, fetchImpl = fetch, cloc
         body: JSON.stringify({
           model: lane.model,
           temperature: 0,
-          max_completion_tokens: maxOut,
+          [lane.maxField || "max_completion_tokens"]: maxOut,
           response_format: { type: "json_object" },
           ...lane.extra,
           messages: [
@@ -109,6 +111,8 @@ export function createAi({ providers = [], usage = null, fetchImpl = fetch, cloc
         }),
       });
       if (res.status === 429) return { status: 429, retryMs: (Number(res.headers?.get?.("retry-after")) || 60) * 1000 };
+      // Key refused, or the model is gone: leave it alone for a few hours instead of trying each time.
+      if ([401, 402, 403, 404].includes(res.status)) return { error: `HTTP ${res.status}`, bad: true };
       if (!res.ok) return { error: `HTTP ${res.status}` };
       const j = await res.json();
       return { data: parseJson(j?.choices?.[0]?.message?.content), tokens: j?.usage?.total_tokens };
@@ -144,6 +148,7 @@ export function createAi({ providers = [], usage = null, fetchImpl = fetch, cloc
       (recent[model] ||= []).push({ at: clock(), tokens });
       if (r.data) {
         stats.by[lane.name] = (stats.by[lane.name] || 0) + 1;
+        delete x.problem;
         return { data: r.data, model };
       }
       if (r.status === 429) {
@@ -163,6 +168,11 @@ export function createAi({ providers = [], usage = null, fetchImpl = fetch, cloc
         continue;
       }
       error = r.error || "unreadable answer";
+      if (r.bad) {
+        x.until = clock() + 6 * 3600e3;
+        x.problem = r.error;
+        log(`AI: ${model} (${lane.name}) refused the request: ${r.error}`);
+      }
       tried.add(model);
     }
     stats.errors += 1;
@@ -175,13 +185,13 @@ export function createAi({ providers = [], usage = null, fetchImpl = fetch, cloc
   const summary = () => {
     if (!on) return null;
     const models = {};
-    for (const [m, x] of Object.entries(u.models)) models[m] = { req: x.req, tokens: x.tokens, until: x.until };
+    for (const [m, x] of Object.entries(u.models)) models[m] = { req: x.req, tokens: x.tokens, until: x.until, ...(x.problem ? { problem: x.problem } : {}) };
     return {
       day: u.day,
       models,
-      lanes: lanes.map((l) => ({ provider: l.name, model: l.model, req: of(l.model).req, tokens: of(l.model).tokens, rpd: l.limits.rpd, tpd: l.limits.tpd, out: of(l.model).until > clock() })),
+      lanes: lanes.map((l) => ({ provider: l.name, model: l.model, req: of(l.model).req, tokens: of(l.model).tokens, rpd: l.limits.rpd, tpd: l.limits.tpd, out: of(l.model).until > clock(), ...(of(l.model).problem ? { problem: of(l.model).problem } : {}) })),
       updatedAt: new Date(clock()),
     };
   };
-  return { on, stats, can, ask, usage: summary, tpm: on ? Math.min(...lanes.map((l) => l.limits.tpm)) : 0, maxCalls: AI.maxCallsPerRun + (providers.length > 1 ? 2 : 0) };
+  return { on, stats, can, ask, usage: summary, tpm: on ? Math.min(...lanes.map((l) => l.limits.tpm)) : 0, maxCalls: AI.maxCallsPerRun + Math.min(6, 2 * Math.max(0, providers.length - 1)) };
 }
