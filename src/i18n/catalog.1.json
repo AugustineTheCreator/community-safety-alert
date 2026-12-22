@@ -965,6 +965,18 @@
   ]
  },
  {
+  "en": "Verified automatically: {0}",
+  "where": [
+   "pages/ReportDetailPage"
+  ]
+ },
+ {
+  "en": "Automatic",
+  "where": [
+   "pages/ReportDetailPage"
+  ]
+ },
+ {
   "en": "Loading report…",
   "where": [
    "pages/ReportDetailPage"
@@ -1113,6 +1125,24 @@
  },
  {
   "en": "Why?",
+  "where": [
+   "pages/ReportDetailPage"
+  ]
+ },
+ {
+  "en": "Verified: {0}",
+  "where": [
+   "pages/ReportDetailPage"
+  ]
+ },
+ {
+  "en": "Verified: checked by moderators",
+  "where": [
+   "pages/ReportDetailPage"
+  ]
+ },
+ {
+  "en": "How?",
   "where": [
    "pages/ReportDetailPage"
   ]
@@ -2550,7 +2580,7 @@
   ]
  },
  {
-  "en": "{0} of {1} reports · {2} of {3} verified by moderators{4}",
+  "en": "{0} of {1} reports · {2} of {3} verified{4}",
   "where": [
    "pages/AccountPage"
   ]
@@ -2950,6 +2980,48 @@
   "en": "This sign-in method isn't enabled yet.",
   "where": [
    "auth/authContext"
+  ]
+ },
+ {
+  "en": "Guest access isn't enabled yet.",
+  "where": [
+   "auth/authContext"
+  ]
+ },
+ {
+  "en": "This website isn't authorized for sign-in yet.",
+  "where": [
+   "auth/authContext"
+  ]
+ },
+ {
+  "en": "You're offline. Showing the reports saved on this device.",
+  "where": [
+   "components/AppStatus"
+  ]
+ },
+ {
+  "en": "Pick your state and area below instead.",
+  "where": [
+   "components/AreaPicker"
+  ]
+ },
+ {
+  "en": "Couldn't get your location. Pick your state instead.",
+  "where": [
+   "components/AreaPicker"
+  ]
+ },
+ {
+  "en": "Your location is saved only on this device.",
+  "where": [
+   "components/AreaPicker"
+  ]
+ },
+ {
+  "en": "{0}or choose a place{1}",
+  "where": [
+   "components/AreaPicker"
   ]
  }
 ]
