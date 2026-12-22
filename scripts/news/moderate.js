@@ -119,7 +119,7 @@ export async function moderateOnce({ store, fetchImpl = fetch, env = process.env
 
 // The keys admins saved in Admin → Settings: one document each ("ai" is the first, older place).
 export async function savedAiKeys(db) {
-  const docs = await db.getAll(db.doc("secrets/ai-groq"), db.doc("secrets/ai-gemini"), db.doc("secrets/ai"));
+  const docs = await db.getAll(...["ai-groq", "ai-gemini", "ai-cloudflare", "ai-openrouter", "ai"].map((id) => db.doc(`secrets/${id}`)));
   return docs.filter((d) => d.exists).map((d) => d.data());
 }
 

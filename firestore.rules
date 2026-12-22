@@ -359,13 +359,14 @@ service cloud.firestore {
     // Nobody can read it from the app; the runner reads it with its service account.
     match /secrets/{id} {
       allow read: if false;
-      allow create, update: if isAdmin() && id in ['ai','ai-groq','ai-gemini']
-        && request.resource.data.keys().hasOnly(['provider','key','updatedAt'])
+      allow create, update: if isAdmin() && id in ['ai','ai-groq','ai-gemini','ai-cloudflare','ai-openrouter']
+        && request.resource.data.keys().hasOnly(['provider','key','account','updatedAt'])
+        && request.resource.data.get('account', '').matches('^([0-9a-f]{32})?$')
         && request.resource.data.updatedAt == request.time
-        && request.resource.data.provider in ['gemini','groq']
+        && request.resource.data.provider in ['gemini','groq','cloudflare','openrouter']
         && request.resource.data.key is string
         && request.resource.data.key.size() >= 10 && request.resource.data.key.size() <= 200;
-      allow delete: if isAdmin() && id in ['ai','ai-groq','ai-gemini'];
+      allow delete: if isAdmin() && id in ['ai','ai-groq','ai-gemini','ai-cloudflare','ai-openrouter'];
     }
 
     // How admins steer the AI reader (Admin → News): how sure it must be, what it may change, and
@@ -404,10 +405,10 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time
         && ((id == 'ai'
              && request.resource.data.keys().hasOnly(['provider','providers','updatedAt'])
-             && request.resource.data.provider in ['gemini','groq','']
+             && request.resource.data.provider in ['gemini','groq','cloudflare','openrouter','']
              && (!('providers' in request.resource.data)
                  || (request.resource.data.providers is map
-                     && request.resource.data.providers.keys().hasOnly(['gemini','groq']))))
+                     && request.resource.data.providers.keys().hasOnly(['gemini','groq','cloudflare','openrouter']))))
           || (id == 'moderation'
              && request.resource.data.keys().hasOnly(['enabled','autoHide','autoVerify','updatedAt'])
              && request.resource.data.get('autoVerify', true) is bool
@@ -459,6 +460,43 @@ service cloud.firestore {
       allow create, update: if signedIn() && validSub(request.resource.data);
     }
 
+    // Following a report (src/lib/follow.js): "on: false" means no updates about it, please.
+    match /follows/{id} {
+      allow read, delete: if signedIn() && resource.data.uid == request.auth.uid;
+      allow create, update: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid','reportId','on','at'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.reportId is string && request.resource.data.reportId.size() <= 64
+        && id == request.auth.uid + '_' + request.resource.data.reportId
+        && request.resource.data.on is bool
+        && request.resource.data.at == request.time;
+    }
+
+    // Alerts that turned out wrong, written by the notification sender: the kind and place only.
+    match /corrections/{id} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Who was told about which report, for updates. Runner only.
+    match /pushSent/{id} {
+      allow read, write: if false;
+    }
+
+    // The weekly check of the news runner: admins rate a sample of stories.
+    match /newsReviews/{id} {
+      allow read: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['kind','verdict','title','week','by','at'])
+        && request.resource.data.kind in ['posted','skipped']
+        && request.resource.data.verdict in ['right','not','past','duplicate','kind','place','time','skip-right','missed']
+        && request.resource.data.title is string && request.resource.data.title.size() <= 200
+        && request.resource.data.week is string && request.resource.data.week.size() == 10
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.at == request.time;
+      allow delete: if false;
+    }
+
     // News runner run log, written by the runner (GitHub Actions, Admin SDK). Admins read it.
     match /runnerRuns/{id} {
       allow read: if isAdmin();
@@ -496,6 +534,9 @@ service cloud.firestore {
       allow read: if resource.data.hidden == false
                   || isStaff()
                   || (signedIn() && resource.data.userId == request.auth.uid);
+      // A news report joined to another one about the same incident: old links to it still open, and
+      // lead to the one that stayed.
+      allow get: if 'mergedInto' in resource.data && resource.data.get('reporterKind', '') == 'news';
 
       allow create: if signedIn()
         && notSuspended()

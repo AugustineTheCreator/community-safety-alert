@@ -6,6 +6,7 @@ import "react-leaflet-cluster/dist/assets/MarkerCluster.css";
 import "react-leaflet-cluster/dist/assets/MarkerCluster.Default.css";
 import "leaflet/dist/leaflet.css";
 import { getSeverity, hasValidCoords } from "../constants/categories";
+import { stillHeld } from "../lib/heldRule";
 import { isOver } from "../lib/community";
 import { LAGOS, clusterIcon, markerIconFor, myLocationIcon } from "../lib/mapIcons";
 import { approxRadiusKm, circleStyle } from "../lib/news";
@@ -65,9 +66,9 @@ export default function ReportsMap({ reports, center, radiusKm, me, onSelect, cl
             <Marker
               key={r.id}
               position={[r.coords.lat, r.coords.lng]}
-              icon={markerIconFor(r.typeValue, r.severity, { faded: over })}
+              icon={markerIconFor(r.typeValue, r.severity, { faded: over, calm: Boolean(stillHeld(r)) })}
               zIndexOffset={over ? 0 : getSeverity(r.severity).rank * 100}
-              severity={over ? "low" : getSeverity(r.severity).value}
+              severity={over || stillHeld(r) ? "low" : getSeverity(r.severity).value}
               eventHandlers={{ click: () => onSelect?.(r) }}
               title={r.description}
             />

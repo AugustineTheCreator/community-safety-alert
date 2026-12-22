@@ -6,6 +6,8 @@ import { formatDistance } from "../lib/geo";
 import { placeLabel, timeAgo } from "../lib/format";
 import { CategoryIcon } from "./ui";
 import { tr } from "../i18n";
+import { stillHeld } from "../lib/heldRule";
+import StillHeldPill from "./StillHeld";
 
 const SEV_PILL = {
   critical: "bg-red-600 text-white",
@@ -40,6 +42,8 @@ export default function ReportRow({ report, area }) {
             <p className="text-sm font-semibold truncate">{tr(cat.short)}</p>
             {over ? (
               <span className="shrink-0 text-[11px] font-semibold rounded-full px-2 py-0.5 bg-slate-100 text-slate-600">{tr("Probably over")}</span>
+            ) : stillHeld(report) ? (
+              <StillHeldPill report={report} />
             ) : (
               <SeverityPill severity={report.severity} />
             )}

@@ -93,7 +93,7 @@ const pwa = VitePWA({
     cleanupOutdatedCaches: true,
     // Phone notifications: shows pushes from the news runner (public/push-sw.js).
     // Raise the number when that file changes, so phones don't keep a cached copy.
-    importScripts: ['push-sw.js?v=2'],
+    importScripts: ['push-sw.js?v=3'],
     runtimeCaching: [
       {
         // OpenStreetMap tiles: keep the ones people have seen, for offline maps.

@@ -16,6 +16,7 @@ const ACTIONS = {
   unhide: { verb: "made a report visible again", icon: Eye, tone: "bg-green-50 text-green-700" },
   edit: { verb: "edited a report", icon: Pencil, tone: "bg-gray-100 text-gray-700" },
   delete: { verb: "deleted a report forever", icon: Trash2, tone: "bg-red-50 text-red-700" },
+  merge: { verb: "joined two reports of the same incident", icon: ArrowRightLeft, tone: "bg-indigo-50 text-indigo-700" },
   bin: { verb: "moved a report to the Bin", icon: Trash2, tone: "bg-orange-50 text-orange-700" },
   restore: { verb: "restored a report from the Bin", icon: ArchiveRestore, tone: "bg-green-50 text-green-700" },
   geocoding: { verb: "changed a setting", icon: Settings, tone: "bg-purple-50 text-purple-700" },

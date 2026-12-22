@@ -5,15 +5,19 @@
 //   publish  stories that pass go straight into the app
 //   log      everything is checked and logged, nothing is published
 //   off      the runner only notes that it ran
-import { assess, classify, describeFrom, followUp, learnFrom, linkKey, normalize, skipReason } from "./pipeline.js";
-import { fetchFeeds, fetchGdelt, fetchGoogleSearch, googleArticleId, pool, readArticle } from "./fetch.js";
+import { assess, classify, compareReports, describeFrom, followUp, learnFrom, linkKey, normalize, skipReason } from "./pipeline.js";
+import { fetchFeeds, fetchGoogleSearch, fetchOfficial, googleArticleId, pool, readArticle } from "./fetch.js";
 import { mightBeIncident } from "./understand.js";
 import { loadGazetteer } from "./gazetteer.js";
 import { aiProviders, cleanTuning, correctionLines, readWithAi } from "./ai.js";
 import { createAi } from "./aiClient.js";
 import { firestoreVerifyStore } from "./verify.js";
 import { savedAiKeys } from "./moderate.js";
-import { better, fromAi } from "./eventTime.js";
+import { badTime, better, fromAi } from "./eventTime.js";
+import { consolidate } from "./consolidate.js";
+import { SAME } from "./match.js";
+import { officialsIn } from "./official.js";
+import { heldCase } from "../../src/lib/heldRule.js";
 import { AI, ARTICLE, MAX_AGE_HOURS, MERGE_HOURS, PUBLISH_SCORE, RUNNER_UID, SEEN_DAYS } from "./config.js";
 
 const HOUR = 3600 * 1000;
@@ -63,6 +67,8 @@ export function reportDoc(r, runId, nowMs) {
       ...(r.decision === "record" ? { record: { why: cut(r.record?.why || r.reason, 120), phase: r.record?.phase || null } } : {}),
       precision: r.place.precision,
       placeName: r.place.name,
+      ...(r.exactPlace ? { exactPlace: cut(r.exactPlace, 80) } : {}),
+      ...(r.officials?.length ? { officials: r.officials } : {}),
       casualties: r.casualties || {},
       readArticle: Boolean(r.readArticle),
       confidence: r.confidence,
@@ -157,11 +163,13 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
   }
 
   // 1. Fetch
-  const [feeds, gdelt, gsearch] = await Promise.all([fetchFeeds(fetchImpl, state.feedCache || {}), fetchGdelt(fetchImpl), fetchGoogleSearch(fetchImpl)]);
+  const [feeds, gsearch, official] = await Promise.all([fetchFeeds(fetchImpl, state.feedCache || {}), fetchGoogleSearch(fetchImpl), fetchOfficial(fetchImpl)]);
   // The keyword search only adds outlets we don't already read directly this run.
   const direct = new Set(feeds.filter((f) => f.ok && !f.via).map((f) => f.feed.id));
   gsearch.items = gsearch.items.filter((it) => !direct.has(it.outletId));
-  const sources = [...feeds, gdelt, gsearch];
+  const inSearch = new Set(gsearch.items.map((it) => it.url));
+  official.items = official.items.filter((it) => !direct.has(it.outletId) && !inSearch.has(it.url));
+  const sources = [...feeds, gsearch, official];
   const feedCache = {};
   for (const f of feeds) feedCache[f.feed.id] = f.cache || {};
 
@@ -180,14 +188,24 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
     if (!id) continue;
     record[id] ||= { total: 0, bad: 0 };
     record[id].total += 1;
-    if (r.binnedAt || r.status === "false") record[id].bad += 1;
+    if ((r.binnedAt && !r.mergedInto) || r.status === "false") record[id].bad += 1;
   }
   const trackRecord = {};
   for (const [id, x] of Object.entries(record)) if (x.total >= 3) trackRecord[id] = 1 - x.bad / x.total;
-  const existing = recent
-    .filter((r) => r.at > now - MERGE_HOURS * 2 * HOUR || (r.source?.record && r.at > now - 45 * DAY))
-    .map((r) => ({
+  // Times that can't be right (eventTime.js) are taken off before they're compared.
+  const fixTimes = recent.filter(badTime);
+  for (const r of fixTimes) Object.assign(r, { at: r.pubAt, incidentPrecision: "unknown" });
+  // People still held: news about them can come weeks later (src/lib/heldRule.js).
+  const isHeld = (r) => Boolean(heldCase(r)) && r.status !== "false" && !r.binnedAt && !r.endedAt && (r.status !== "resolved" || Boolean(r.autoClosedAt) || Boolean(r.source?.record));
+  const older = ((await maybe(store.heldReports)) || []).filter((r) => !recent.some((x) => x.id === r.id));
+  const existing = [...recent, ...older]
+    .filter((r) => !(r.binnedAt && r.mergedInto)) // joined into another report, which is in the list
+    .filter((r) => r.at > now - MERGE_HOURS * 2 * HOUR || (r.source?.record && r.at > now - 45 * DAY) || isHeld(r))
+    .map((r) => (r.entry = {
       id: r.id,
+      precision: r.source?.precision || null,
+      coords: r.coords || null,
+      exactPlace: r.source?.exactPlace || "",
       binned: Boolean(r.binnedAt),
       typeValue: r.typeValue,
       placeKey: r.newsKey,
@@ -204,6 +222,8 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
       placeName: r.source?.placeName || String(r.newsKey || "").split("|")[1] || "",
       firstOutlet: r.source?.outlet,
       record: Boolean(r.source?.record),
+      held: isHeld(r),
+      quietClosed: Boolean(r.autoClosedAt),
     }));
 
   const gazetteer = loadGazetteer();
@@ -213,7 +233,14 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
 
   // Oldest first, so the first outlet to report an incident is the one shown.
   const items = [];
-  for (const s of sources) for (const it of s.items) items.push({ it, outlet: s.feed.id === "gdelt" || s.feed.id === "gnews" ? { id: it.outletId, name: it.outlet } : s.feed });
+  // Stories that were waiting for the AI (its allowance was used up last time): first in line.
+  const waited = new Map();
+  for (const w of state.waiting || []) {
+    items.push({ it: { ...w.it }, outlet: w.outlet });
+    waited.set(linkKey(normalize(w.it, w.outlet).url), w.tries || 1);
+  }
+  const waiting = [];
+  for (const s of sources) for (const it of s.items) items.push({ it, outlet: ["gnews", "official"].includes(s.feed.id) ? { id: it.outletId, name: it.outlet } : s.feed });
   items.sort((a, b) => (Date.parse(a.it.publishedAt) || 0) - (Date.parse(b.it.publishedAt) || 0));
 
   // Read the article itself for new stories that might be incidents: anything with even a faint
@@ -249,6 +276,7 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
   const firstLook = [];
   const headlines = [];
   const byKey = new Map();
+  const likely = new Map(); // recent reports the new stories might belong to: the AI is shown these first
   if (provider) {
     const story = (it, st, key) => ({ key, title: st.title, summary: st.summary, article: it.article, publishedAt: st.publishedAt, outlet: st.outlet });
     for (const { it, outlet } of items) {
@@ -256,9 +284,17 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
       const key = linkKey(st.url);
       if (byKey.has(key)) continue;
       const r = assess(it, outlet, ctx);
-      const weakMerge = r.decision === "merge" && /kind and state/.test(r.reason);
+      const weakMerge = r.decision === "merge" && r.matchScore < SAME;
       if (r.decision === "skip" || (r.decision === "merge" && !weakMerge)) continue;
       byKey.set(key, { it, outlet, st });
+      if (r.category && r.place) {
+        const mine = { typeValue: r.category, headlines: [r.title], placeKey: r.placeKey, precision: r.place.precision, coords: r.place, casualties: r.casualties, at: r.at, whenPrecision: r.whenPrecision, pubAt: st.publishedAt || now };
+        for (const e of existing) {
+          if (e.binned || (Math.abs((e.pubAt || 0) - mine.pubAt) > 72 * HOUR && !(e.held && r.category === "kidnapping"))) continue;
+          const { score } = compareReports(mine, e);
+          if (score >= (e.held ? -2 : 1)) likely.set(e.id, Math.max(score, likely.get(e.id) || 0));
+        }
+      }
       const rank = r.decision === "publish" ? 0 : r.decision === "record" ? 2 : r.decision === "near" ? 1 : weakMerge ? 3 : r.category ? 4 : mightBeIncident(r.title) ? 5 : 9;
       if (rank < 9) firstLook.push({ rank, ...story(it, st, key) });
       else if (/not about an incident|no Nigerian place/.test(r.reason || "")) headlines.push({ key, title: st.title });
@@ -268,7 +304,7 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
     // checked once each.
     if (mode === "publish") for (const r of await recheckList(recent, fetchImpl, googleCache)) firstLook.push({ rank: 6, ...r });
   }
-  const known = existing.filter((e) => !e.binned).sort((a, b) => (b.pubAt || 0) - (a.pubAt || 0)).slice(0, 14).map((e) => ({ id: e.id, text: `${e.typeValue}, ${e.label || e.placeName}, ${lagosDay(e.at)}: ${e.headlines[0] || ""}` }));
+  const known = existing.filter((e) => !e.binned).sort((a, b) => (likely.get(b.id) || 0) - (likely.get(a.id) || 0) || (b.pubAt || 0) - (a.pubAt || 0)).slice(0, 20).map((e) => ({ id: e.id, text: `${e.typeValue}, ${e.label || e.placeName}, ${lagosDay(e.at)}: ${e.headlines[0] || ""}` }));
   const aiOpts = { ai, known, tuning, corrections: provider ? correctionLines((await maybe(store.getAiFeedback)) || [], feedback) : [] };
   const first = await readWithAi(firstLook, { ...aiOpts, headlines });
   const hints = first.hints;
@@ -302,6 +338,13 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
     if (hint?.sameStory && postedAs.has(hint.sameStory)) hint = { ...hint, same: postedAs.get(hint.sameStory) };
     let r = assess(it, outlet, hint ? { ...ctx, hint } : ctx);
     if (r.decision === "skip") continue;
+    // The AI is on but couldn't read this one yet: it waits for the next run (twice at most), unless
+    // it's critical and the rules are sure.
+    const tries = waited.get(storyKey) || 0;
+    if (provider && !hint && !dry && ["publish", "record"].includes(r.decision) && tries < 2 && waiting.length < 40 && !(r.severity === "critical" && r.confidence >= 65 && r.decision === "publish")) {
+      if (!waiting.some((w) => w.key === storyKey)) waiting.push({ key: storyKey, it: { title: it.title, url: it.url, summary: cut(it.summary || "", 600), publishedAt: it.publishedAt || null, tags: [] }, outlet: { id: outlet.id, name: outlet.name }, tries: tries + 1 });
+      continue;
+    }
     let decision = null;
     if (hint) {
       const before = assess(it, outlet, ctx);
@@ -322,7 +365,7 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
     }
 
     if (r.decision === "publish" || r.decision === "record") {
-      const docData = reportDoc({ ...r, outletId: outlet.id }, runId, now);
+      const docData = reportDoc({ ...r, outletId: outlet.id, officials: officialsIn(`${it.summary || ""} ${it.article || ""}`) }, runId, now);
       docData.source.outletId = outlet.id;
       const id = mode === "publish" ? await store.newReportId() : `would-${counts.published}`;
       if (hint) docData.source.aiChecked = true;
@@ -335,6 +378,10 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
         id,
         typeValue: r.category,
         placeKey: r.placeKey,
+        precision: r.place.precision,
+        coords: { lat: r.place.lat, lng: r.place.lng },
+        exactPlace: r.exactPlace || "",
+        whenPrecision: r.whenPrecision,
         at: r.at,
         pubAt: r.story.publishedAt || now,
         outlets: 1,
@@ -371,11 +418,12 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
         target.outletNames.push(r.outlet);
         target.outlets += 1;
         const entry = { name: r.outlet, url: r.realUrl || r.url, headline: cut(r.title, 300), publishedAt: r.story.publishedAt || null };
-        if (live) writes.push(() => store.mergeReport(r.into, entry, r.confidence));
+        const officials = officialsIn(`${it.summary || ""} ${it.article || ""}`);
+        if (live) writes.push(() => store.mergeReport(r.into, entry, r.confidence, officials));
       }
       // Follow-up: higher death toll, more injured, rescued, fire put out...
       // Past incidents on record still take updates (a kidnapping's rescued / still held numbers).
-      if (target && target.status !== "false" && (target.status !== "resolved" || target.record)) {
+      if (target && target.status !== "false" && (target.status !== "resolved" || target.record || (target.held && target.quietClosed))) {
         const fu = followUp(target, r);
         if (fu.any) {
           const note = `Update from ${r.outlet}: ${[...fu.changed.map((c) => `now ${c}`), fu.outcome].filter(Boolean).join(", ")}`.slice(0, 280);
@@ -384,6 +432,7 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
             casualties: fu.casualties,
             description: describeFrom({ typeValue: target.typeValue, label: target.label, placeName: target.placeName, casualties: fu.casualties, outlet: target.firstOutlet || r.outlet }),
             ...(fu.outcome && !target.record ? { status: "resolved" } : {}),
+            told: cut([...fu.changed.map((c) => (/^\d/.test(c) ? `now ${c}` : c)), fu.outcome].filter(Boolean).join(", ") || "more serious than first reported", 160),
           };
           if (target.record) fields.description = fields.description.replace(" reported ", " recorded ");
           Object.assign(target, { casualties: fu.casualties, severity: fu.severity, ...(fu.outcome ? { status: "resolved" } : {}) });
@@ -393,7 +442,8 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
         }
       }
       // This story says when it happened and the first one didn't.
-      if (target && better({ precision: r.whenPrecision }, { precision: target.whenPrecision })) {
+      // It can't have happened after the first story about it came out.
+      if (target && better({ precision: r.whenPrecision }, { precision: target.whenPrecision }) && r.at <= (target.pubAt || now) && r.at > (target.pubAt || now) - 5 * DAY) {
         Object.assign(target, { at: r.at, whenPrecision: r.whenPrecision });
         if (live && store.setWhen) writes.push(() => store.setWhen(r.into, r.at, r.whenPrecision));
       }
@@ -420,7 +470,7 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
     if (!hint) continue;
     // "Not an incident" counts as soon as the AI is as sure as admins ask for; "already over" needs more.
     const verdict = hint.abroad ? `outside Nigeria (${hint.abroad})` : hint.notIncident ? "not an incident" : hint.sure >= 0.85 && ["outcome", "aftermath"].includes(hint.phase) ? "already over" : null;
-    const when = hint.incident && hint.when ? fromAi(hint.when, f.publishedAt || now) : null;
+    const when = hint.incident && hint.when ? fromAi(hint.when, f.publishedAt || now, `${f.title} ${f.article || ""}`) : null;
     decisions.push({
       title: cut(f.title, 200),
       url: f.report.source?.url || "",
@@ -439,6 +489,22 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
     }
     if (mode === "publish" && store.finishAiCheck) writes.push(() => store.finishAiCheck(f.report.id, verdict ? `Closed by the news runner after the AI read the story: ${verdict} (${hint.why || "no reason given"}). Reopen it if this is wrong.` : null, when && better(when, { precision: f.report.incidentPrecision }) ? when : null));
   }
+
+  // Reports of the same incident that were posted separately become one (consolidate.js).
+  let joinedNow = [];
+  const askedPairs = { ...(state.askedPairs || {}) };
+  if (mode === "publish" && store.joinReports) {
+    for (const r of fixTimes) writes.push(() => store.setWhen(r.id, r.at, "unknown"));
+    for (const w of writes.splice(0)) await w();
+    try {
+      const res = await consolidate({ reports: recent, ai, asked: askedPairs, now, join: (x) => store.joinReports(x), log });
+      joinedNow = res.joined;
+    } catch (err) {
+      console.error("Joining duplicates failed:", err);
+    }
+  }
+  counts.joined = joinedNow.length;
+  counts.waiting = waiting.length;
 
   // "Publish anyway" requests from admins (near misses they want posted).
   const requests = mode === "publish" ? (await store.pendingRequests()) || [] : [];
@@ -485,6 +551,7 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
     published: published.slice(0, 40),
     recorded: recorded.slice(0, 40),
     merged: merged.slice(0, 40),
+    ...(joinedNow.length ? { joined: joinedNow.slice(0, 20) } : {}),
     near: near.slice(0, 30),
     dropped: dropped.slice(0, 40),
     dropReasons,
@@ -512,6 +579,8 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
       lastAi: run.ai || null,
       lastFeeds: feedStatus,
       feedCache,
+      waiting: waiting.map((w) => ({ it: w.it, outlet: w.outlet, tries: w.tries })),
+      askedPairs: Object.fromEntries(Object.entries(askedPairs).slice(-300)),
       days,
       trackRecord,
       // Google News link → real article address, newest 3,000.
@@ -552,7 +621,7 @@ export function firestoreStoreFrom({ db, FieldValue, Timestamp }) {
     // The AI has read a live report's story: noted, and closed with a note if it was a mistake.
     async finishAiCheck(id, closeText, when = null) {
       const b = db.batch();
-      b.update(db.doc(`incidents/${id}`), { "source.aiChecked": true, ...(when ? { incidentAt: new Date(when.at), incidentPrecision: when.precision } : {}), ...(closeText ? { status: "resolved", autoClosedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() } : {}) });
+      b.update(db.doc(`incidents/${id}`), { "source.aiChecked": true, ...(when ? { incidentAt: new Date(when.at), incidentPrecision: when.precision } : {}), ...(closeText ? { status: "resolved", closedAs: "mistake", autoClosedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() } : {}) });
       if (closeText) b.set(db.collection(`incidents/${id}/updates`).doc(), { text: closeText.slice(0, 280), kind: "status", uid: "auto-close", createdAt: FieldValue.serverTimestamp() });
       await b.commit();
     },
@@ -574,7 +643,7 @@ export function firestoreStoreFrom({ db, FieldValue, Timestamp }) {
       return snap.docs
         .map((d) => ({ id: d.id, ...d.data() }))
         .filter((r) => r.reporterKind === "news")
-        .map((r) => ({ ...r, at: ms(r.incidentAt) || ms(r.createdAt), pubAt: ms(r.source?.publishedAt) || ms(r.createdAt) }));
+        .map((r) => ({ ...r, at: ms(r.incidentAt) || ms(r.createdAt), createdMs: ms(r.createdAt), pubAt: ms(r.source?.publishedAt) || ms(r.createdAt) }));
     },
     async newReportId() {
       return db.collection("incidents").doc().id;
@@ -582,19 +651,47 @@ export function firestoreStoreFrom({ db, FieldValue, Timestamp }) {
     async addReport(id, data) {
       await db.doc(`incidents/${id}`).set({ ...data, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
     },
-    async mergeReport(id, outlet, confidence) {
+    // Open kidnappings of any age.
+    async heldReports() {
+      const snap = await db.collection("incidents").where("typeValue", "==", "kidnapping").where("status", "in", ["unverified", "verified"]).get();
+      return snap.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .filter((r) => r.reporterKind === "news")
+        .map((r) => ({ ...r, at: ms(r.incidentAt) || ms(r.createdAt), createdMs: ms(r.createdAt), pubAt: ms(r.source?.publishedAt) || ms(r.createdAt) }));
+    },
+    async mergeReport(id, outlet, confidence, officials = []) {
       await db.doc(`incidents/${id}`).update({
         "source.outlets": FieldValue.arrayUnion(outlet),
         "source.confidence": confidence,
+        ...(officials.length ? { "source.officials": FieldValue.arrayUnion(...officials) } : {}),
         updatedAt: FieldValue.serverTimestamp(),
       });
+    },
+    async joinReports({ main, other, fields, why }) {
+      const b = db.batch();
+      const { outlets, ...rest } = fields;
+      b.update(db.doc(`incidents/${main.id}`), { ...rest, ...(outlets.length ? { "source.outlets": FieldValue.arrayUnion(...outlets) } : {}), updatedAt: FieldValue.serverTimestamp() });
+      b.update(db.doc(`incidents/${other.id}`), {
+        hidden: true,
+        binnedAt: FieldValue.serverTimestamp(),
+        binnedBy: RUNNER_UID,
+        binnedByRole: "admin",
+        binReason: `Same incident as another report, joined to it: ${main.source?.headline || main.id}`.slice(0, 200),
+        binHiddenBefore: Boolean(other.hidden),
+        mergedInto: main.id,
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+      const names = (other.source?.outlets || []).map((o) => o.name).slice(0, 4).join(", ");
+      b.set(db.collection(`incidents/${main.id}/updates`).doc(), { text: `Joined with another report of the same incident${names ? ` (${names})` : ""}`.slice(0, 280), kind: "news", uid: RUNNER_UID, createdAt: FieldValue.serverTimestamp() });
+      b.set(db.collection("adminLog").doc(), { action: "merge", reportId: main.id, summary: String(main.source?.headline || main.description || "").slice(0, 160), details: `Joined with "${String(other.source?.headline || "").slice(0, 120)}": ${why}`.slice(0, 300), adminUid: RUNNER_UID, adminName: "News runner", at: FieldValue.serverTimestamp() });
+      await b.commit();
     },
     async setWhen(id, at, precision) {
       await db.doc(`incidents/${id}`).update({ incidentAt: new Date(at), incidentPrecision: precision });
     },
     async updateReport(id, fields, note) {
       const b = db.batch();
-      const u = { severity: fields.severity, description: fields.description, "source.casualties": fields.casualties, updatedAt: FieldValue.serverTimestamp() };
+      const u = { severity: fields.severity, description: fields.description, "source.casualties": fields.casualties, lastUpdate: { text: fields.told || note, at: FieldValue.serverTimestamp() }, updatedAt: FieldValue.serverTimestamp() };
       if (fields.status) u.status = fields.status;
       b.update(db.doc(`incidents/${id}`), u);
       b.set(db.collection(`incidents/${id}/updates`).doc(), { text: note, kind: "news", uid: RUNNER_UID, createdAt: FieldValue.serverTimestamp() });
@@ -621,6 +718,15 @@ export function firestoreStoreFrom({ db, FieldValue, Timestamp }) {
         const r = { id: d.id, ...d.data() };
         return { ...r, createdMs: ms(r.createdAt), updatedMs: ms(r.updatedAt), editedMs: ms(r.editedAt) };
       });
+    },
+    async syncHeld(ids) {
+      const now = new Set(ids);
+      const had = (await db.collection("incidents").where("stillHeld", "==", true).get()).docs.map((d) => d.id);
+      const change = [...ids.filter((id) => !had.includes(id)).map((id) => [id, true]), ...had.filter((id) => !now.has(id)).map((id) => [id, false])];
+      if (!change.length) return;
+      const b = db.batch();
+      for (const [id, on] of change.slice(0, 400)) b.update(db.doc(`incidents/${id}`), { stillHeld: on });
+      await b.commit();
     },
     async lastNoteMs(id) {
       const s = await db.collection(`incidents/${id}/updates`).orderBy("createdAt", "desc").limit(1).get();
@@ -689,15 +795,27 @@ export function memoryStore(seed = {}) {
     recentNewsReports: async () => s.reports.map((r) => ({ ...r, at: r.at ?? r.source?.createdMs, pubAt: r.source?.publishedAt?.getTime?.() || r.source?.createdMs })),
     newReportId: async () => `r${s.nextId++}`,
     addReport: async (id, d) => void s.reports.push({ id, ...d, at: d.incidentAt.getTime() }),
-    mergeReport: async (id, outlet, confidence) => {
-      const r = s.reports.find((x) => x.id === id);
+    heldReports: async () => (s.held || []).map((r) => ({ ...r, at: r.at ?? r.source?.createdMs })),
+    mergeReport: async (id, outlet, confidence, officials = []) => {
+      const r = [...s.reports, ...(s.held || [])].find((x) => x.id === id);
+      if (officials.length) r.source.officials = [...new Set([...(r.source.officials || []), ...officials])];
       r.source.outlets.push(outlet);
       r.source.confidence = confidence;
     },
     saveRun: async (id, run) => void (s.runs[id] = run),
+    joinReports: async ({ main, other, fields }) => {
+      const m = s.reports.find((x) => x.id === main.id);
+      for (const [k, v] of Object.entries(fields)) {
+        if (k === "outlets") m.source.outlets.push(...v);
+        else if (k.startsWith("source.casualties.")) (m.source.casualties ||= {})[k.slice(18)] = v;
+        else if (k.startsWith("source.")) m.source[k.slice(7)] = v;
+        else m[k] = v;
+      }
+      Object.assign(s.reports.find((x) => x.id === other.id), { hidden: true, binnedAt: 1, mergedInto: main.id });
+    },
     setWhen: async (id, at, precision) => void Object.assign(s.reports.find((x) => x.id === id), { incidentAt: new Date(at), incidentPrecision: precision }),
     updateReport: async (id, fields, note) => {
-      const r = s.reports.find((x) => x.id === id);
+      const r = [...s.reports, ...(s.held || [])].find((x) => x.id === id);
       Object.assign(r, { severity: fields.severity, description: fields.description, ...(fields.status ? { status: fields.status } : {}) });
       r.source.casualties = fields.casualties;
       (s.newsNotes ||= {})[id] = note;

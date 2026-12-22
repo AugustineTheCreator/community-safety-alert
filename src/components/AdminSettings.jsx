@@ -218,6 +218,7 @@ function AutoCloseSettings({ onNotice }) {
             </li>
           ))}
         </ul>
+        <p className="text-xs text-gray-500 mt-1.5">News kidnappings with people still held stay open until the news says they're back, or for 90 days without news. After 3 days they show a calmer “Still held” label.</p>
       </div>
       <div className="flex flex-wrap items-center gap-2 pt-1">
         <button type="button" disabled={!dirty || busy} onClick={save} className="h-10 px-4 rounded-xl bg-blue-600 text-white text-sm font-semibold disabled:opacity-50">

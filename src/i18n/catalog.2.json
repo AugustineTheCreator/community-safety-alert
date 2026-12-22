@@ -1,5 +1,29 @@
 [
  {
+  "en": "Pick your state and area below instead.",
+  "where": [
+   "components/AreaPicker"
+  ]
+ },
+ {
+  "en": "Couldn't get your location. Pick your state instead.",
+  "where": [
+   "components/AreaPicker"
+  ]
+ },
+ {
+  "en": "Your location is saved only on this device.",
+  "where": [
+   "components/AreaPicker"
+  ]
+ },
+ {
+  "en": "{0}or choose a place{1}",
+  "where": [
+   "components/AreaPicker"
+  ]
+ },
+ {
   "en": "State",
   "where": [
    "components/AreaPicker"
@@ -797,6 +821,36 @@
   ]
  },
  {
+  "en": "Day {0}",
+  "where": [
+   "components/StillHeld"
+  ]
+ },
+ {
+  "en": "{0} still missing",
+  "where": [
+   "components/StillHeld"
+  ]
+ },
+ {
+  "en": "Still missing",
+  "where": [
+   "components/StillHeld"
+  ]
+ },
+ {
+  "en": "{0} still held",
+  "where": [
+   "components/StillHeld"
+  ]
+ },
+ {
+  "en": "Still held",
+  "where": [
+   "components/StillHeld"
+  ]
+ },
+ {
   "en": "Dismiss",
   "where": [
    "components/ui"
@@ -1282,6 +1336,18 @@
  },
  {
   "en": "If more than 3 come in for you at the same time, you get one summary instead. You're never notified about your own reports.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Updates and corrections",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "If something changes on a report you were told about or follow, you get an update: people rescued, it's over, or it turned out false. Tap “Stop updates” on the report to end them.",
   "where": [
    "constants/explainers"
   ]
@@ -1953,18 +2019,6 @@
   ]
  },
  {
-  "en": "Groq",
-  "where": [
-   "lib/aiSettings"
-  ]
- },
- {
-  "en": "Google Gemini",
-  "where": [
-   "lib/aiSettings"
-  ]
- },
- {
   "en": "AI reader",
   "where": [
    "lib/aiTuning"
@@ -2462,6 +2516,12 @@
   ]
  },
  {
+  "en": "confirmed by {0} in {1} news outlets",
+  "where": [
+   "lib/proof"
+  ]
+ },
+ {
   "en": "matches a news report from {0}",
   "where": [
    "lib/proof"
@@ -2864,6 +2924,12 @@
   ]
  },
  {
+  "en": "on the {0}",
+  "where": [
+   "state/AlertsProvider"
+  ]
+ },
+ {
   "en": "{0} from {1}",
   "where": [
    "state/AlertsProvider"
@@ -2877,6 +2943,18 @@
  },
  {
   "en": "{0} reported {1}",
+  "where": [
+   "state/AlertsProvider"
+  ]
+ },
+ {
+  "en": "Update: {0}, {1}",
+  "where": [
+   "state/AlertsProvider"
+  ]
+ },
+ {
+  "en": "Correction: {0}, {1}",
   "where": [
    "state/AlertsProvider"
   ]

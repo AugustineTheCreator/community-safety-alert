@@ -8,11 +8,13 @@
 import { fileURLToPath } from "node:url";
 import { firestoreStoreFrom, memoryStore, runOnce } from "./runner.js";
 import { autoCloseOnce } from "./autoclose.js";
+import { healthOnce } from "./health.js";
 import { firestoreModStore, moderateOnce } from "./moderate.js";
 
 export * from "./runner.js";
 
 let modStore = null;
+let health = async () => {};
 async function firestoreStore() {
   const { initializeApp, cert } = await import("firebase-admin/app");
   const { getFirestore, FieldValue, Timestamp } = await import("firebase-admin/firestore");
@@ -21,6 +23,8 @@ async function firestoreStore() {
   initializeApp({ credential: cert(JSON.parse(raw)) });
   const db = getFirestore();
   modStore = firestoreModStore({ db, Timestamp });
+  const { getMessaging } = await import("firebase-admin/messaging");
+  health = (error) => healthOnce({ db, sendEach: (m) => getMessaging().sendEach(m), error }).catch((err) => console.error("Health check failed:", err));
   return firestoreStoreFrom({ db, FieldValue, Timestamp });
 }
 
@@ -42,10 +46,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       } catch (err) {
         console.error("After-run steps failed:", err);
       }
+      await health(null);
     }
     process.exit(0);
   } catch (err) {
     console.error(err);
+    if (!dry) await health(err?.message || err);
     process.exit(1);
   }
 }

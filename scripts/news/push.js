@@ -3,6 +3,10 @@
 //
 // New High and Critical reports since the last check go to every phone whose watched areas
 // include them (not the reporter's own). More than 3 for one phone in one check → one summary.
+import { onRoad } from "../../src/lib/roadRule.js";
+import { planUpdates, updatesStore } from "./updates.js";
+import { stillHeld } from "../../src/lib/heldRule.js";
+
 const HOUR = 3600 * 1000;
 export const MAX_PER_PHONE = 3;
 const FRESH_HOURS = 6; // never send about reports older than this
@@ -35,21 +39,23 @@ function km(a, b) {
 
 // Same test as the app's "in this area" (src/lib/area.js).
 export function inWatchedArea(report, a) {
+  if (a.kind === "road") return onRoad(report, a);
   const c = report.coords;
   if (c && Number.isFinite(c.lat) && Number.isFinite(c.lng) && Number.isFinite(a.lat) && km(a, c) <= (a.radiusKm || 5)) return true;
   const text = `${report.location || ""} ${report.locationName || ""}`;
   return (a.keys || []).some((k) => typeof k === "string" && k.trim() && nameIn(k, text));
 }
 
+const areaName = (a) => (a.kind === "road" ? a.label : a.name) || "your area";
 const cut = (s, n) => {
   const t = String(s || "").replace(/\s+/g, " ").trim();
   return t.length > n ? `${t.slice(0, n - 1)}…` : t;
 };
 
-export function messageFor(r, areaName) {
+export function messageFor(r, areaName, road = false) {
   const kind = SHORT[r.typeValue] || "Incident";
   return {
-    title: `${SEV[r.severity] || "Urgent"}: ${kind} near ${areaName}`,
+    title: `${SEV[r.severity] || "Urgent"}: ${kind} ${road ? "on the" : "near"} ${areaName}`,
     body: cut(`${r.description || ""}${r.locationName ? ` · ${r.locationName}` : ""}`, 180),
     url: `${BASE}report/${r.id}?source=push`,
     tag: `r-${r.id}`,
@@ -60,7 +66,7 @@ export function messageFor(r, areaName) {
 export function planPushes({ reports, subs, lastAt, now }) {
   const fresh = reports.filter((r) => {
     const t = r.createdMs || ms(r.createdAt);
-    return t > lastAt && t > now - FRESH_HOURS * HOUR && SEV[r.severity] && !r.hidden && !r.binnedAt && r.status !== "false" && r.status !== "resolved" && (!ms(r.incidentAt) || ms(r.incidentAt) > now - 24 * HOUR);
+    return t > lastAt && t > now - FRESH_HOURS * HOUR && SEV[r.severity] && !r.hidden && !r.binnedAt && r.status !== "false" && r.status !== "resolved" && !stillHeld(r, now) && (!ms(r.incidentAt) || ms(r.incidentAt) > now - 24 * HOUR);
   });
   // One phone can have entries from more than one account: send once, to the newest entry.
   const byToken = new Map();
@@ -81,12 +87,13 @@ export function planPushes({ reports, subs, lastAt, now }) {
     if (!hits.length) continue;
     hits.sort((a, b) => (b.r.severity === "critical") - (a.r.severity === "critical") || (b.r.createdMs || 0) - (a.r.createdMs || 0));
     if (hits.length <= MAX_PER_PHONE) {
-      for (const h of hits) out.push({ token, ids, data: messageFor(h.r, h.area.name || "your area") });
+      for (const h of hits) out.push({ token, ids, reports: [h.r.id], data: messageFor(h.r, areaName(h.area), h.area.kind === "road") });
     } else {
-      const names = [...new Set(hits.map((h) => h.area.name || "your area"))];
+      const names = [...new Set(hits.map((h) => areaName(h.area)))];
       out.push({
         token,
         ids,
+        reports: hits.map((h) => h.r.id),
         data: {
           title: `${hits.length} urgent reports near ${names.slice(0, 2).join(" and ")}`,
           body: cut(`Latest: ${messageFor(hits[0].r, "").title.replace(/ near $/, "")} · ${hits[0].r.locationName || hits[0].r.description || ""}`, 180),
@@ -124,7 +131,7 @@ export function planDaily({ today, subs }) {
   const live = today.filter((r) => !r.hidden && !r.binnedAt && r.status !== "false");
   const out = [];
   for (const [token, { sub, ids }] of byToken) {
-    const name = sub.areas.length === 1 ? sub.areas[0].name || "your area" : "the areas you watch";
+    const name = sub.areas.length === 1 ? areaName(sub.areas[0]) : "the areas you watch";
     const hits = live.filter((r) => sub.areas.some((a) => inWatchedArea(r, a)));
     const urgent = hits.filter((r) => SEV[r.severity]);
     let data;
@@ -157,10 +164,11 @@ const GONE = new Set(["messaging/registration-token-not-registered", "messaging/
 export async function firestorePusher() {
   const { getApps } = await import("firebase-admin/app");
   if (!getApps().length) return null; // tests and dry runs
-  const { getFirestore, Timestamp } = await import("firebase-admin/firestore");
+  const { getFirestore, Timestamp, FieldValue } = await import("firebase-admin/firestore");
   const { getMessaging } = await import("firebase-admin/messaging");
   const db = getFirestore();
   return {
+    ...updatesStore({ db, Timestamp, FieldValue }),
     async getPushState() {
       return (await db.doc("meta/push").get()).data() || null;
     },
@@ -199,6 +207,20 @@ export async function firestorePusher() {
   };
 }
 
+async function collectUpdates({ p, subs, lastAt, messages }) {
+  // A little overlap; what was already told is remembered.
+  const changed = await p.getChanged(lastAt - 3 * 60e3);
+  if (!changed.length) return null;
+  const ids = changed.map((r) => r.id);
+  const [sent, follows] = await Promise.all([p.getSent(ids), p.getFollows(ids)]);
+  // Joined into another report: its people hear about that one from now on.
+  const moved = changed.filter((r) => r.mergedInto && sent.get(r.id)?.to?.length).map((r) => ({ id: r.mergedInto, to: sent.get(r.id).to, seen: [] }));
+  const confirmers = new Map();
+  for (const r of changed) if (Number(r.confirmCount) > 0) confirmers.set(r.id, await p.getConfirmers(r.id));
+  const plan = planUpdates({ changed, sent, subs, follows, confirmers, sinceMs: lastAt - 3 * 60e3, skip: new Set(messages.flatMap((m) => m.reports || [])), short: SHORT, base: BASE });
+  return { ...plan, moved };
+}
+
 export async function pushOnce({ open, pusher, now = Date.now(), log = console.log }) {
   const p = pusher || (await firestorePusher());
   if (!p) return null;
@@ -210,9 +232,22 @@ export async function pushOnce({ open, pusher, now = Date.now(), log = console.l
   // First check ever: start from now, so nobody gets a pile of old reports.
   const lastAt = Number(state.lastAt) || now;
   const messages = planPushes({ reports: open, subs: live, lastAt, now });
+  // What changed on reports people were already told about (updates.js).
+  const updates = p.getChanged ? await collectUpdates({ p, subs: live, lastAt, messages }).catch((err) => (console.error("Updates failed:", err), null)) : null;
+  if (updates) messages.push(...updates.messages);
   const daily = dailyDue(state, now);
   if (daily && p.getToday) messages.push(...planDaily({ today: await p.getToday(lagosDayStart(now)), subs: live }));
   const results = messages.length ? await p.send(messages) : [];
+  if (p.saveSent) {
+    // Who was told about which report, so they can be told when it changes.
+    const first = new Map();
+    for (const { ok, m } of results) if (ok && m.reports) for (const id of m.reports) first.set(id, [...(first.get(id) || []), ...m.ids]);
+    const records = [...[...first].map(([id, to]) => ({ id, to: [...new Set(to)], seen: [] })), ...(updates?.told || []).map(({ id, to, seen }) => ({ id, to, seen })), ...(updates?.moved || [])];
+    if (records.length) await p.saveSent(records);
+    const fixes = (updates?.told || []).filter((t) => t.change.kind === "correction" && SEV[t.r.severity]);
+    if (fixes.length) await p.saveCorrections(fixes);
+    if (daily) await p.pruneSent(now - 100 * 24 * HOUR);
+  }
   const gone = [...new Set(results.filter((r) => !r.ok && GONE.has(r.code)).flatMap((r) => r.m.ids))];
   if (gone.length || stale.length) await p.removeSubs([...new Set([...gone, ...stale])]);
   const sent = results.filter((r) => r.ok).length;

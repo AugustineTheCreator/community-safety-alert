@@ -28,6 +28,7 @@ import * as bulk from "../lib/bulk";
 import { adminBinReport, isBinned } from "../lib/bin";
 import PageHeader from "./shell/PageHeader";
 import AdminNotice from "./AdminNotice";
+import HealthNote from "./AdminHealth";
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -400,6 +401,7 @@ export default function AdminDashboard() {
         ))}
       </div>
 
+      {isAdmin && <HealthNote />}
       <AdminNotice notice={notice} onClose={() => setNotice(null)} />
 
       {isAdmin && view === "activity" && <AdminActivity />}

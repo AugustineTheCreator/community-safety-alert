@@ -22,6 +22,8 @@ import * as bulk from "../lib/bulk";
 import { PRECISION_LABEL } from "../lib/happenedAt";
 import { happenedText } from "../lib/happened";
 import AdminNotice from "./AdminNotice";
+import WeeklyCheck from "./AdminWeekly";
+import { useHealth } from "../lib/useHealth";
 
 const HOUR = 3600 * 1000;
 const DAY = 24 * HOUR;
@@ -44,7 +46,7 @@ const REPORT_COLUMNS = [
   { label: "How exact the time is", value: (r) => PRECISION_LABEL[r.incidentPrecision || "unknown"] },
   { label: "Published", value: (r) => tsDate(r.createdAt) },
   { label: "Status", value: (r) => r.status || "" },
-  { label: "In Bin", value: (r) => (isBinned(r) ? "Yes" : "") },
+  { label: "In Bin", value: (r) => (isBinned(r) ? (r.mergedInto ? "Joined to another" : "Yes") : "") },
 ];
 
 // Near misses and skipped stories come from the saved runs (the last 7 days, about 336 runs).
@@ -287,6 +289,8 @@ export default function AdminNews() {
       .sort((a, b) => b.count - a.count);
   }, [runs]);
 
+  const stories = useMemo(() => [...near, ...dropped], [near, dropped]);
+  const health = useHealth();
   const list = (reports || []).slice().sort((a, b) => msOf(b.createdAt) - msOf(a.createdAt));
   const live = list.filter((r) => !isBinned(r));
   const binnedCount = list.length - live.length;
@@ -298,7 +302,7 @@ export default function AdminNews() {
       const o = r.source?.outlet || "Unknown";
       m[o] ||= { label: o, count: 0, bad: 0 };
       m[o].count += 1;
-      if (isBinned(r) || r.status === "false") m[o].bad += 1;
+      if ((isBinned(r) && !r.mergedInto) || r.status === "false") m[o].bad += 1;
     }
     return Object.values(m)
       .sort((a, b) => b.count - a.count)
@@ -356,7 +360,7 @@ export default function AdminNews() {
             <Tile
               label="Published"
               value={state.lastCounts?.published ?? 0}
-              hint={`${state.lastCounts?.recorded ? `${state.lastCounts.recorded} past ones on record · ` : ""}${state.lastCounts?.merged ?? 0} added to existing · ${state.lastCounts?.updated ?? 0} updated · ${state.lastCounts?.articles ?? 0} articles read${state.lastCounts?.googleTried ? ` (${state.lastCounts.googleResolved ?? 0} of ${state.lastCounts.googleTried} Google News links opened)` : ""}`}
+              hint={`${state.lastCounts?.recorded ? `${state.lastCounts.recorded} past ones on record · ` : ""}${state.lastCounts?.merged ?? 0} added to existing · ${state.lastCounts?.joined ? `${state.lastCounts.joined} duplicates joined · ` : ""}${state.lastCounts?.waiting ? `${state.lastCounts.waiting} waiting for the AI · ` : ""}${state.lastCounts?.updated ?? 0} updated · ${state.lastCounts?.articles ?? 0} articles read${state.lastCounts?.googleTried ? ` (${state.lastCounts.googleResolved ?? 0} of ${state.lastCounts.googleTried} Google News links opened)` : ""}`}
               tone="text-indigo-700"
             />
             <Tile label="Near misses" value={state.lastCounts?.near ?? 0} hint={`${state.lastCounts?.dropped ?? 0} skipped`} />
@@ -366,7 +370,7 @@ export default function AdminNews() {
           <p className={`text-xs rounded-xl px-3 py-2 ${state.lastAi ? (state.lastAi.errors ? "bg-amber-50 text-amber-900" : "bg-teal-50 text-teal-900") : "bg-slate-50 text-slate-600"}`}>
             {state.lastAi
               ? `AI reader (${state.lastAi.provider}) on the last run: read ${state.lastCounts?.aiAnswered ?? 0} ${state.lastCounts?.aiAnswered === 1 ? "story" : "stories"}${state.lastCounts?.aiScanned ? ` and looked through ${state.lastCounts.aiScanned} headlines` : ""}, and changed ${state.lastCounts?.aiChanged ?? 0}. See each one under AI decisions.${state.lastCounts?.aiLeft ? ` ${state.lastCounts.aiLeft} left to the rules, to stay within the free limit.` : state.lastAi.quota ? " The free limit is used up for now, so the rules carry on alone." : state.lastAi.errors ? ` ${state.lastAi.errors} failed (${state.lastAi.lastError}).` : ""}`
-              : "AI reader is off: the runner uses its rules only. Save a free Gemini or Groq key in Admin → Settings → AI reader to turn it on."}
+              : "AI reader is off: the runner uses its rules only. Save a free key in Admin → Settings → AI reader to turn it on."}
           </p>
         )}
       </Section>
@@ -387,6 +391,7 @@ export default function AdminNews() {
         </Section>
       )}
 
+      <WeeklyCheck reports={reports} stories={stories} health={health} onNotice={setNotice} />
       <AiDecisions runs={runs} requests={requestByUrl} reports={reports} onEditPlace={setEditing} onPublish={publishAnyway} onNotice={setNotice} />
       <AiTuning on={Boolean(state?.lastAi)} onNotice={setNotice} />
 
@@ -501,6 +506,7 @@ export default function AdminNews() {
                       <span className="font-semibold text-indigo-700">Published {r.counts?.published ?? 0}</span>
                       {r.counts?.recorded > 0 && <span>On record {r.counts.recorded}</span>}
                       <span>Merged {r.counts?.merged ?? 0}</span>
+                      {r.counts?.joined > 0 && <span>Duplicates joined {r.counts.joined}</span>}
                       <span>Near {r.counts?.near ?? 0}</span>
                       {down > 0 && <span className="text-amber-700">{down} source{down === 1 ? "" : "s"} down</span>}
                     </span>

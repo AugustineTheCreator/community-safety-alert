@@ -78,6 +78,7 @@ export function areasForPush(watched) {
   return (watched || []).slice(0, 4).map((a) => ({
     name: String(a.name || "My area").slice(0, 40),
     label: String(a.label || "").slice(0, 80),
+    ...(a.kind === "road" && a.road ? { kind: "road", road: String(a.road).slice(0, 40) } : {}),
     lat: Number(a.lat),
     lng: Number(a.lng),
     radiusKm: Math.min(200, Math.max(1, Number(a.radiusKm) || 5)),

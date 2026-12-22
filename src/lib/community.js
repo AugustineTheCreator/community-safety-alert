@@ -4,6 +4,7 @@
 // so a person can vote once per report and counts can't be inflated.
 import { doc, increment, onSnapshot, serverTimestamp, writeBatch } from "firebase/firestore";
 import { db } from "../firebase";
+import { stillHeld } from "./heldRule";
 
 export const VOTES = {
   confirm: { kind: "confirmations", field: "confirmCount" },
@@ -39,7 +40,7 @@ export const overCount = (r) => Math.max(0, Number(r?.overCount) || 0);
 export const safeCount = (r) => Math.max(0, Number(r?.safeCount) || 0);
 
 // "I'm safe" is offered on High and Critical reports that are still going on.
-export const offersSafe = (r) => Boolean(r) && ["high", "critical"].includes(r.severity) && !isOver(r) && !r.hidden;
+export const offersSafe = (r) => Boolean(r) && ["high", "critical"].includes(r.severity) && !isOver(r) && !stillHeld(r) && !r.hidden;
 
 const ageHours = (r) => (r?.createdAt?.toMillis ? (Date.now() - r.createdAt.toMillis()) / 3600000 : 0);
 

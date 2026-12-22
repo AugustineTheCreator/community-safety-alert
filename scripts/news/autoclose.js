@@ -4,6 +4,7 @@
 // 5. auto-close: mark quiet reports as Resolved.
 import { autoCloseSettings, dueForClose, hoursText, limitHours, closable } from "../../src/lib/autoCloseRule.js";
 
+import { heldQuietHours, stillHeld } from "../../src/lib/heldRule.js";
 import { recheckReason } from "./pipeline.js";
 import { linkOnce } from "./links.js";
 import { pushOnce } from "./push.js";
@@ -55,6 +56,12 @@ export async function autoCloseOnce({ store, now = Date.now(), log = console.log
   } catch (err) {
     console.error("Phone notifications failed:", err);
   }
+  // Marks the ones where people are still held after three days, so the app can show them however old.
+  try {
+    if (store.syncHeld) await store.syncHeld(all.filter((r) => !closedIds.has(r.id) && !r.hidden && stillHeld(r, now)).map((r) => r.id));
+  } catch (err) {
+    console.error("Still-held marks failed:", err);
+  }
   if (!settings.enabled) {
     await store.saveAutoCloseState({ lastRunAt: new Date(now), enabled: false, closed: 0 });
     return { enabled: false, closed: [] };
@@ -62,13 +69,16 @@ export async function autoCloseOnce({ store, now = Date.now(), log = console.log
   const open = all.filter((r) => !closedIds.has(r.id) && closable(r, settings));
   const due = [];
   for (const r of open) {
-    const limit = limitHours(settings, r.typeValue) * HOUR;
+    // People still held or missing: it stays open for months, whatever the limit for kidnappings is.
+    const held = heldQuietHours(r);
+    const hours = Math.max(limitHours(settings, r.typeValue), held);
+    const limit = hours * HOUR;
     let last = Math.max(r.createdMs || 0, r.updatedMs || 0, r.editedMs || 0);
     // Cheap check first: anything touched recently isn't due, without reading its sub-lists.
     if (now - last < limit) continue;
     last = Math.max(last, await store.lastNoteMs(r.id));
     if (settings.countConfirmations) last = Math.max(last, await store.lastConfirmMs(r.id));
-    if (dueForClose(r, settings, last, now)) due.push({ r, text: `Closed automatically: no activity for ${hoursText(limitHours(settings, r.typeValue))}` });
+    if (now - last >= limit && dueForClose(r, settings, last, now)) due.push({ r, text: held ? `Closed automatically: no news about it for ${hoursText(hours)}` : `Closed automatically: no activity for ${hoursText(hours)}` });
   }
   if (due.length) await store.closeReports(due);
   await store.saveAutoCloseState({

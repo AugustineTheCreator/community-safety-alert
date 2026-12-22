@@ -11,6 +11,12 @@ const PLACES = [
   ["Benin Republic", /\b(?:Benin Republic|Republic of Benin|Cotonou)\b/],
   ["the United States", /\b(?:Texas|California|Florida|Ohio|Chicago|New York|Washington, D\.?C|Louisiana|Los Angeles)\b/],
   ["the United Kingdom", /\b(?:London|Manchester|Birmingham|Scotland|Glasgow)\b/],
+  ["Hong Kong", /\b(?:Hong Kong|Chin(?:a|ese)|Beijing)\b/],
+  ["the Middle East", /\b(?:Iran(?:ian)?|Iraqi?|Israeli?|Gaza|Lebanon|Beirut|Hezbollah|Yemen|Syrian?|UAE|Dubai|Saudi)\b/],
+  ["Sudan", /\b(?:Sudan(?:ese)?|Khartoum)\b/],
+  ["Europe", /\b(?:Ital(?:y|ian)|Lampedusa|Spain|France|Germany|Ukraine|Russian?|Serbia)\b/],
+  ["Australia", /\b(?:Australian?|Sydney|Melbourne)\b/],
+  ["DR Congo", /\b(?:DR Congo|DRC|Congolese|Kinshasa)\b/],
   ["India", /\b(?:Indian?s?|Delhi|Mumbai|Kerala|Uttar Pradesh)\b/],
 ];
 const OUTLETS = [

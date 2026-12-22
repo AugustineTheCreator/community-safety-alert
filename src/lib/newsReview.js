@@ -1,0 +1,147 @@
+// The weekly check of the news runner (Admin → News → Weekly check).
+//   1. A fair sample to rate: some of the week's posted reports and some it skipped, picked evenly
+//      over the week, not just the ones that looked wrong. Each answer is kept in newsReviews.
+//   2. A score per week from those answers.
+//   3. One file with everything: reports, AI decisions, near misses, skipped stories, runs, sources.
+import { collection, doc, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc } from "firebase/firestore";
+import { db } from "../firebase";
+
+const DAY = 864e5;
+export const SAMPLE = { posted: 15, skipped: 5 };
+// posted: what can be wrong with a report. skipped: should it have been posted?
+export const VERDICTS = [
+  { value: "right", label: "All correct", for: "posted", good: true },
+  { value: "not", label: "Not an incident", for: "posted" },
+  { value: "past", label: "Already over", for: "posted" },
+  { value: "duplicate", label: "Posted twice", for: "posted" },
+  { value: "kind", label: "Wrong type", for: "posted" },
+  { value: "place", label: "Wrong place", for: "posted" },
+  { value: "time", label: "Wrong time", for: "posted" },
+  { value: "skip-right", label: "Right to skip it", for: "skipped", good: true },
+  { value: "missed", label: "Should have been posted", for: "skipped" },
+];
+export const verdictOf = (v) => VERDICTS.find((x) => x.value === v);
+
+const hash = (s) => {
+  let h = 2166136261;
+  for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return h >>> 0;
+};
+export const reviewId = (item) => (item.kind === "posted" ? item.report.id : `s-${hash(item.url).toString(36)}`);
+// The Monday (Nigeria time) a week starts on, as "2026-12-21".
+export function weekOf(ms) {
+  const d = new Date(ms + 3600e3);
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - ((d.getUTCDay() + 6) % 7) * DAY).toISOString().slice(0, 10);
+}
+
+// reports: news reports; stories: skipped and near-miss stories; reviews: { id: review }.
+// The same items come up each time you open it, until they're rated.
+export function pickSample({ reports, stories, reviews, now = Date.now() }) {
+  const week = weekOf(now);
+  const done = Object.values(reviews).filter((r) => r.week === week);
+  const left = (kind) => Math.max(0, SAMPLE[kind] - done.filter((r) => r.kind === kind).length);
+  const order = (list) => list.map((x) => [hash(`${week}|${reviewId(x)}`), x]).sort((a, b) => a[0] - b[0]).map(([, x]) => x);
+  const at = (r) => r.createdAt?.toMillis?.() || 0;
+  const posted = order(reports.filter((r) => at(r) > now - 7 * DAY && !r.mergedInto && r.binnedByRole !== "reporter").map((report) => ({ kind: "posted", report, title: report.source?.headline || report.description }))).filter((x) => !reviews[reviewId(x)]).slice(0, left("posted"));
+  const skipped = order(stories.map((s) => ({ kind: "skipped", ...s }))).filter((x) => x.url && !reviews[reviewId(x)]).slice(0, left("skipped"));
+  return [...posted, ...skipped];
+}
+
+// [{ week, rated, right, pct, wrong: { place: 2, … } }], newest first. Skipped stories count too.
+export function scores(reviews) {
+  const weeks = {};
+  for (const r of Object.values(reviews)) {
+    const v = verdictOf(r.verdict);
+    if (!v || !r.week) continue;
+    const w = (weeks[r.week] ||= { week: r.week, rated: 0, right: 0, wrong: {} });
+    w.rated += 1;
+    if (v.good) w.right += 1;
+    else w.wrong[r.verdict] = (w.wrong[r.verdict] || 0) + 1;
+  }
+  return Object.values(weeks).map((w) => ({ ...w, pct: Math.round((w.right / w.rated) * 100) })).sort((a, b) => b.week.localeCompare(a.week));
+}
+
+export function watchReviews(cb) {
+  return onSnapshot(
+    query(collection(db, "newsReviews"), orderBy("at", "desc"), limit(400)),
+    (snap) => cb(Object.fromEntries(snap.docs.map((d) => [d.id, d.data()]))),
+    () => cb({})
+  );
+}
+export const saveReview = (user, item, verdict) =>
+  setDoc(doc(db, "newsReviews", reviewId(item)), {
+    kind: item.kind,
+    verdict,
+    title: String(item.title || "").slice(0, 200),
+    week: weekOf(Date.now()),
+    by: user.uid,
+    at: serverTimestamp(),
+  });
+
+// ---- The one file ----
+const iso = (t) => {
+  const v = t?.toMillis ? t.toMillis() : t instanceof Date ? t.getTime() : t;
+  return typeof v === "number" && v ? new Date(v + 3600e3).toISOString().replace("T", " ").slice(0, 16) : "";
+};
+export const WEEK_COLUMNS = ["What", "When", "Headline", "Outlet", "Type", "Place", "Result", "Why", "Happened", "Rules wanted", "AI said", "AI sure", "Your mark", "Report ID", "Link"].map((label) => ({ label, value: (r) => r[label] ?? "" }));
+
+// runs: the week's runs; marks: { url → AI mark }; health: meta/health.
+export function weekRows({ runs, reports, reviews, marks = [], feedback = [], health = null, now = Date.now() }) {
+  const rows = [];
+  const add = (What, o) => rows.push({ What, ...o });
+  const markBy = new Map(marks.map((m) => [m.url, m]));
+  const from = now - 7 * DAY;
+  for (const s of scores(reviews)) add("Weekly score", { When: s.week, Result: `${s.pct}% right (${s.right} of ${s.rated})`, Why: Object.entries(s.wrong).map(([k, n]) => `${verdictOf(k).label}: ${n}`).join("; ") });
+  for (const [id, x] of Object.entries(health?.issues || {})) add("Problem now", { When: iso(x.since), Result: id, Why: x.text });
+  for (const r of reports) {
+    const at = r.createdAt?.toMillis?.() || 0;
+    if (at < from && !((r.lastUpdate?.at?.toMillis?.() || 0) >= from)) continue;
+    const c = r.source?.casualties || {};
+    add("Report", {
+      When: iso(at),
+      Headline: (r.source?.outlets?.length ? r.source.outlets.map((o) => o.headline) : [r.source?.headline]).filter(Boolean).slice(0, 6).join(" || "),
+      Outlet: (r.source?.outlets || []).map((o) => o.name).join(", "),
+      Type: r.typeValue,
+      Place: r.locationName || r.location,
+      Result: r.mergedInto ? `joined to ${r.mergedInto}` : r.binnedAt ? "in the Bin" : r.source?.record ? "on record" : r.status,
+      Why: [r.binReason, r.lastUpdate?.text, Object.entries(c).filter(([, n]) => n).map(([k, n]) => `${n} ${k}`).join(", "), r.source?.officials?.length && `confirmed by ${r.source.officials.join(", ")}`].filter(Boolean).join(" | "),
+      Happened: r.incidentPrecision && r.incidentPrecision !== "unknown" ? `${iso(r.incidentAt)} (${r.incidentPrecision})` : "not said",
+      "Your mark": reviews[r.id] ? verdictOf(reviews[r.id].verdict)?.label : "",
+      "Report ID": r.id,
+      Link: r.source?.url,
+    });
+  }
+  const seen = new Set();
+  for (const run of runs) {
+    const at = run.at?.toMillis?.() || 0;
+    if (at < from) continue;
+    const once = (kind, s) => s.url && !seen.has(`${kind}${s.url}`) && seen.add(`${kind}${s.url}`);
+    for (const d of run.aiDecisions || []) {
+      if (!once("ai", d)) continue;
+      const m = markBy.get(d.url);
+      add("AI decision", { When: iso(at), Headline: d.title, Outlet: d.outlet, Type: d.final?.category, Place: d.final?.place, Result: d.final?.decision, Why: d.ai?.why, Happened: iso(d.final?.at), "Rules wanted": d.rules?.decision, "AI said": d.ai?.country ? `outside Nigeria (${d.ai.country})` : [d.ai?.incident ? "incident" : "not an incident", d.ai?.phase, d.ai?.kind, d.ai?.where].filter(Boolean).join(", "), "AI sure": `${Math.round((d.ai?.sure || 0) * 100)}%`, "Your mark": m ? [m.verdict, m.should, m.note].filter(Boolean).join(": ") : "", "Report ID": d.id, Link: d.url });
+    }
+    for (const j of run.joined || []) add("Duplicate joined", { When: iso(at), Headline: [j.title, j.into].filter(Boolean).join(" || "), Why: j.why, "Report ID": j.main });
+    for (const [kind, label] of [["near", "Near miss"], ["dropped", "Skipped"]])
+      for (const s of run[kind] || []) if ((kind === "near" || s.category) && once(kind, s)) add(label, { When: iso(at), Headline: s.title, Outlet: s.outlet, Type: s.category, Place: s.place, Result: s.confidence != null ? `score ${s.confidence}` : "", Why: s.reason, "Your mark": reviews[reviewId({ kind: "skipped", url: s.url })] ? verdictOf(reviews[reviewId({ kind: "skipped", url: s.url })].verdict)?.label : "", Link: s.url });
+  }
+  for (const f of feedback) if ((f.at?.toMillis?.() || 0) >= from) add("Your fix", { When: iso(f.at), Headline: f.headline, Outlet: f.outlet, Result: f.kind, Why: [f.fromType && f.toType && `${f.fromType} → ${f.toType}`, f.fromPlace && `was ${f.fromPlace}`].filter(Boolean).join("; "), "Report ID": f.reportId });
+  // How often each source failed over the week.
+  const src = {};
+  const all = { runs: 0, fetched: 0, published: 0, merged: 0, joined: 0, updated: 0, aiAnswered: 0, aiLeft: 0, waiting: 0 };
+  for (const run of runs) {
+    if ((run.at?.toMillis?.() || 0) < from) continue;
+    all.runs += 1;
+    for (const k of Object.keys(all)) if (k !== "runs") all[k] += run.counts?.[k] || 0;
+    for (const f of run.feeds || []) {
+      const x = (src[f.name] ||= { ok: 0, bad: 0, via: 0, stories: 0, error: "" });
+      if (f.ok) x.ok += 1;
+      else Object.assign(x, { bad: x.bad + 1, error: f.error });
+      if (f.via) Object.assign(x, { via: x.via + 1, error: f.directError });
+      x.stories += f.count || 0;
+    }
+  }
+  add("Totals", { Result: Object.entries(all).map(([k, n]) => `${k}: ${n}`).join("; ") });
+  for (const [name, x] of Object.entries(src)) add("Source", { Outlet: name, Result: `${x.ok} runs OK, ${x.bad} failed${x.via ? `, ${x.via} read through Google News` : ""}`, Why: x.error || "" });
+  return rows;
+}
