@@ -12,6 +12,8 @@ export const MAX_UPDATES_PER_PHONE = 3;
 // What there is to tell about this report, or null. key: so the same thing is never sent twice.
 export function changeOf(r, sinceMs) {
   const taken = Boolean(r.binnedAt) && !r.mergedInto;
+  if (r.quietBin) return null; // an old mistake tidied away; nobody needs a message about it now
+  if (r.source?.record) return null; // never sent as an alert
   if (r.status === "false" || r.closedAs === "mistake" || (taken && !DUPLICATE.test(r.binReason || ""))) {
     const own = taken && r.binnedByRole === "reporter" && r.status !== "false";
     return { kind: "correction", key: "correction", text: own ? "The person who reported it took it back. You can ignore the earlier alert." : "This report was checked and removed as wrong or a mistake. You can ignore the earlier alert.", exceptUid: own ? r.userId : null };
