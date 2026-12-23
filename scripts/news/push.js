@@ -65,7 +65,9 @@ export function messageFor(r, areaName, road = false) {
 // reports: open reports; subs: pushSubs docs. Returns [{ token, ids: [sub ids], data }].
 export function planPushes({ reports, subs, lastAt, now }) {
   const fresh = reports.filter((r) => {
-    const t = r.createdMs || ms(r.createdAt);
+    // Posted from a headline alone: waits until it's confirmed, and counts as new from then.
+    if (r.source?.early) return false;
+    const t = Math.max(r.createdMs || ms(r.createdAt), ms(r.source?.confirmedAt));
     return t > lastAt && t > now - FRESH_HOURS * HOUR && SEV[r.severity] && !r.hidden && !r.binnedAt && r.status !== "false" && r.status !== "resolved" && !stillHeld(r, now) && (!ms(r.incidentAt) || ms(r.incidentAt) > now - 24 * HOUR);
   });
   // One phone can have entries from more than one account: send once, to the newest entry.
