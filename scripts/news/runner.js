@@ -5,7 +5,7 @@
 //   publish  stories that pass go straight into the app
 //   log      everything is checked and logged, nothing is published
 //   off      the runner only notes that it ran
-import { assess, classify, compareReports, describeFrom, followUp, learnFrom, linkKey, normalize, skipReason } from "./pipeline.js";
+import { assess, classify, compareReports, describeFrom, findPlace, followUp, learnFrom, linkKey, normalize, skipReason } from "./pipeline.js";
 import { fetchFeeds, fetchGoogleSearch, fetchOfficial, googleArticleId, pool, readArticle } from "./fetch.js";
 import { mightBeIncident } from "./understand.js";
 import { loadGazetteer } from "./gazetteer.js";
@@ -17,6 +17,7 @@ import { badTime, better, fromAi } from "./eventTime.js";
 import { consolidate } from "./consolidate.js";
 import { SAME } from "./match.js";
 import { officialsIn } from "./official.js";
+import { clearHarm, gate, isKnownOutlet, readNote } from "./evidence.js";
 import { heldCase } from "../../src/lib/heldRule.js";
 import { AI, ARTICLE, MAX_AGE_HOURS, MERGE_HOURS, PUBLISH_SCORE, RUNNER_UID, SEEN_DAYS } from "./config.js";
 
@@ -71,6 +72,9 @@ export function reportDoc(r, runId, nowMs) {
       ...(r.officials?.length ? { officials: r.officials } : {}),
       casualties: r.casualties || {},
       readArticle: Boolean(r.readArticle),
+      // Only the headline could be read, or no AI was free: no phone alert until it's confirmed.
+      ...(r.early ? { early: true } : {}),
+      ...(r.pageDate ? { pageDate: new Date(r.pageDate) } : {}),
       confidence: r.confidence,
       matched: r.matched,
       runId,
@@ -87,7 +91,9 @@ const sample = (r) => ({
   reason: cut(r.reason, 120),
   ...(r.category ? { category: r.category } : {}),
   ...(r.confidence != null ? { confidence: r.confidence } : {}),
-  ...(r.place ? { place: r.place.label } : {}),
+  ...(r.place || r.titlePlace ? { place: r.place?.label || r.titlePlace } : {}),
+  ...(r.read ? { read: r.read } : {}),
+  ...(r.pageDate ? { pageDate: r.pageDate } : {}),
   ...(r.ai ? { ai: { sure: r.ai.sure, why: cut(r.ai.why, 100), ...r.ai.raw } } : {}),
   ...(r.aiChanged ? { aiChanged: r.aiChanged } : {}),
 });
@@ -95,7 +101,7 @@ const sample = (r) => ({
 // ---- What the AI said and what came of it, for Admin → News → AI decisions ----
 
 const aiSaid = (h) => ({ ...h.raw, sure: h.sure, why: cut(h.why, 120), ...(h.unsure ? { unsure: true } : {}), ...(h.held ? { held: h.held } : {}), ...(h.same || h.sameStory ? { same: true } : {}) });
-const sideOf = (r) => ({ ...(r.whenPrecision && r.whenPrecision !== "unknown" ? { at: r.at, atPrecision: r.whenPrecision } : {}), decision: r.decision, reason: cut(r.reason, 120), ...(r.category ? { category: r.category } : {}), ...(r.place ? { place: r.place.label } : {}) });
+const sideOf = (r) => ({ ...(r.whenPrecision && r.whenPrecision !== "unknown" ? { at: r.at, atPrecision: r.whenPrecision } : {}), decision: r.decision, reason: cut(r.reason, 120), ...(r.category ? { category: r.category } : {}), ...(r.place || r.titlePlace ? { place: r.place?.label || r.titlePlace } : {}) });
 
 function aiChanges(before, after) {
   const out = [];
@@ -113,26 +119,27 @@ const aiDecision = (before, after, changed, extra = {}) => ({
   ai: aiSaid(after.ai),
   final: sideOf(after),
   changed,
+  ...(after.read ? { read: after.read } : {}),
+  ...(after.pageDate ? { pageDate: after.pageDate } : {}),
   ...(extra.missed ? { missed: true } : {}),
 });
 
 const maybe = async (fn) => (fn ? await fn().catch(() => null) : null);
 
-// Live news reports the AI hasn't read yet, newest first, with their article read again.
-async function recheckList(recent, fetchImpl, cache) {
+// Reports not checked under today's rules yet (CHECK_VERSION), live ones first, then the last week's
+// records, with their article read again. Raise the number when the checks get stricter.
+export const CHECK_VERSION = 2;
+async function recheckList(recent, fetchImpl, cache, now) {
+  const live = (r) => r.status === "unverified" && !r.autoClosedAt;
   const open = recent
-    .filter((r) => r.status === "unverified" && !r.binnedAt && !r.hidden && !r.autoClosedAt && !r.editedAt && !r.source?.requestedBy && !r.source?.aiChecked && r.source?.headline)
-    .sort((a, b) => (b.pubAt || 0) - (a.pubAt || 0))
+    .filter((r) => (live(r) || (r.source?.record && r.status === "resolved" && (r.createdMs || r.source.createdMs || 0) > now - 7 * DAY)) && !r.binnedAt && !r.hidden && !r.editedAt && !r.source?.requestedBy && (r.source?.checked || 0) < CHECK_VERSION && r.source?.headline)
+    .sort((a, b) => live(b) - live(a) || (b.pubAt || 0) - (a.pubAt || 0))
     .slice(0, AI.maxRecheck);
-  return pool(open, ARTICLE.concurrency, async (report) => ({
-    key: `report:${report.id}`,
-    title: report.source.headline,
-    outlet: report.source.outlet || "",
-    publishedAt: report.pubAt || null,
-    summary: "",
-    article: await readArticle({ url: report.source.url }, fetchImpl, cache),
-    report,
-  }));
+  return pool(open, ARTICLE.concurrency, async (report) => {
+    const it = { url: report.source.url };
+    it.article = await readArticle(it, fetchImpl, cache);
+    return { key: `report:${report.id}`, title: report.source.headline, outlet: report.source.outlet || "", publishedAt: report.pubAt || null, summary: "", article: it.article, pageDate: it.pageDate || null, read: readNote(it), report };
+  });
 }
 
 // The admin can tweak these two in the News tab (settings/news); out-of-range values are ignored.
@@ -199,7 +206,7 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
   const isHeld = (r) => Boolean(heldCase(r)) && r.status !== "false" && !r.binnedAt && !r.endedAt && (r.status !== "resolved" || Boolean(r.autoClosedAt) || Boolean(r.source?.record));
   const older = ((await maybe(store.heldReports)) || []).filter((r) => !recent.some((x) => x.id === r.id));
   const existing = [...recent, ...older]
-    .filter((r) => !(r.binnedAt && r.mergedInto)) // joined into another report, which is in the list
+    .filter((r) => !(r.binnedAt && (r.mergedInto || r.binnedBy === RUNNER_UID))) // joined into another report, which is in the list; or its own mistake
     .filter((r) => r.at > now - MERGE_HOURS * 2 * HOUR || (r.source?.record && r.at > now - 45 * DAY) || isHeld(r))
     .map((r) => (r.entry = {
       id: r.id,
@@ -224,6 +231,7 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
       record: Boolean(r.source?.record),
       held: isHeld(r),
       quietClosed: Boolean(r.autoClosedAt),
+      early: Boolean(r.source?.early),
     }));
 
   const gazetteer = loadGazetteer();
@@ -240,6 +248,9 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
     waited.set(linkKey(normalize(w.it, w.outlet).url), w.tries || 1);
   }
   const waiting = [];
+  // The same story from the same outlet, first through Google News and then from its own feed: once is
+  // enough, unless only the headline could be read the first time.
+  const titleKey = (st) => `t${linkKey(`${st.outlet}|${st.title}`.toLowerCase().replace(/[^a-z0-9|]+/g, " ").trim())}`;
   for (const s of sources) for (const it of s.items) items.push({ it, outlet: ["gnews", "official"].includes(s.feed.id) ? { id: it.outletId, name: it.outlet } : s.feed });
   items.sort((a, b) => (Date.parse(a.it.publishedAt) || 0) - (Date.parse(b.it.publishedAt) || 0));
 
@@ -247,10 +258,13 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
   // sign (one incident word), so the article can settle it. Google News links are swapped for
   // the real article address first (remembered between runs).
   const googleCache = { ...(state.googleUrls || {}) };
+  // Google also returns stories from weeks ago: not opened, unless they're about someone still held.
+  const anyHeld = existing.some((e) => e.held);
+  const tooOldToOpen = (st) => Boolean(st.publishedAt) && now - st.publishedAt > (ctx.maxAgeHours + 24) * HOUR && !(anyHeld && /kidnap|abduct|captiv|freed|rescue/i.test(st.title));
   const candidates = items
     .filter(({ it, outlet }) => {
       const st = normalize(it, outlet);
-      return st.url && !seen.has(linkKey(st.url)) && !skipReason(st) && (classify(`${st.title}. ${st.summary}`).score >= 1 || mightBeIncident(st.title));
+      return st.url && !seen.has(linkKey(st.url)) && !seen.has(titleKey(st)) && !tooOldToOpen(st) && !skipReason(st) && (classify(`${st.title}. ${st.summary}`).score >= 1 || mightBeIncident(st.title));
     })
     .slice(-ARTICLE.maxPerRun);
   let googleTried = 0;
@@ -282,7 +296,7 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
     for (const { it, outlet } of items) {
       const st = normalize(it, outlet);
       const key = linkKey(st.url);
-      if (byKey.has(key)) continue;
+      if (byKey.has(key) || seen.has(titleKey(st))) continue;
       const r = assess(it, outlet, ctx);
       const weakMerge = r.decision === "merge" && r.matchScore < SAME;
       if (r.decision === "skip" || (r.decision === "merge" && !weakMerge)) continue;
@@ -295,6 +309,8 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
           if (score >= (e.held ? -2 : 1)) likely.set(e.id, Math.max(score, likely.get(e.id) || 0));
         }
       }
+      // Too old whatever it says: no need to spend the AI on it.
+      if (r.decision === "drop" && /^old:/.test(r.reason || "")) continue;
       const rank = r.decision === "publish" ? 0 : r.decision === "record" ? 2 : r.decision === "near" ? 1 : weakMerge ? 3 : r.category ? 4 : mightBeIncident(r.title) ? 5 : 9;
       if (rank < 9) firstLook.push({ rank, ...story(it, st, key) });
       else if (/not about an incident|no Nigerian place/.test(r.reason || "")) headlines.push({ key, title: st.title });
@@ -302,10 +318,10 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
     firstLook.sort((a, b) => a.rank - b.rank);
     // Live reports posted without the AI (its free allowance had run out, or before it was added):
     // checked once each.
-    if (mode === "publish") for (const r of await recheckList(recent, fetchImpl, googleCache)) firstLook.push({ rank: 6, ...r });
+    if (mode === "publish") for (const r of await recheckList(recent, fetchImpl, googleCache, now)) firstLook.push({ rank: 6, ...r });
   }
   const known = existing.filter((e) => !e.binned).sort((a, b) => (likely.get(b.id) || 0) - (likely.get(a.id) || 0) || (b.pubAt || 0) - (a.pubAt || 0)).slice(0, 20).map((e) => ({ id: e.id, text: `${e.typeValue}, ${e.label || e.placeName}, ${lagosDay(e.at)}: ${e.headlines[0] || ""}` }));
-  const aiOpts = { ai, known, tuning, corrections: provider ? correctionLines((await maybe(store.getAiFeedback)) || [], feedback) : [] };
+  const aiOpts = { ai, now, known, tuning, corrections: provider ? correctionLines((await maybe(store.getAiFeedback)) || [], feedback) : [] };
   const first = await readWithAi(firstLook, { ...aiOpts, headlines });
   const hints = first.hints;
   const aiStats = first.stats;
@@ -338,13 +354,22 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
     if (hint?.sameStory && postedAs.has(hint.sameStory)) hint = { ...hint, same: postedAs.get(hint.sameStory) };
     let r = assess(it, outlet, hint ? { ...ctx, hint } : ctx);
     if (r.decision === "skip") continue;
-    // The AI is on but couldn't read this one yet: it waits for the next run (twice at most), unless
-    // it's critical and the rules are sure.
+    const sameTitle = titleKey(normalize(it, outlet));
+    if (seen.has(sameTitle)) {
+      seenMap[storyKey] = nowSec;
+      continue;
+    }
+    // The AI is on but couldn't read this one yet: it waits for the next run (three times at most),
+    // unless an outlet we follow says in the headline that people were hurt, and the rules are sure.
     const tries = waited.get(storyKey) || 0;
-    if (provider && !hint && !dry && ["publish", "record"].includes(r.decision) && tries < 2 && waiting.length < 40 && !(r.severity === "critical" && r.confidence >= 65 && r.decision === "publish")) {
+    const urgent = r.severity === "critical" && r.confidence >= 65 && r.decision === "publish" && isKnownOutlet(outlet.id) && clearHarm(r.title);
+    if (provider && !hint && !dry && ["publish", "record"].includes(r.decision) && tries < 3 && waiting.length < 40 && !urgent) {
       if (!waiting.some((w) => w.key === storyKey)) waiting.push({ key: storyKey, it: { title: it.title, url: it.url, summary: cut(it.summary || "", 600), publishedAt: it.publishedAt || null, tags: [] }, outlet: { id: outlet.id, name: outlet.name }, tries: tries + 1 });
       continue;
     }
+    // Enough proof to show it to people? (evidence.js)
+    r = { ...gate(r, { it, outlet, hint, provider }), read: it.article || it.readWhy ? readNote(it) : null, pageDate: it.pageDate || null };
+    if (!r.place && (r.category || hint)) r.titlePlace = findPlace(r.title, gazetteer)?.label || null;
     let decision = null;
     if (hint) {
       const before = assess(it, outlet, ctx);
@@ -358,6 +383,10 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
     const key = linkKey(r.url);
     seen.add(key);
     seenMap[key] = nowSec;
+    if (it.article) {
+      seen.add(sameTitle);
+      seenMap[sameTitle] = nowSec;
+    }
     if (it.realUrl) {
       r.realUrl = it.realUrl;
       seen.add(linkKey(it.realUrl));
@@ -368,7 +397,7 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
       const docData = reportDoc({ ...r, outletId: outlet.id, officials: officialsIn(`${it.summary || ""} ${it.article || ""}`) }, runId, now);
       docData.source.outletId = outlet.id;
       const id = mode === "publish" ? await store.newReportId() : `would-${counts.published}`;
-      if (hint) docData.source.aiChecked = true;
+      if (hint) Object.assign(docData.source, { aiChecked: true, checked: CHECK_VERSION });
       if (mode === "publish") {
         writes.push(() => store.addReport(id, docData));
         if (decision) decision.id = id;
@@ -394,6 +423,7 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
         placeName: r.place.name,
         firstOutlet: r.outlet,
         record: r.decision === "record",
+        early: Boolean(r.early),
       });
       if (r.decision === "record") {
         counts.recorded += 1;
@@ -414,6 +444,11 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
       postedAs.set(storyKey, r.into);
       if (decision && !String(r.into).startsWith("would-")) decision.id = r.into;
       const live = mode === "publish" && !String(r.into).startsWith("would-");
+      // Posted from a headline alone: a second outlet, or the article itself, confirms it.
+      if (target?.early && ((target.outletNames.length && !target.outletNames.includes(r.outlet)) || (it.article && hint?.incident))) {
+        target.early = false;
+        if (live && store.confirmReport) writes.push(() => store.confirmReport(r.into));
+      }
       if (target && !target.outletNames.includes(r.outlet)) {
         target.outletNames.push(r.outlet);
         target.outlets += 1;
@@ -469,9 +504,17 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
     const hint = f.report && hints.get(f.key);
     if (!hint) continue;
     // "Not an incident" counts as soon as the AI is as sure as admins ask for; "already over" needs more.
-    const verdict = hint.abroad ? `outside Nigeria (${hint.abroad})` : hint.notIncident ? "not an incident" : hint.sure >= 0.85 && ["outcome", "aftermath"].includes(hint.phase) ? "already over" : null;
+    const pub = f.pageDate && f.pageDate < (f.publishedAt || now) - 36 * HOUR ? f.pageDate : null;
+    const old = pub && (f.report.createdMs || f.report.source?.createdMs || now) - pub > MAX_AGE_HOURS * HOUR ? `an old story, first published ${new Date(pub + HOUR).toUTCString().slice(5, 16)}` : null;
+    const isRecord = Boolean(f.report.source?.record);
+    const verdict = old ? old : hint.abroad ? `outside Nigeria (${hint.abroad})` : hint.notIncident ? "not an incident" : !isRecord && hint.sure >= 0.85 && ["outcome", "aftermath"].includes(hint.phase) ? "already over" : null;
+    // Wrong, not just over: it goes to the Bin, where an admin can bring it back.
+    const wrong = verdict && verdict !== "already over";
+    if (wrong && isRecord && !old && !hint.abroad && hint.sure < 0.9) continue;
     const when = hint.incident && hint.when ? fromAi(hint.when, f.publishedAt || now, `${f.title} ${f.article || ""}`) : null;
     decisions.push({
+      read: f.read,
+      ...(f.pageDate ? { pageDate: f.pageDate } : {}),
       title: cut(f.title, 200),
       url: f.report.source?.url || "",
       outlet: f.report.source?.outlet || "",
@@ -487,8 +530,16 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
       counts.aiClosed += 1;
       log(`AI CLOSE ${f.report.id} (${verdict}: ${hint.why}): ${f.title}`);
     }
+    if (wrong && mode === "publish" && store.binMistake) {
+      writes.push(() => store.binMistake(f.report, `Removed by the news runner: ${verdict}${old || !hint.why ? "" : ` (${hint.why})`}`));
+      continue;
+    }
     if (mode === "publish" && store.finishAiCheck) writes.push(() => store.finishAiCheck(f.report.id, verdict ? `Closed by the news runner after the AI read the story: ${verdict} (${hint.why || "no reason given"}). Reopen it if this is wrong.` : null, when && better(when, { precision: f.report.incidentPrecision }) ? when : null));
   }
+
+  // Mistakes closed under the old rules stayed on view as "Resolved": they belong in the Bin.
+  if (mode === "publish" && store.binMistake)
+    for (const r of recent.filter((x) => x.closedAs === "mistake" && x.status === "resolved" && !x.binnedAt && !x.editedAt).slice(0, 20)) writes.push(() => store.binMistake(r, "Removed by the news runner: it was a mistake, not an incident", true));
 
   // Reports of the same incident that were posted separately become one (consolidate.js).
   let joinedNow = [];
@@ -536,6 +587,7 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
     ok: s.ok,
     count: s.items.length,
     ...(s.notChanged ? { notChanged: true } : {}),
+    ...(s.foreign ? { foreign: s.foreign } : {}),
     ...(s.via ? { via: s.via, directError: s.directError } : {}),
     ...(s.error ? { error: s.error } : {}),
   }));
@@ -619,9 +671,18 @@ export function firestoreStoreFrom({ db, FieldValue, Timestamp }) {
       await db.doc("meta/aiUsage").set(u);
     },
     // The AI has read a live report's story: noted, and closed with a note if it was a mistake.
+    async confirmReport(id) {
+      await db.doc(`incidents/${id}`).update({ "source.early": false, "source.confirmedAt": FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
+    },
+    async binMistake(r, reason, quiet = false) {
+      const b = db.batch();
+      b.update(db.doc(`incidents/${r.id}`), { hidden: true, binnedAt: FieldValue.serverTimestamp(), binnedBy: RUNNER_UID, binnedByRole: "admin", binReason: reason.slice(0, 200), ...(quiet ? { quietBin: true } : {}), binHiddenBefore: Boolean(r.hidden), closedAs: null, "source.checked": CHECK_VERSION, updatedAt: FieldValue.serverTimestamp() });
+      b.set(db.collection("adminLog").doc(), { action: "bin", reportId: r.id, summary: String(r.source?.headline || r.description || "").slice(0, 160), details: reason.slice(0, 300), adminUid: RUNNER_UID, adminName: "News runner", at: FieldValue.serverTimestamp() });
+      await b.commit();
+    },
     async finishAiCheck(id, closeText, when = null) {
       const b = db.batch();
-      b.update(db.doc(`incidents/${id}`), { "source.aiChecked": true, ...(when ? { incidentAt: new Date(when.at), incidentPrecision: when.precision } : {}), ...(closeText ? { status: "resolved", closedAs: "mistake", autoClosedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() } : {}) });
+      b.update(db.doc(`incidents/${id}`), { "source.aiChecked": true, "source.checked": CHECK_VERSION, ...(when ? { incidentAt: new Date(when.at), incidentPrecision: when.precision } : {}), ...(closeText ? { status: "resolved", closedAs: "mistake", autoClosedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() } : {}) });
       if (closeText) b.set(db.collection(`incidents/${id}/updates`).doc(), { text: closeText.slice(0, 280), kind: "status", uid: "auto-close", createdAt: FieldValue.serverTimestamp() });
       await b.commit();
     },
@@ -782,9 +843,11 @@ export function memoryStore(seed = {}) {
     getAiFeedback: async () => s.aiFeedback || [],
     getAiUsage: async () => s.aiUsage || null,
     saveAiUsage: async (u) => void (s.aiUsage = u),
+    confirmReport: async (id) => void Object.assign(s.reports.find((x) => x.id === id).source, { early: false, confirmedAt: Date.now() }),
+    binMistake: async (r, reason) => void Object.assign(s.reports.find((x) => x.id === r.id), { hidden: true, binnedAt: 1, binnedBy: RUNNER_UID, binReason: reason, closedAs: null }),
     finishAiCheck: async (id, text, when) => {
       const r = s.reports.find((x) => x.id === id);
-      r.source.aiChecked = true;
+      Object.assign(r.source, { aiChecked: true, checked: CHECK_VERSION });
       if (when) Object.assign(r, { incidentAt: new Date(when.at), incidentPrecision: when.precision });
       if (text) Object.assign(r, { status: "resolved", autoClosedAt: true, closeText: text });
     },

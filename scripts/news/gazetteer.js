@@ -31,6 +31,8 @@ function nearestState(lat, lng) {
 let cache = null;
 
 const LANDMARKS = [
+  { name: "Igbokoda", kind: "town", state: "Ondo", lat: 6.3503, lng: 4.8042 },
+  { name: "Great Nigeria House", aliases: ["Great Nigeria Insurance building", "Great Nigeria Insurance House", "GNI building", "GNI House"], kind: "hood", state: "Lagos", lat: 6.4549, lng: 3.3897 },
   { name: "Third Mainland Bridge", kind: "hood", state: "Lagos", lat: 6.4985, lng: 3.4013 },
   { name: "Eko Bridge", kind: "hood", state: "Lagos", lat: 6.4635, lng: 3.3863 },
   { name: "Carter Bridge", kind: "hood", state: "Lagos", lat: 6.4677, lng: 3.3907 },

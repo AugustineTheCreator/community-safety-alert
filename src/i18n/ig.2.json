@@ -1,5 +1,4 @@
 {
-"{0} of {1}": "{0} n'ime {1}",
 "Search {0}": "Chọọ {0}",
 "Nothing matches.": "Ọ dịghị ihe dabara.",
 "Name (e.g. Mum)": "Aha (dịka: Mama)",
@@ -484,5 +483,6 @@
 "Update: {0}, {1}": "Mmelite: {0}, {1}",
 "Correction: {0}, {1}": "Mmezi: {0}, {1}",
 "The person who reported it took it back. You can ignore the earlier alert.": "Onye kọrọ ya ewerela ya azụ. Ị nwere ike ileghara ọkwa mbụ anya.",
-"This report was checked and removed as wrong or a mistake. You can ignore the earlier alert.": "Enyochala akụkọ a wee wepụ ya n'ihi na ọ bụghị eziokwu. Ị nwere ike ileghara ọkwa mbụ anya."
+"This report was checked and removed as wrong or a mistake. You can ignore the earlier alert.": "Enyochala akụkọ a wee wepụ ya n'ihi na ọ bụghị eziokwu. Ị nwere ike ileghara ọkwa mbụ anya.",
+"Not confirmed yet. Only one source so far, and its full story couldn't be checked.": "A kwadobeghị ya. Naanị otu ebe ka o si bịa ruo ugbu a, a pụghịkwa ịlele akụkọ ahụ dum."
 }

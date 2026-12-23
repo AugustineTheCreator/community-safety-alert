@@ -389,6 +389,9 @@ export default function ReportDetailPage() {
                 {tr("How does this work?")}
               </button>
             </p>
+            {report.source?.early && (
+              <p className="text-[13px] font-medium text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">{tr("Not confirmed yet. Only one source so far, and its full story couldn't be checked.")}</p>
+            )}
             <ul className="space-y-1.5">
               {newsOutlets(report).map((o) => (
                 <li key={o.url}>

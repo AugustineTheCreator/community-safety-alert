@@ -1,7 +1,8 @@
 // Reading the outlets' feeds and the Google News searches. Each source is fetched at most once
 // per run, with a clear user agent, a 20-second time limit, and "only if changed" headers.
 import { XMLParser } from "fast-xml-parser";
-import { AGENCY_QUERY, ARTICLE, FEEDS, GOOGLE_NEWS, MORE_QUERY, OFFICIAL_QUERIES, USER_AGENT } from "./config.js";
+import { nigerianOutlet, pageDate, saysNigeria } from "./evidence.js";
+import { AGENCY_QUERY, ARTICLE, FEEDS, GOOGLE_NEWS, MORE_QUERIES, OFFICIAL_QUERIES, USER_AGENT } from "./config.js";
 
 const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "@", textNodeName: "#text", cdataPropName: false });
 const asArray = (x) => (x == null ? [] : Array.isArray(x) ? x : [x]);
@@ -111,18 +112,22 @@ async function viaGoogle(f, fetchImpl, error, cache) {
 export async function fetchGoogleSearch(fetchImpl) {
   const feed = { id: "gnews", name: "Google News search" };
   try {
-    const lists = await Promise.all([googleNews(GOOGLE_NEWS.query, fetchImpl), googleNews(AGENCY_QUERY, fetchImpl).catch(() => []), googleNews(MORE_QUERY, fetchImpl).catch(() => [])]);
+    const lists = await Promise.all([googleNews(GOOGLE_NEWS.query, fetchImpl), googleNews(AGENCY_QUERY, fetchImpl).catch(() => []), ...MORE_QUERIES.map((q) => googleNews(q, fetchImpl).catch(() => []))]);
     const seenUrl = new Set();
     const merged = lists.flat().filter((it) => it.url && !seenUrl.has(it.url) && seenUrl.add(it.url));
     const items = merged.map((it) => {
       const known = DOMAIN_NAMES[it.host];
       return { ...it, outlet: known?.name || it.outlet || it.host, outletId: known?.id || it.host || "gnews" };
     });
-    return { feed, ok: true, items };
+    const near = items.filter(aboutNigeria);
+    return { feed, ok: true, items: near, foreign: items.length - near.length };
   } catch (err) {
     return { feed, ok: false, items: [], error: String(err?.message || err).slice(0, 120) };
   }
 }
+// Google's search also returns stories from all over the world. A foreign outlet's headline has to
+// name Nigeria or a Nigerian place, or it isn't even looked at.
+const aboutNigeria = (it) => nigerianOutlet(it, { id: it.outletId, name: it.outlet }) || saysNigeria(it.title);
 
 // Stories where an agency speaks (config.js). Shown as its own source in Admin → News.
 export async function fetchOfficial(fetchImpl) {
@@ -134,7 +139,7 @@ export async function fetchOfficial(fetchImpl) {
   const items = good.flat().filter((it) => it.url && !seenUrl.has(it.url) && seenUrl.add(it.url)).map((it) => {
     const known = DOMAIN_NAMES[it.host];
     return { ...it, outlet: known?.name || it.outlet || it.host, outletId: known?.id || it.host || "official" };
-  });
+  }).filter(aboutNigeria);
   return { feed, ok: true, items };
 }
 
@@ -237,28 +242,40 @@ export async function resolveGoogleNews(url, fetchImpl, cache = {}) {
   return null;
 }
 
-// Reads a story's article: the real address first for Google News links. Sets it.realUrl.
+// Reads a story's article: the real address first for Google News links. Sets it.realUrl,
+// it.pageDate (when the page says it was first published) and, when it can't be read, it.readWhy.
 export async function readArticle(it, fetchImpl, cache = {}) {
   let url = it.url;
   if (googleArticleId(url)) {
     url = await resolveGoogleNews(url, fetchImpl, cache);
-    if (!url) return "";
+    if (!url) {
+      it.readWhy = "Google didn't give the story's address";
+      return "";
+    }
     it.realUrl = url;
   }
-  return fetchArticle(url, fetchImpl);
+  const { text: body, date, why } = await openArticle(url, fetchImpl);
+  if (date) it.pageDate = date;
+  if (!body) it.readWhy = why;
+  return body;
 }
 
 export async function fetchArticle(url, fetchImpl) {
-  if (!url || /news\.google\.com/.test(url)) return "";
+  return (await openArticle(url, fetchImpl)).text;
+}
+async function openArticle(url, fetchImpl) {
+  if (!url || /news\.google\.com/.test(url)) return { text: "", why: "no address" };
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), ARTICLE.timeoutMs);
   try {
     const res = await fetchImpl(url, { headers: { "User-Agent": USER_AGENT, Accept: "text/html" }, signal: ctrl.signal, redirect: "follow" });
-    if (!res.ok || !/html/i.test(res.headers.get("content-type") || "html")) return "";
+    if (!res.ok) return { text: "", why: `the site refused (HTTP ${res.status})` };
+    if (!/html/i.test(res.headers.get("content-type") || "html")) return { text: "", why: "not a normal page" };
     const html = (await res.text()).slice(0, ARTICLE.maxBytes);
-    return extractParagraphs(html);
-  } catch {
-    return "";
+    const body = extractParagraphs(html);
+    return { text: body, date: pageDate(html, res.url || url), ...(body ? {} : { why: "no text found on the page" }) };
+  } catch (err) {
+    return { text: "", why: err?.name === "AbortError" ? "the site was too slow" : "couldn't connect" };
   } finally {
     clearTimeout(t);
   }

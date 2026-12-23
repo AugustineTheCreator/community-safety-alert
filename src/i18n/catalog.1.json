@@ -1264,6 +1264,12 @@
   ]
  },
  {
+  "en": "Not confirmed yet. Only one source so far, and its full story couldn't be checked.",
+  "where": [
+   "pages/ReportDetailPage"
+  ]
+ },
+ {
   "en": "News outlets reported something like this nearby, around the same time. It may be the same incident.",
   "where": [
    "pages/ReportDetailPage"

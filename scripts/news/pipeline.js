@@ -6,6 +6,7 @@ import { CATEGORIES, SKIP_SECTIONS, SKIP_TAGS, STALE } from "./lexicon.js";
 import { MAX_AGE_HOURS, MERGE_HOURS, NEAR_MISS_SCORE, PUBLISH_SCORE } from "./config.js";
 import { understand } from "./understand.js";
 import { better, fromAi, withClock } from "./eventTime.js";
+import { clearHarm } from "./evidence.js";
 import { foreignCountry } from "./foreign.js";
 
 const HOUR = 3600 * 1000;
@@ -50,13 +51,17 @@ export function linkKey(url) {
 }
 
 export function normalize(raw, outlet) {
+  const fed = raw.publishedAt ? new Date(raw.publishedAt).getTime() || null : null;
+  // Google News shows old stories as new. The page's own date wins when it's clearly earlier.
+  const redated = Boolean(raw.pageDate) && (!fed || raw.pageDate < fed - 36 * HOUR);
   return {
     title: stripHtml(raw.title).slice(0, 300),
     summary: stripHtml(raw.summary).slice(0, 600),
     url: canonicalUrl(raw.url),
     outlet: raw.outlet || outlet?.name || "",
     outletId: outlet?.id || raw.outletId || "gnews",
-    publishedAt: raw.publishedAt ? new Date(raw.publishedAt).getTime() || null : null,
+    publishedAt: redated ? raw.pageDate : fed,
+    redated,
     tags: (raw.tags || []).map((t) => stripHtml(t)),
   };
 }
@@ -161,8 +166,9 @@ export function severityOf(category, text, c) {
 // ---- 6. Where? ----
 
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const CONTEXT_BEFORE = "(?:\\bin|\\bat|\\bon|\\bnear|\\baround|\\balong|\\bof|\\bfrom|\\binto|\\bwithin|\\bacross)\\s+(?:the\\s+)?";
-const CONTEXT_AFTER = "\\s+(?:community|area|town|village|local government|LGA|council|axis|junction|market|estate|street|road|expressway|highway|bridge|motor park|park|quarters|settlement|metropolis|city|state)";
+// Either case: headlines Often Capitalise Every Word ("Killing Passerby At Ogba").
+const CONTEXT_BEFORE = "\\b(?:[Ii]n|[Aa]t|[Oo]n|[Nn]ear|[Aa]round|[Aa]long|[Oo]f|[Ff]rom|[Ii]nto|[Ww]ithin|[Aa]cross)\\s+(?:[Tt]he\\s+)?";
+const CONTEXT_AFTER = "\\s+(?:[Cc]ommunity|[Aa]rea|[Tt]own|[Vv]illage|[Ll]ocal [Gg]overnment|LGA|[Cc]ouncil|[Aa]xis|[Jj]unction|[Mm]arket|[Ee]state|[Ss]treet|[Rr]oad|[Ee]xpressway|[Hh]ighway|[Bb]ridge|[Mm]otor [Pp]ark|[Pp]ark|[Qq]uarters|[Ss]ettlement|[Mm]etropolis|[Cc]ity|[Ss]tate)";
 const RANK = { hood: 4, lga: 3, town: 3, state: 1 };
 
 let compiled = null;
@@ -241,7 +247,7 @@ const AMBIGUOUS_LEAD_RE = /^(Plateau|Delta|Rivers|Cross River|Niger)\s*:/;
 const capital = (s) => /^[A-Z]/.test(s);
 // "Bandits abduct wedding guests in Niger": the state, unless the country next door is meant.
 const IN_NIGER = /\bin Niger(?=\s*(?:$|[.,;:–-]))/g;
-const NIGER_STATE_NEWS = /\b(?:bandits?|gunmen|abduct\w*|kidnap\w*|boat|crash\w*|tanker|flood\w*|police|LGA|farmers|villagers|communit(?:y|ies)|Minna|Suleja|Bida|Kontagora|Shiroro|Mariga|Rafi)\b/i;
+const NIGER_STATE_NEWS = /\b(?:bandits?|gunmen|abduct\w*|kidnap\w*|boat|crash\w*|tanker|flood\w*|police|thugs?|vigilant\w*|rally|campaign|APC|PDP|NDC|ADC|governor|LGA|farmers|villagers|communit(?:y|ies)|Minna|Suleja|Bida|Kontagora|Shiroro|Mariga|Rafi)\b/i;
 const NIGER_COUNTRY = /\b(?:Niger Republic|Republic of Niger|Niamey|Nigeriens?|junta|Agadez|Diffa|Tahoua|Maradi|Zinder)\b/i;
 export function statesInContext(text) {
   if (NIGER_STATE_NEWS.test(text) && !NIGER_COUNTRY.test(text)) text = String(text).replace(IN_NIGER, "in Niger State");
@@ -473,6 +479,13 @@ export function isQuote(title) {
 }
 // What kind of story it is, when it isn't a fresh incident.
 const STORY_KINDS = [
+  // "Solar panels caused Sokoto market fire – NEMA": the finding, not the fire.
+  { re: /\bcaused\b.{0,50}\b(?:fire|explosion|collapse|crash|blast)\b\s*(?:[–—-]|,|:)/i, decision: "near", reason: "about the cause of something that already happened; check before publishing" },
+  { re: /\b(?:recap|top stories|round-?up|reported across nigeria|and other stories|other top stories)\b/i, decision: "drop", reason: "a roundup of several stories" },
+  // "FG names seven terror financiers", "FRSC deploys 1,015 officers", "commissions crash clinic", "decorates 14 officers"
+  { re: /\b(?:names?|sanctions?|designates?|lists?)\b.{0,60}\b(?:financiers?|financing|sponsors?)\b|\bterror(?:ism)? financing\b|\bdeploys? [\d,]+ (?:\w+ )?(?:officers|personnel|men|operatives)\b|\b(?:commissions?|inaugurates?|decorates?|unveils?|launches)\b.{0,60}\b(?:clinic|officers?|stations?|trucks?|cent(?:re|er)s?|vehicles|laborator(?:y|ies))\b|\b(?:security|n\d+(?:\.\d+)?\s?(?:bn|billion)) (?:\w+ )?budget\b/i, decision: "drop", reason: "an announcement, not an incident" },
+  // "US warns of possible Christmas attacks", "Fears of Christmas attacks", "Fresh attacks on Plateau coming", "raise the alarm over"
+  { re: /^fears? of\b|\bwarns? (?:of|against)\b|\b(?:possible|potential(?:ly)?|imminent|planned|looming|impending)\b.{0,40}\b(?:attacks?|violence|terror\w*|invasion)\b|\battacks?\b.{0,30}\b(?:coming|looming|imminent)\b|\bthreat level\b|\bsighted\b|\braises? (?:the )?alarm over\b/i, decision: "near", reason: "a warning, not something that happened; check before publishing" },
   // "Measles kills 119 in 10 months – Report", "42 Nigerians killed every day… – ACLED"
   { re: /\b(?:in|over|within) (?:the )?(?:\d+|past|last|first|two|three|six|ten|twelve) (?:\w+ )?(?:months|years|weeks)\b|\bevery (?:day|week|month|year)\b|\b(?:annually|so far this year|since january)\b|\bin (?:19|20)\d\d\b|[–—-]\s*(?:report|study|survey|data|acled|amnesty|unicef|ncdc|nbs)\s*$/i, decision: "drop", reason: "statistics or a report, not one incident" },
   // "Six months in captivity…", "78 days after…", "500 abducted after 119 days"
@@ -617,7 +630,10 @@ export function assess(raw, outlet, ctx) {
   const u = understand(story.title, [story.summary, firstPara].filter(Boolean).join(" "));
   // The AI reader's verdict (ai.js), when there is one and it's sure: it has read the whole story.
   const hint = ctx.force ? null : ctx.hint || null;
-  if (hint?.notIncident) return { ...base, decision: "drop", reason: `AI: not an incident (${hint.why || "not a report of one"})`, ai: hint, ...(cls.value ? { category: cls.value } : {}) };
+  // The AI says no, but the headline says people were killed or taken, or a place burnt: an admin should
+  // look, so it carries on and ends as a near miss (evidence.js).
+  const doubted = hint?.notIncident && !hint.abroad && hint.raw?.incident === false && clearHarm(story.title);
+  if (hint?.notIncident && !doubted) return { ...base, decision: "drop", reason: `AI: not an incident (${hint.why || "not a report of one"})`, ai: hint, ...(cls.value ? { category: cls.value } : {}) };
   if (hint?.phase) u.phase = hint.phase;
   if (hint?.counts) for (const [k, v] of Object.entries(hint.counts)) if (Number.isFinite(v) && v > (u.counts[k] || 0)) u.counts[k] = v;
   if (!ctx.force && u.not && !(hint?.incident && !hint.noAdd) && !(cls.value && cls.strongHit && !/sport|politics|life event/.test(u.not))) {
@@ -651,10 +667,14 @@ export function assess(raw, outlet, ctx) {
     const fromAi = findPlace(`in ${named}`, ctx.gazetteer, blocked);
     const all = `${text} ${article}`.toLowerCase();
     const inStory = fromAi && [hint.place.split(",")[0], fromAi.name].some((n) => n && n.length > 2 && all.includes(n.toLowerCase()));
-    const better = fromAi && place && (fromAi.state !== place.state || (fromAi.precision !== "state" && fromAi.name !== place.name));
+    // Is it really in this story? The AI reads several at once and can mix up their places.
+    const said = (n) => n && n.length > 2 && all.includes(n.toLowerCase());
+    const grounded = fromAi && (inStory || said(fromAi.state) || !place);
+    const stateSaid = fromAi && said(fromAi.state) && place && !said(place.state);
+    const better = grounded && place && (fromAi.state !== place.state || (fromAi.precision !== "state" && fromAi.name !== place.name));
     if (fromAi && !place) place = { ...fromAi, fromAi: true };
     else if (better && fromAi.state === place.state && place.precision === "state") place = { ...fromAi, fromAi: true };
-    else if (better && inStory && hint.sure >= 0.85) place = { ...fromAi, fromAi: true };
+    else if (better && inStory && (hint.sure >= 0.85 || stateSaid)) place = { ...fromAi, fromAi: true };
   }
   // The article often names the exact place when the headline only names the state.
   if (article && (!place || (place.precision === "state" && !place.fromAi))) {
@@ -668,6 +688,8 @@ export function assess(raw, outlet, ctx) {
       }
     }
   }
+  // Agencies that only work in one state.
+  if (!place && /\b(?:LASTMA|LASEMA|LAWMA)\b/.test(`${text} ${firstPara}`)) place = findPlace("in Lagos", ctx.gazetteer, blocked);
   if (!place) {
     // A serious incident with no place we can put on the map: an admin should know about it.
     const serious = hint?.incident && !hint.noAdd && ["live", "ongoing"].includes(hint.phase) && (u.counts.killed || u.counts.abducted || ["kidnapping", "violence"].includes(cls.value));
@@ -676,7 +698,8 @@ export function assess(raw, outlet, ctx) {
   }
   // The headline's own state wins over one picked up further down the story.
   const titlePlace = findPlace(story.title, ctx.gazetteer, blocked);
-  if (titlePlace && titlePlace.state !== place.state && !(place.fromAi && hint.sure >= 0.9)) place = titlePlace;
+  const titleSays = titlePlace && (titlePlace.precision === "state" || statesInContext(story.title).includes(titlePlace.state));
+  if (titlePlace && titlePlace.state !== place.state && !(place.fromAi && (hint.sure >= 0.9 || !titleSays))) place = titlePlace;
   const maxAge = ctx.maxAgeHours || MAX_AGE_HOURS;
   const publishAt = ctx.publishScore || PUBLISH_SCORE;
   const when = incidentTime(firstPara ? `${text} ${firstPara}` : text, story.publishedAt, now, maxAge);
@@ -687,6 +710,13 @@ export function assess(raw, outlet, ctx) {
     if (!when.stale && now - when.at > maxAge * HOUR) when.stale = `more than ${maxAge} hours old`;
   }
   // Old stories aren't live alerts, but they're still worth keeping on record (below).
+  if (when.stale && story.redated) when.stale = `first published ${new Date(story.publishedAt + HOUR).toUTCString().slice(5, 16)}`;
+  // The AI read that it happened long ago ("on 13 August 2024").
+  const aiDay = hint?.when ? Date.parse(`${hint.when.date}T12:00:00+01:00`) : 0;
+  if (!when.stale && aiDay && (story.publishedAt || now) - aiDay > RECORD_MAX_DAYS * DAY && !(cls.value === "kidnapping" && (ctx.existing || []).some((e) => e.held))) {
+    const named = `${text} ${article}`.includes(hint.when.date.slice(0, 4));
+    return { ...base, decision: named ? "drop" : "near", reason: named ? `old: it happened on ${hint.when.date}` : `the AI thinks it happened on ${hint.when.date}; check the date`, category: cls.value, ai: hint };
+  }
   const stale = when.stale;
   // "about something long past", "about an earlier year": no date to record it under.
   const tooOld = stale && (!when.at || now - when.at > RECORD_MAX_DAYS * DAY);
@@ -738,6 +768,8 @@ export function assess(raw, outlet, ctx) {
   // Before looking for the report it belongs to: an operation against bandits isn't news about the
   // attack people reported nearby.
   if (!ctx.force && isOperation(story.title) && !(c.rescued || c.abducted)) return { ...out, decision: "drop", reason: "a security forces' operation, not an attack on people" };
+  // A warning, roundup or announcement mustn't be added to a real incident because a word matches.
+  if (dup && dup.score < 9 && /announcement|warning|roundup/.test(kind?.reason || "") && !(hint?.incident && hint.same === dup.report.id)) dup = null;
   if (dup) return { ...out, decision: "merge", reason: dup.why, into: dup.report.id, matchScore: dup.score };
   if (tooOld && !ctx.force) return { ...out, decision: "drop", reason: `old: ${stale}` };
   if (ctx.force) return { ...out, decision: "publish", reason: "published by an admin (Publish anyway)" };
@@ -759,7 +791,7 @@ export function assess(raw, outlet, ctx) {
   if (isAftermath(story.title) || u.phase === "aftermath" || /burial/.test(kind?.reason || "")) return recordAs("arrest, court or burial story: on record");
   if (stale) return recordAs(`old (${stale}): on record`);
   const aiLive = hint?.incident && !hint.noAdd && hint.phase === "live" && hint.sure >= 0.85;
-  if ((kind?.decision === "near" && !aiLive) || u.phase === "reaction") {
+  if ((kind?.decision === "near" && (!aiLive || /^about the cause/.test(kind.reason))) || u.phase === "reaction") {
     // A reaction that names what happened ("mourns man killed in Sekona attack") is on record;
     // one that doesn't waits for an admin.
     if (c.killed || c.abducted || c.injured) return recordAs("a reaction to an incident: on record");

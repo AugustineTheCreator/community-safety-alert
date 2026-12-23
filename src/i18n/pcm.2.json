@@ -1,5 +1,4 @@
 {
-"Picture of the report that can be shared": "Picture of the report wey you fit share",
 "Picture inviting people to the app": "Picture wey dey invite people to the app",
 "The message and link go together to any app. The link opens the {0} with live updates; no account needed to view it.{1}": "The message and link dey go together to any app. The link dey open the {0} with live updates; you no need account to see am.{1}",
 " Picture: great for WhatsApp Status.": " Picture: e good for WhatsApp Status.",
@@ -348,5 +347,6 @@
 "Update: {0}, {1}": "Update: {0}, {1}",
 "Correction: {0}, {1}": "Correction: {0}, {1}",
 "The person who reported it took it back. You can ignore the earlier alert.": "The person wey report am don take am back. You fit ignore the first alert.",
-"This report was checked and removed as wrong or a mistake. You can ignore the earlier alert.": "Dem check this report and remove am because e no correct. You fit ignore the first alert."
+"This report was checked and removed as wrong or a mistake. You can ignore the earlier alert.": "Dem check this report and remove am because e no correct. You fit ignore the first alert.",
+"Not confirmed yet. Only one source so far, and its full story couldn't be checked.": "Dem never confirm am. Na only one source dey so far, and we no fit check the full story."
 }

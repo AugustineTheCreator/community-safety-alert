@@ -50,8 +50,12 @@ export const GOOGLE_NEWS = {
 };
 
 // Incidents the first search misses: drownings, robberies, stabbings, mobs, people trapped or missing.
-export const MORE_QUERY =
-  '(drowned OR "robbers attack" OR "stabbed to death" OR "beaten to death" OR "feared dead" OR "burnt to death" OR electrocuted OR "trapped in" OR "goes missing" OR "tanker explosion" OR "killed in" OR "injured in" OR "razed by fire" OR "food poisoning") Nigeria when:1d';
+// Short ones on purpose: a long list of words makes Google ignore "Nigeria" (and read OR as Oregon).
+export const MORE_QUERIES = [
+  'Nigeria (drowned OR "feared dead" OR "burnt to death" OR "stabbed to death") when:1d',
+  'Nigeria ("robbers attack" OR "beaten to death" OR "goes missing" OR electrocuted) when:1d',
+  'Nigeria ("tanker explosion" OR "razed by fire" OR "food poisoning" OR "building collapses") when:1d',
+];
 
 // Statements by the agencies themselves (police, road safety, fire service, NEMA): their own sites
 // are updated too rarely to rely on, so they're found where outlets quote them, plus anything new on
@@ -75,7 +79,7 @@ export const RUNNER_UID = "news-runner";
 export const AI = {
   maxCallsPerRun: 3, // news requests in one run (moderation has its own); 2 more for each extra company, 9 at most
   maxHeadlines: 40, // headlines the rules threw out, scanned for missed incidents
-  maxRecheck: 3, // live reports posted without the AI, checked per run
+  maxRecheck: 5, // reports not checked yet (or checked under older rules), looked at again per run
   timeoutMs: 45000,
   maxRunMs: 240e3, // answers and waiting together, in one run
   articleChars: 1400,
