@@ -12,6 +12,7 @@ import EditReportModal from "./EditReportModal";
 import Sheet from "./shell/Sheet";
 import { downloadCsv, tsDate } from "../lib/csv";
 import { placeLabel, timeAgo } from "../lib/format";
+import { readText } from "../lib/newsReview";
 import { newsOutlets } from "../lib/news";
 import { Bars, DayBars, ExportButton, Section, Tile, card } from "./StatsParts";
 import BulkBar, { SelectAllRow, SelectBox } from "./BulkBar";
@@ -56,6 +57,7 @@ const STORY_COLUMNS = [
   { label: "Outlet", value: (s) => s.outlet || "" },
   { label: "Type", value: (s) => (s.category ? getCategory(s.category).label : "") },
   { label: "Place", value: (s) => s.place || "" },
+  { label: "What it read", value: readText },
   { label: "Score", value: (s) => s.confidence ?? "" },
   { label: "Reason", value: (s) => s.reason || "" },
   { label: "AI: incident?", value: (s) => (s.ai ? (s.ai.incident ? "yes" : "no") : "") },
@@ -101,7 +103,7 @@ function StoryList({ title, items, empty, requests, onPublish }) {
                 <ExternalLink size={12} className="inline ml-1 text-slate-400" aria-hidden="true" />
               </a>
               <p className="text-xs text-slate-500">
-                {[s.outlet, s.category && getCategory(s.category).short, s.place, s.confidence != null && `score ${s.confidence}`, s.reason && !/^score /.test(s.reason) && s.reason, s.ai?.why && `AI: ${s.ai.why}`, s.aiChanged && `(rules alone: ${s.aiChanged})`].filter(Boolean).join(" · ")}
+                {[s.outlet, s.category && getCategory(s.category).short, s.place, s.confidence != null && `score ${s.confidence}`, s.reason && !/^score /.test(s.reason) && s.reason, readText(s), s.ai?.why && `AI: ${s.ai.why}`, s.aiChanged && `(rules alone: ${s.aiChanged})`].filter(Boolean).join(" · ")}
               </p>
               {req && (
                 <p className={`text-xs font-semibold mt-0.5 ${req.status === "failed" ? "text-rose-700" : req.status === "done" ? "text-green-700" : "text-indigo-700"}`}>

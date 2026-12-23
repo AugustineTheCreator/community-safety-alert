@@ -11,6 +11,7 @@ import { isBinned, restoreReport } from "../lib/bin";
 import { whenMs } from "../lib/happenedAt";
 import { happenedText } from "../lib/happened";
 import { CATEGORIES, getCategory } from "../constants/categories";
+import { happenedCell, readText } from "../lib/newsReview";
 import { downloadCsv } from "../lib/csv";
 import { timeAgo } from "../lib/format";
 import Sheet from "./shell/Sheet";
@@ -57,7 +58,10 @@ const COLUMNS = [
   { label: "AI said", value: (d) => saidText(d.ai) },
   { label: "AI: how sure", value: (d) => `${Math.round((d.ai?.sure || 0) * 100)}%` },
   { label: "AI: why", value: (d) => d.ai?.why || "" },
-  { label: "Happened", value: (d) => (d.final?.at ? new Date(d.final.at) : d.report?.incidentPrecision && d.report.incidentPrecision !== "unknown" ? new Date(whenMs(d.report)) : "") },
+  { label: "Happened", value: (d) => (d.final?.at ? happenedCell(d.final.at, d.final.atPrecision) : d.report?.incidentPrecision ? happenedCell(whenMs(d.report), d.report.incidentPrecision) : "") },
+  { label: "Place", value: (d) => d.final?.place || "" },
+  { label: "What it read", value: readText },
+  { label: "Why", value: (d) => d.final?.reason || "" },
   { label: "Report now", value: (d) => reportNow(d.report) },
   { label: "What happened", value: (d) => outcome(d.final?.decision).label },
   { label: "What the AI changed", value: (d) => (d.changed || []).join(", ") },
@@ -129,6 +133,7 @@ function DecisionRow({ d, busy, onRemove, onRight, onWrong, onUndo, onPublish, r
       {happenedText(d.final?.at ? { incidentAt: d.final.at, incidentPrecision: d.final.atPrecision } : d.report) && (
         <p className="text-xs text-slate-600">Happened {happenedText(d.final?.at ? { incidentAt: d.final.at, incidentPrecision: d.final.atPrecision } : d.report)}</p>
       )}
+      {readText(d) && <p className="text-xs text-slate-600 first-letter:uppercase">{readText(d)}</p>}
       {more && <p className="text-xs font-semibold text-indigo-700">Corrected {more}</p>}
       {unused && <p className="text-xs text-amber-800">{unused}</p>}
       <div className="flex flex-wrap items-center gap-2 pt-0.5">

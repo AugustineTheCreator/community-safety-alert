@@ -5,7 +5,7 @@ import { collection, getDocs, limit, orderBy, query } from "firebase/firestore";
 import { ClipboardCheck, Download, ExternalLink } from "lucide-react";
 import { db } from "../firebase";
 import { useAuth } from "../auth/authContext";
-import { SAMPLE, VERDICTS, WEEK_COLUMNS, pickSample, saveReview, scores, verdictOf, watchReviews, weekOf, weekRows } from "../lib/newsReview";
+import { SAMPLE, VERDICTS, WEEK_COLUMNS, pickSample, readText, saveReview, scores, verdictOf, watchReviews, weekOf, weekRows } from "../lib/newsReview";
 import { loadRuns } from "../lib/newsRunner";
 import { applyCorrection } from "../lib/newsFixes";
 import { isBinned } from "../lib/bin";
@@ -67,7 +67,7 @@ function RateSheet({ first, user, onClose, onNotice }) {
         <dl className="text-[13px] grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 bg-slate-50 rounded-xl p-3">
           {(r
             ? [["Type", getCategory(r.typeValue).label], ["Place", placeLabel(r)], ["Happened", happenedText(r) || "the news didn't say"], ["Outlets", newsOutlets(r).map((o) => o.name).join(", ")], ["Now", isBinned(r) ? "in the Bin" : r.source?.record ? "on record" : r.status]]
-            : [["Type", x.category ? getCategory(x.category).label : ""], ["Place", x.place || "not found"], ["Outlet", x.outlet], ["Skipped because", x.reason]]
+            : [["Type", x.category ? getCategory(x.category).label : ""], ["Place", x.place || (/no Nigerian place|doesn.t say where/.test(x.reason || "") ? "none in the story" : "not looked for")], ["What it read", readText(x)], ["Outlet", x.outlet], ["Skipped because", x.reason]]
           ).map(([k, v]) => (
             <div key={k} className="contents">
               <dt className="text-slate-500">{k}</dt>
