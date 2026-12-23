@@ -6,6 +6,14 @@
 import { collection, doc, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc } from "firebase/firestore";
 import { db } from "../firebase";
 
+// What the runner read before deciding, for Admin: "article read (1,240 letters), page dated 13 Aug 2024".
+export const readText = (s) =>
+  [s?.read, s?.pageDate && `page dated ${new Date(s.pageDate + 3600e3).toUTCString().slice(5, 16)}`].filter(Boolean).join(", ");
+// A time only when the story gave one; otherwise just the day.
+export const happenedCell = (at, precision) => {
+  const t = iso(at);
+  return !t ? "" : precision === "time" || !precision ? t : precision === "unknown" ? "not said" : `${t.slice(0, 10)}${precision === "part" ? " (part of the day)" : ""}`;
+};
 const DAY = 864e5;
 export const SAMPLE = { posted: 15, skipped: 5 };
 // posted: what can be wrong with a report. skipped: should it have been posted?
@@ -83,7 +91,7 @@ const iso = (t) => {
   const v = t?.toMillis ? t.toMillis() : t instanceof Date ? t.getTime() : t;
   return typeof v === "number" && v ? new Date(v + 3600e3).toISOString().replace("T", " ").slice(0, 16) : "";
 };
-export const WEEK_COLUMNS = ["What", "When", "Headline", "Outlet", "Type", "Place", "Result", "Why", "Happened", "Rules wanted", "AI said", "AI sure", "Your mark", "Report ID", "Link"].map((label) => ({ label, value: (r) => r[label] ?? "" }));
+export const WEEK_COLUMNS = ["What", "When", "Headline", "Outlet", "Type", "Place", "Result", "Why", "What it read", "Happened", "Rules wanted", "AI said", "AI sure", "Your mark", "Report ID", "Link"].map((label) => ({ label, value: (r) => r[label] ?? "" }));
 
 // runs: the week's runs; marks: { url → AI mark }; health: meta/health.
 export function weekRows({ runs, reports, reviews, marks = [], feedback = [], health = null, now = Date.now() }) {
@@ -105,8 +113,9 @@ export function weekRows({ runs, reports, reviews, marks = [], feedback = [], he
       Place: r.locationName || r.location,
       Result: r.mergedInto ? `joined to ${r.mergedInto}` : r.binnedAt ? "in the Bin" : r.source?.record ? "on record" : r.status,
       Why: [r.binReason, r.lastUpdate?.text, Object.entries(c).filter(([, n]) => n).map(([k, n]) => `${n} ${k}`).join(", "), r.source?.officials?.length && `confirmed by ${r.source.officials.join(", ")}`].filter(Boolean).join(" | "),
-      Happened: r.incidentPrecision && r.incidentPrecision !== "unknown" ? `${iso(r.incidentAt)} (${r.incidentPrecision})` : "not said",
+      Happened: r.incidentPrecision && r.incidentPrecision !== "unknown" ? `${happenedCell(r.incidentAt, r.incidentPrecision)}` : "not said",
       "Your mark": reviews[r.id] ? verdictOf(reviews[r.id].verdict)?.label : "",
+      "What it read": [r.source?.readArticle ? "article read" : r.reporterKind === "news" ? "headline only" : "", r.source?.pageDate && `page dated ${iso(r.source.pageDate).slice(0, 10)}`, r.source?.early && "no phone alert until confirmed"].filter(Boolean).join(", "),
       "Report ID": r.id,
       Link: r.source?.url,
     });
@@ -119,11 +128,11 @@ export function weekRows({ runs, reports, reviews, marks = [], feedback = [], he
     for (const d of run.aiDecisions || []) {
       if (!once("ai", d)) continue;
       const m = markBy.get(d.url);
-      add("AI decision", { When: iso(at), Headline: d.title, Outlet: d.outlet, Type: d.final?.category, Place: d.final?.place, Result: d.final?.decision, Why: d.ai?.why, Happened: iso(d.final?.at), "Rules wanted": d.rules?.decision, "AI said": d.ai?.country ? `outside Nigeria (${d.ai.country})` : [d.ai?.incident ? "incident" : "not an incident", d.ai?.phase, d.ai?.kind, d.ai?.where].filter(Boolean).join(", "), "AI sure": `${Math.round((d.ai?.sure || 0) * 100)}%`, "Your mark": m ? [m.verdict, m.should, m.note].filter(Boolean).join(": ") : "", "Report ID": d.id, Link: d.url });
+      add("AI decision", { When: iso(at), Headline: d.title, Outlet: d.outlet, Type: d.final?.category, Place: d.final?.place, Result: d.final?.decision, Why: d.ai?.why, "What it read": readText(d), Happened: happenedCell(d.final?.at, d.final?.atPrecision), "Rules wanted": d.rules?.decision, "AI said": d.ai?.country ? `outside Nigeria (${d.ai.country})` : [d.ai?.incident ? "incident" : "not an incident", d.ai?.phase, d.ai?.kind, d.ai?.where].filter(Boolean).join(", "), "AI sure": `${Math.round((d.ai?.sure || 0) * 100)}%`, "Your mark": m ? [m.verdict, m.should, m.note].filter(Boolean).join(": ") : "", "Report ID": d.id, Link: d.url });
     }
     for (const j of run.joined || []) add("Duplicate joined", { When: iso(at), Headline: [j.title, j.into].filter(Boolean).join(" || "), Why: j.why, "Report ID": j.main });
     for (const [kind, label] of [["near", "Near miss"], ["dropped", "Skipped"]])
-      for (const s of run[kind] || []) if ((kind === "near" || s.category) && once(kind, s)) add(label, { When: iso(at), Headline: s.title, Outlet: s.outlet, Type: s.category, Place: s.place, Result: s.confidence != null ? `score ${s.confidence}` : "", Why: s.reason, "Your mark": reviews[reviewId({ kind: "skipped", url: s.url })] ? verdictOf(reviews[reviewId({ kind: "skipped", url: s.url })].verdict)?.label : "", Link: s.url });
+      for (const s of run[kind] || []) if ((kind === "near" || s.category) && once(kind, s)) add(label, { When: iso(at), "What it read": readText(s), Headline: s.title, Outlet: s.outlet, Type: s.category, Place: s.place, Result: s.confidence != null ? `score ${s.confidence}` : "", Why: s.reason, "Your mark": reviews[reviewId({ kind: "skipped", url: s.url })] ? verdictOf(reviews[reviewId({ kind: "skipped", url: s.url })].verdict)?.label : "", Link: s.url });
   }
   for (const f of feedback) if ((f.at?.toMillis?.() || 0) >= from) add("Your fix", { When: iso(f.at), Headline: f.headline, Outlet: f.outlet, Result: f.kind, Why: [f.fromType && f.toType && `${f.fromType} → ${f.toType}`, f.fromPlace && `was ${f.fromPlace}`].filter(Boolean).join("; "), "Report ID": f.reportId });
   // How often each source failed over the week.
