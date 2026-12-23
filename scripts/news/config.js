@@ -76,8 +76,17 @@ export const RUNNER_UID = "news-runner";
 //   GEMINI_API_KEY (Google AI Studio, free tier) or GROQ_API_KEY (console.groq.com, free tier).
 // or as a key saved in Admin → Settings → AI reader. AI_MODEL overrides the model. aiClient.js keeps
 // each day's use inside the free limits below.
+// The second check for doubtful stories (settle.js): done by the runner itself, nothing for admins to do.
+export const SETTLE = {
+  post: 70, // how sure (0 to 100) before it's posted
+  perRun: 15, // stories checked again in one run
+  maxCalls: 4, // AI requests for them
+  others: 3, // other outlets' stories opened for each
+  tries: 6, // runs (about 3 hours) before a story nobody confirms is dropped
+};
+
 export const AI = {
-  maxCallsPerRun: 3, // news requests in one run (moderation has its own); 2 more for each extra company, 9 at most
+  maxCallsPerRun: 5, // news requests in one run (moderation has its own); 2 more for each extra company, 11 at most
   maxHeadlines: 40, // headlines the rules threw out, scanned for missed incidents
   maxRecheck: 5, // reports not checked yet (or checked under older rules), looked at again per run
   timeoutMs: 45000,
