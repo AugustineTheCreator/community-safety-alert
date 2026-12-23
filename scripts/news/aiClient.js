@@ -60,7 +60,7 @@ export function createAi({ providers = [], usage = null, fetchImpl = fetch, cloc
   const open = (lane, need, purpose) => {
     const x = of(lane.model);
     const part = share(purpose);
-    return x.until <= clock() && x.req < lane.limits.rpd * part && x.tokens + need <= lane.limits.tpd * part;
+    return need <= Math.max(lane.limits.tpm, 6000) && x.until <= clock() && x.req < lane.limits.rpd * part && x.tokens + need <= lane.limits.tpd * part;
   };
   // People's own reports go to the companies marked private when there's a choice (config.js).
   // News stories are public anyway.
@@ -77,6 +77,17 @@ export function createAi({ providers = [], usage = null, fetchImpl = fetch, cloc
     return list.reduce((n, x) => n + x.tokens, 0);
   };
   const roomNow = (lane, need) => !recent[lane.model]?.length || usedNow(lane) + need <= lane.limits.tpm;
+
+  // Another model than these first, when one is free (for a second opinion).
+  const pick = (free, need, avoid) => {
+    const ready = free.filter((l) => roomNow(l, Math.min(need, l.limits.tpm)));
+    return ready.find((l) => !avoid.includes(l.model)) || ready[0] || free.find((l) => !avoid.includes(l.model)) || free[0];
+  };
+  // Tokens a minute of the model that would answer next.
+  const room = ({ purpose = "news", avoid = [] } = {}) => {
+    const free = lanesFor(purpose).filter((l) => open(l, 6000, purpose));
+    return (free.length ? pick(free, 6000, avoid) : lanes[0])?.limits.tpm || 0;
+  };
 
   // Wait until this model's last minute has room for `need` tokens.
   async function pace(lane, need) {
@@ -125,7 +136,7 @@ export function createAi({ providers = [], usage = null, fetchImpl = fetch, cloc
   }
 
   // One question. Returns { data } (the parsed JSON) or { error }.
-  async function ask(system, user, { maxOut = AI.maxOutput, purpose = "news" } = {}) {
+  async function ask(system, user, { maxOut = AI.maxOutput, purpose = "news", avoid = [] } = {}) {
     if (!on) return { error: "no key" };
     const need = tokensOf(system) + tokensOf(user) + maxOut;
     let error = "quota";
@@ -139,7 +150,7 @@ export function createAi({ providers = [], usage = null, fetchImpl = fetch, cloc
       const free = lanesFor(purpose).filter((l) => !tried.has(l.model) && open(l, need, purpose));
       if (!free.length) break;
       // The best model with room this minute; if none has, wait for the best one.
-      const lane = free.find((l) => roomNow(l, Math.min(need, l.limits.tpm))) || free[0];
+      const lane = pick(free, need, avoid);
       const { model } = lane;
       if (!(await pace(lane, Math.min(need, lane.limits.tpm)))) {
         tried.add(model);
@@ -201,5 +212,5 @@ export function createAi({ providers = [], usage = null, fetchImpl = fetch, cloc
       updatedAt: new Date(clock()),
     };
   };
-  return { on, stats, can, ask, usage: summary, tpm: on ? Math.min(...lanes.map((l) => l.limits.tpm)) : 0, maxCalls: AI.maxCallsPerRun + Math.min(6, 2 * Math.max(0, providers.length - 1)) };
+  return { on, stats, can, ask, room, usage: summary, tpm: on ? Math.min(...lanes.map((l) => l.limits.tpm)) : 0, maxCalls: AI.maxCallsPerRun + Math.min(6, 2 * Math.max(0, providers.length - 1)) };
 }

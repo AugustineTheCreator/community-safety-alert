@@ -80,7 +80,7 @@ export function systemPrompt(tuning, corrections = []) {
 }
 
 const flat = (s, n) => String(s || "").replace(/\s+/g, " ").trim().slice(0, n);
-function storyText(s) {
+export function storyText(s) {
   const art = flat(s.article, AI.articleChars);
   const pub = Number(s.publishedAt) ? new Date(Number(s.publishedAt) + 3600e3) : null;
   const when = pub ? `Published: ${pub.toUTCString().slice(0, 22)} (Nigerian time)${s.outlet ? ` by ${flat(s.outlet, 40)}` : ""}\n` : "";
@@ -154,11 +154,13 @@ export async function readWithAi(stories, opts = {}) {
   const missed = [];
   const system = systemPrompt(tuning, corrections);
   let queue = [...stories];
+  const retried = new Set();
   let scan = tuning.may.add ? headlines.slice(0, AI.maxHeadlines) : [];
-  const roomFor = Math.min(ai.tpm, 14000) - AI.maxOutput - tokensOf(system) - 150;
 
   for (let call = 0; ai.on && (queue.length || scan.length) && call < (opts.maxCalls ?? ai.maxCalls); call += 1) {
     if (!ai.can("news")) break;
+    // As much as the model whose turn it is can take: the big ones read ten stories at once.
+    const roomFor = Math.min(ai.room(), 14000) - AI.maxOutput - tokensOf(system) - 150;
     let room = roomFor;
     const knownText = known.length && queue.length && tuning.may.join ? `KNOWN\n${known.map((k, i) => `K${i + 1}: ${flat(k.text, 130)}`).join("\n")}\n\n` : "";
     room -= tokensOf(knownText);
@@ -186,13 +188,18 @@ export async function readWithAi(stories, opts = {}) {
     }
     counts.asked += batch.length;
     counts.scanned += letters.length;
-    const { data, error } = await ai.ask(system, `TODAY: ${new Date((opts.now || Date.now()) + 3600e3).toUTCString().slice(0, 16)}\n\n${knownText}STORIES\n${text || "(none)\n"}${scanText ? `\nHEADLINES\n${scanText}` : ""}`);
+    const { data, error, model } = await ai.ask(system, `TODAY: ${new Date((opts.now || Date.now()) + 3600e3).toUTCString().slice(0, 16)}\n\n${knownText}STORIES\n${text || "(none)\n"}${scanText ? `\nHEADLINES\n${scanText}` : ""}`);
     if (error) {
       if (error === "quota") {
         counts.asked -= batch.length;
         queue = [...batch, ...queue];
         break;
       }
+      // That model failed: once more, in case another one can.
+      const again = batch.filter((b) => !retried.has(b.key));
+      again.forEach((b) => retried.add(b.key));
+      counts.asked -= again.length;
+      queue = [...again, ...queue];
       continue;
     }
     const answers = Array.isArray(data) ? data : Array.isArray(data.stories) ? data.stories : [];
@@ -200,6 +207,7 @@ export async function readWithAi(stories, opts = {}) {
       const s = batch.find((b) => String(b.id) === String(a?.id).replace(/^#/, ""));
       const h = s && toHint(a, tuning.sure);
       if (!h) continue;
+      h.by = model;
       ground(h, s);
       const same = String(a.same || "").trim();
       const k = /^K(\d+)$/i.exec(same);

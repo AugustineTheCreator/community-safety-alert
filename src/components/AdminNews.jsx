@@ -277,7 +277,10 @@ export default function AdminNews() {
 
   const near = useMemo(() => {
     const seen = new Set();
-    return (runs || []).flatMap((r) => r.near || []).filter((s) => !seen.has(s.url) && seen.add(s.url));
+    // With an AI key, doubtful stories are settled by the runner: only those still open are shown.
+    const latest = (runs || [])[0];
+    const open = latest?.ai ? latest.checking || [] : (runs || []).flatMap((r) => r.near || []);
+    return open.filter((s) => !seen.has(s.url) && seen.add(s.url));
   }, [runs]);
   const dropped = useMemo(() => {
     const seen = new Set();
@@ -365,7 +368,7 @@ export default function AdminNews() {
               hint={`${state.lastCounts?.recorded ? `${state.lastCounts.recorded} past ones on record · ` : ""}${state.lastCounts?.merged ?? 0} added to existing · ${state.lastCounts?.joined ? `${state.lastCounts.joined} duplicates joined · ` : ""}${state.lastCounts?.waiting ? `${state.lastCounts.waiting} waiting for the AI · ` : ""}${state.lastCounts?.updated ?? 0} updated · ${state.lastCounts?.articles ?? 0} articles read${state.lastCounts?.googleTried ? ` (${state.lastCounts.googleResolved ?? 0} of ${state.lastCounts.googleTried} Google News links opened)` : ""}`}
               tone="text-indigo-700"
             />
-            <Tile label="Near misses" value={state.lastCounts?.near ?? 0} hint={`${state.lastCounts?.dropped ?? 0} skipped`} />
+            <Tile label="Being checked" value={state.lastCounts?.checking || state.lastCounts?.near || 0} hint={`${state.lastCounts?.dropped ?? 0} skipped`} />
           </div>
         )}
         {state && (
@@ -462,8 +465,8 @@ export default function AdminNews() {
       />
 
       <Section
-        title="Near misses"
-        subtitle="Looked like incidents but scored below 50, so they weren't published."
+        title="Being checked"
+        subtitle="Doubtful stories. The runner looks for other outlets and asks a second AI, then posts or drops each one within about 3 hours. You don't have to do anything."
         action={
           <div className="flex gap-2">
           <ExportButton label="Export" onClick={() => exportStories("near")} />
@@ -475,7 +478,7 @@ export default function AdminNews() {
         }
       >
         <div className={card}>
-          <StoryList title="Near misses" items={near} empty={runs ? "None in recent runs." : "Loading…"} requests={requestByUrl} onPublish={publishAnyway} />
+          <StoryList title="Being checked" items={near} empty={runs ? "Nothing in doubt right now." : "Loading…"} requests={requestByUrl} onPublish={publishAnyway} />
         </div>
       </Section>
 
@@ -509,7 +512,9 @@ export default function AdminNews() {
                       {r.counts?.recorded > 0 && <span>On record {r.counts.recorded}</span>}
                       <span>Merged {r.counts?.merged ?? 0}</span>
                       {r.counts?.joined > 0 && <span>Duplicates joined {r.counts.joined}</span>}
-                      <span>Near {r.counts?.near ?? 0}</span>
+                      {r.counts?.near > 0 && <span>Near {r.counts.near}</span>}
+                      {r.counts?.checking > 0 && <span>Being checked {r.counts.checking}</span>}
+                      {r.counts?.settled > 0 && <span>Confirmed {r.counts.settled}</span>}
                       {down > 0 && <span className="text-amber-700">{down} source{down === 1 ? "" : "s"} down</span>}
                     </span>
                     {r.mode !== "publish" && <span className="shrink-0 text-xs text-slate-500">{NEWS_MODES.find((m) => m.value === r.mode)?.label || r.mode}</span>}

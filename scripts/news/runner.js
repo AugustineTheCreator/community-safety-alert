@@ -6,7 +6,7 @@
 //   log      everything is checked and logged, nothing is published
 //   off      the runner only notes that it ran
 import { assess, classify, compareReports, describeFrom, findPlace, followUp, learnFrom, linkKey, normalize, skipReason } from "./pipeline.js";
-import { fetchFeeds, fetchGoogleSearch, fetchOfficial, googleArticleId, pool, readArticle } from "./fetch.js";
+import { fetchFeeds, fetchGoogleSearch, fetchOfficial, googleArticleId, pool, readArticle, searchNews } from "./fetch.js";
 import { mightBeIncident } from "./understand.js";
 import { loadGazetteer } from "./gazetteer.js";
 import { aiProviders, cleanTuning, correctionLines, readWithAi } from "./ai.js";
@@ -18,8 +18,9 @@ import { consolidate } from "./consolidate.js";
 import { SAME } from "./match.js";
 import { officialsIn } from "./official.js";
 import { clearHarm, gate, isKnownOutlet, readNote } from "./evidence.js";
+import { saysNo, settle, voteOf } from "./settle.js";
 import { heldCase } from "../../src/lib/heldRule.js";
-import { AI, ARTICLE, MAX_AGE_HOURS, MERGE_HOURS, PUBLISH_SCORE, RUNNER_UID, SEEN_DAYS } from "./config.js";
+import { AI, ARTICLE, MAX_AGE_HOURS, MERGE_HOURS, PUBLISH_SCORE, RUNNER_UID, SEEN_DAYS, SETTLE } from "./config.js";
 
 const HOUR = 3600 * 1000;
 const DAY = 24 * HOUR;
@@ -74,6 +75,7 @@ export function reportDoc(r, runId, nowMs) {
       readArticle: Boolean(r.readArticle),
       // Only the headline could be read, or no AI was free: no phone alert until it's confirmed.
       ...(r.early ? { early: true } : {}),
+      ...(r.proof ? { proof: r.proof, backedBy: r.backedBy || [] } : {}),
       ...(r.pageDate ? { pageDate: new Date(r.pageDate) } : {}),
       confidence: r.confidence,
       matched: r.matched,
@@ -93,6 +95,7 @@ const sample = (r) => ({
   ...(r.confidence != null ? { confidence: r.confidence } : {}),
   ...(r.place || r.titlePlace ? { place: r.place?.label || r.titlePlace } : {}),
   ...(r.read ? { read: r.read } : {}),
+  ...(r.proof ? { proof: r.proof } : {}),
   ...(r.pageDate ? { pageDate: r.pageDate } : {}),
   ...(r.ai ? { ai: { sure: r.ai.sure, why: cut(r.ai.why, 100), ...r.ai.raw } } : {}),
   ...(r.aiChanged ? { aiChanged: r.aiChanged } : {}),
@@ -101,7 +104,7 @@ const sample = (r) => ({
 // ---- What the AI said and what came of it, for Admin → News → AI decisions ----
 
 const aiSaid = (h) => ({ ...h.raw, sure: h.sure, why: cut(h.why, 120), ...(h.unsure ? { unsure: true } : {}), ...(h.held ? { held: h.held } : {}), ...(h.same || h.sameStory ? { same: true } : {}) });
-const sideOf = (r) => ({ ...(r.whenPrecision && r.whenPrecision !== "unknown" ? { at: r.at, atPrecision: r.whenPrecision } : {}), decision: r.decision, reason: cut(r.reason, 120), ...(r.category ? { category: r.category } : {}), ...(r.place || r.titlePlace ? { place: r.place?.label || r.titlePlace } : {}) });
+const sideOf = (r) => ({ ...(r.proof ? { proof: r.proof } : {}), ...(r.whenPrecision && r.whenPrecision !== "unknown" ? { at: r.at, atPrecision: r.whenPrecision } : {}), decision: r.decision, reason: cut(r.reason, 120), ...(r.category ? { category: r.category } : {}), ...(r.place || r.titlePlace ? { place: r.place?.label || r.titlePlace } : {}) });
 
 function aiChanges(before, after) {
   const out = [];
@@ -120,6 +123,7 @@ const aiDecision = (before, after, changed, extra = {}) => ({
   final: sideOf(after),
   changed,
   ...(after.read ? { read: after.read } : {}),
+  ...(after.proof ? { proof: after.proof, backedBy: after.backedBy || [] } : {}),
   ...(after.pageDate ? { pageDate: after.pageDate } : {}),
   ...(extra.missed ? { missed: true } : {}),
 });
@@ -243,9 +247,12 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
   const items = [];
   // Stories that were waiting for the AI (its allowance was used up last time): first in line.
   const waited = new Map();
+  const checking = new Map(); // stories in their second check (settle.js)
   for (const w of state.waiting || []) {
     items.push({ it: { ...w.it }, outlet: w.outlet });
-    waited.set(linkKey(normalize(w.it, w.outlet).url), w.tries || 1);
+    const key = linkKey(normalize(w.it, w.outlet).url);
+    if (w.check) checking.set(key, w.check);
+    else waited.set(key, w.tries || 1);
   }
   const waiting = [];
   // The same story from the same outlet, first through Google News and then from its own feed: once is
@@ -301,6 +308,7 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
       const weakMerge = r.decision === "merge" && r.matchScore < SAME;
       if (r.decision === "skip" || (r.decision === "merge" && !weakMerge)) continue;
       byKey.set(key, { it, outlet, st });
+      if (checking.get(key)?.votes?.length) continue; // already read; the second check takes it from here
       if (r.category && r.place) {
         const mine = { typeValue: r.category, headlines: [r.title], placeKey: r.placeKey, precision: r.place.precision, coords: r.place, casualties: r.casualties, at: r.at, whenPrecision: r.whenPrecision, pubAt: st.publishedAt || now };
         for (const e of existing) {
@@ -335,11 +343,39 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
     Object.assign(aiStats, { lastError: second.stats.lastError, quota: second.stats.quota });
   }
   const missedKeys = new Set(first.missed);
+
+  // The second check: doubtful stories are looked up at other outlets and read by another AI, instead
+  // of waiting for an admin.
+  for (const [k, c] of checking) if (c.hint && !hints.has(k)) hints.set(k, c.hint);
+  const doubtful = (r, hint) => r.decision === "near" && !(hint?.incident === true && !r.held && (hint.phase === "reaction" || /^about the cause/.test(r.reason || "")));
+  // Once in the second check, only enough proof gets it out.
+  const stillDoubtful = (r, key) => (checking.has(key) && ["publish", "record"].includes(r.decision) ? { ...r, decision: "near", held: true, reason: "being checked" } : r);
+  let settled = new Map();
+  if (provider && !dry) {
+    const list = new Map();
+    for (const { it, outlet } of items) {
+      const st = normalize(it, outlet);
+      const key = linkKey(st.url);
+      if (list.has(key) || seen.has(titleKey(st))) continue;
+      const hint = hints.get(key);
+      const was = checking.get(key);
+      // Not read yet and there's time: the first look comes first, on the next run.
+      if (!hint && !was && (waited.get(key) || 0) < 1) continue;
+      const r = stillDoubtful(gate(assess(it, outlet, hint ? { ...ctx, hint } : ctx), { it, outlet, hint, provider }), key);
+      if (!doubtful(r, hint)) continue;
+      list.set(key, { key, title: st.title, summary: st.summary, article: it.article || "", publishedAt: st.publishedAt, outlet: st.outlet, outletId: outlet.id, dated: Boolean(it.pageDate) || isKnownOutlet(outlet.id), votes: was?.votes || (hint ? [voteOf(hint)] : []), hint, had: was?.had || 0, tries: was?.tries || 0, serious: clearHarm(st.title) });
+    }
+    const queue = [...list.values()].sort((a, b) => b.serious - a.serious || a.tries - b.tries);
+    const sameRun = items.map(({ it, outlet }) => ({ ...it, outlet: it.outlet || outlet.name, outletId: outlet.id }));
+    settled = await settle(queue, { ai, tuning, corrections: aiOpts.corrections, known, now, pool: sameRun, search: (q) => searchNews(q, fetchImpl), open: (x) => readArticle(x, fetchImpl, googleCache) });
+    if (settled.size) log(`Second check: ${settled.size} doubtful stories (${queue.length - settled.size} left for the next run)`);
+  }
   if (aiStats.provider) log(`AI reader (${aiStats.provider}): ${aiStats.answered}/${aiStats.asked} answered, ${aiStats.scanned} headlines scanned (${missedKeys.size} worth a look) in ${aiStats.calls} calls${aiStats.errors ? `, ${aiStats.errors} errors (${aiStats.lastError})` : ""}`);
   const decisions = []; // every story the AI read: what the rules wanted, what it said, what happened
   const postedAs = new Map(); // story key → report id, for stories the AI says are the same incident
 
-  const counts = { fetched: items.length, fresh: 0, published: 0, recorded: 0, merged: 0, updated: 0, near: 0, dropped: 0, articles: articlesRead, googleTried, googleResolved, requests: 0, aiAsked: aiStats.asked, aiAnswered: aiStats.answered, aiScanned: aiStats.scanned, aiLeft: aiStats.left, aiChanged: 0, aiErrors: aiStats.errors, aiClosed: 0 };
+  const counts = { fetched: items.length, fresh: 0, published: 0, recorded: 0, merged: 0, updated: 0, near: 0, dropped: 0, articles: articlesRead, googleTried, googleResolved, requests: 0, aiAsked: aiStats.asked, aiAnswered: aiStats.answered, aiScanned: aiStats.scanned, aiLeft: aiStats.left, aiChanged: 0, aiErrors: aiStats.errors, aiClosed: 0, checking: 0, settled: 0 };
+  const checkingNow = [];
   const published = [];
   const recorded = [];
   const merged = [];
@@ -359,16 +395,52 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
       seenMap[storyKey] = nowSec;
       continue;
     }
-    // The AI is on but couldn't read this one yet: it waits for the next run (three times at most),
+    // The AI is on but couldn't read this one yet: it waits for the next run (once: after that the second
+    // check takes it),
     // unless an outlet we follow says in the headline that people were hurt, and the rules are sure.
     const tries = waited.get(storyKey) || 0;
     const urgent = r.severity === "critical" && r.confidence >= 65 && r.decision === "publish" && isKnownOutlet(outlet.id) && clearHarm(r.title);
-    if (provider && !hint && !dry && ["publish", "record"].includes(r.decision) && tries < 3 && waiting.length < 40 && !urgent) {
+    if (provider && !hint && !dry && ["publish", "record"].includes(r.decision) && tries < 1 && !checking.has(storyKey) && waiting.length < 40 && !urgent) {
       if (!waiting.some((w) => w.key === storyKey)) waiting.push({ key: storyKey, it: { title: it.title, url: it.url, summary: cut(it.summary || "", 600), publishedAt: it.publishedAt || null, tags: [] }, outlet: { id: outlet.id, name: outlet.name }, tries: tries + 1 });
       continue;
     }
     // Enough proof to show it to people? (evidence.js)
-    r = { ...gate(r, { it, outlet, hint, provider }), read: it.article || it.readWhy ? readNote(it) : null, pageDate: it.pageDate || null };
+    r = { ...stillDoubtful(gate(r, { it, outlet, hint, provider }), storyKey), read: it.article || it.readWhy ? readNote(it) : null, pageDate: it.pageDate || null };
+    // Doubtful: the second check settles it, now or on one of the next runs.
+    if (provider && !dry && r.decision === "near") {
+      const s = settled.get(storyKey);
+      const was = checking.get(storyKey);
+      // A run in which no AI could read it hardly counts: it isn't dropped unread because one was down.
+      const tries = (was?.tries || 0) + (s ? (s.votes.length ? 1 : 0.25) : 0);
+      const back = (decision, reason) => ({ ...r, decision, reason, ...(s ? { proof: s.proof } : {}) });
+      if (!doubtful(r, hint)) r = back("drop", `${r.reason.replace(/; check before publishing$/, "")} (the AI agrees)`);
+      else if (s && saysNo(s.votes)) r = back("drop", `checked twice: not an incident (${s.why || "the AI says no"})`);
+      else if (s?.abroad) r = back("drop", `outside Nigeria (${s.abroad})`);
+      else {
+        if (s?.hint?.incident && s.proof >= SETTLE.post) {
+          hint = s.hint;
+          // Read with what the other outlets say, so the place and the time can come from them.
+          const more = s.backing.map((x) => `${x.title}. ${x.article || ""}`).join(" ");
+          const again = assess({ ...it, article: [it.article, more].filter(Boolean).join(" ") }, outlet, { ...ctx, hint });
+          if (again.decision !== "near") r = { ...again, read: r.read, pageDate: r.pageDate, proof: s.proof, backedBy: s.backing.map((x) => x.outlet), ...(!it.article && !s.backing.length ? { early: true } : {}) };
+        }
+        if (r.decision === "near") {
+          const last = tries >= SETTLE.tries;
+          if (!last && waiting.length < 60) {
+            if (!waiting.some((w) => w.key === storyKey)) {
+              const keep = JSON.parse(JSON.stringify({ tries, votes: s?.votes || was?.votes || (hint ? [voteOf(hint)] : []), hint: s?.hint || hint || null, had: s?.had || was?.had || 0 }));
+              if (keep.hint) for (const k of ["notSame", "sameStory"]) delete keep.hint[k];
+              waiting.push({ key: storyKey, it: { title: it.title, url: it.url, summary: cut(it.summary || "", 600), publishedAt: it.publishedAt || null, tags: [], ...(it.outlet ? { outlet: it.outlet } : {}), ...(it.host ? { host: it.host } : {}) }, outlet: { id: outlet.id, name: outlet.name }, check: keep });
+              counts.checking += 1;
+              checkingNow.push(sample({ ...back("near", `being checked: ${s ? `${s.proof}% sure so far, needs ${SETTLE.post}%` : "next in line"}`), ai: hint }));
+            }
+            continue;
+          }
+          r = back("drop", `not confirmed after ${Math.ceil(tries)} checks (${s?.proof ?? 0}% sure)`);
+        }
+      }
+      if (["publish", "record", "merge"].includes(r.decision)) counts.settled += 1;
+    }
     if (!r.place && (r.category || hint)) r.titlePlace = findPlace(r.title, gazetteer)?.label || null;
     let decision = null;
     if (hint) {
@@ -605,6 +677,7 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
     merged: merged.slice(0, 40),
     ...(joinedNow.length ? { joined: joinedNow.slice(0, 20) } : {}),
     near: near.slice(0, 30),
+    ...(checkingNow.length ? { checking: checkingNow.slice(0, 40) } : {}),
     dropped: dropped.slice(0, 40),
     dropReasons,
   };
@@ -631,7 +704,7 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
       lastAi: run.ai || null,
       lastFeeds: feedStatus,
       feedCache,
-      waiting: waiting.map((w) => ({ it: w.it, outlet: w.outlet, tries: w.tries })),
+      waiting: waiting.map((w) => ({ it: w.it, outlet: w.outlet, ...(w.check ? { check: w.check } : { tries: w.tries }) })),
       askedPairs: Object.fromEntries(Object.entries(askedPairs).slice(-300)),
       days,
       trackRecord,

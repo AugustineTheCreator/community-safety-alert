@@ -8,7 +8,7 @@ import { db } from "../firebase";
 
 // What the runner read before deciding, for Admin: "article read (1,240 letters), page dated 13 Aug 2024".
 export const readText = (s) =>
-  [s?.read, s?.pageDate && `page dated ${new Date(s.pageDate + 3600e3).toUTCString().slice(5, 16)}`].filter(Boolean).join(", ");
+  [s?.read, s?.proof && `${s.proof}% sure after a second check${s.backedBy?.length ? `, also in ${s.backedBy.join(", ")}` : ""}`, s?.pageDate && `page dated ${new Date(s.pageDate + 3600e3).toUTCString().slice(5, 16)}`].filter(Boolean).join(", ");
 // A time only when the story gave one; otherwise just the day.
 export const happenedCell = (at, precision) => {
   const t = iso(at);
@@ -131,13 +131,13 @@ export function weekRows({ runs, reports, reviews, marks = [], feedback = [], he
       add("AI decision", { When: iso(at), Headline: d.title, Outlet: d.outlet, Type: d.final?.category, Place: d.final?.place, Result: d.final?.decision, Why: d.ai?.why, "What it read": readText(d), Happened: happenedCell(d.final?.at, d.final?.atPrecision), "Rules wanted": d.rules?.decision, "AI said": d.ai?.country ? `outside Nigeria (${d.ai.country})` : [d.ai?.incident ? "incident" : "not an incident", d.ai?.phase, d.ai?.kind, d.ai?.where].filter(Boolean).join(", "), "AI sure": `${Math.round((d.ai?.sure || 0) * 100)}%`, "Your mark": m ? [m.verdict, m.should, m.note].filter(Boolean).join(": ") : "", "Report ID": d.id, Link: d.url });
     }
     for (const j of run.joined || []) add("Duplicate joined", { When: iso(at), Headline: [j.title, j.into].filter(Boolean).join(" || "), Why: j.why, "Report ID": j.main });
-    for (const [kind, label] of [["near", "Near miss"], ["dropped", "Skipped"]])
-      for (const s of run[kind] || []) if ((kind === "near" || s.category) && once(kind, s)) add(label, { When: iso(at), "What it read": readText(s), Headline: s.title, Outlet: s.outlet, Type: s.category, Place: s.place, Result: s.confidence != null ? `score ${s.confidence}` : "", Why: s.reason, "Your mark": reviews[reviewId({ kind: "skipped", url: s.url })] ? verdictOf(reviews[reviewId({ kind: "skipped", url: s.url })].verdict)?.label : "", Link: s.url });
+    for (const [kind, label] of [["near", "Near miss"], ["checking", "Being checked"], ["dropped", "Skipped"]])
+      for (const s of run[kind] || []) if ((kind !== "dropped" || s.category) && once(kind, s)) add(label, { When: iso(at), "What it read": readText(s), Headline: s.title, Outlet: s.outlet, Type: s.category, Place: s.place, Result: s.confidence != null ? `score ${s.confidence}` : "", Why: s.reason, "Your mark": reviews[reviewId({ kind: "skipped", url: s.url })] ? verdictOf(reviews[reviewId({ kind: "skipped", url: s.url })].verdict)?.label : "", Link: s.url });
   }
   for (const f of feedback) if ((f.at?.toMillis?.() || 0) >= from) add("Your fix", { When: iso(f.at), Headline: f.headline, Outlet: f.outlet, Result: f.kind, Why: [f.fromType && f.toType && `${f.fromType} → ${f.toType}`, f.fromPlace && `was ${f.fromPlace}`].filter(Boolean).join("; "), "Report ID": f.reportId });
   // How often each source failed over the week.
   const src = {};
-  const all = { runs: 0, fetched: 0, published: 0, merged: 0, joined: 0, updated: 0, aiAnswered: 0, aiLeft: 0, waiting: 0 };
+  const all = { runs: 0, fetched: 0, published: 0, merged: 0, joined: 0, updated: 0, aiAnswered: 0, aiLeft: 0, waiting: 0, checking: 0, settled: 0 };
   for (const run of runs) {
     if ((run.at?.toMillis?.() || 0) < from) continue;
     all.runs += 1;

@@ -90,6 +90,12 @@ export function parseGoogleNews(xml) {
   });
 }
 
+export async function searchNews(q, fetchImpl) {
+  return (await googleNews(q, fetchImpl)).map((it) => {
+    const known = DOMAIN_NAMES[it.host];
+    return { ...it, outlet: known?.name || it.outlet || it.host, outletId: known?.id || it.host };
+  });
+}
 async function googleNews(q, fetchImpl) {
   const params = new URLSearchParams({ q, ...GOOGLE_NEWS.params });
   const res = await get(`${GOOGLE_NEWS.url}?${params}`, fetchImpl);
