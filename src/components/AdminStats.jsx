@@ -21,6 +21,7 @@ import { Bars, card, DayBars, ExportButton, Section, Tile } from "./StatsParts";
 import StatsUsage from "./StatsUsage";
 import AdminNotice from "./AdminNotice";
 import { PRECISION_LABEL, partOf, timeKnown, whenMs } from "../lib/happenedAt";
+import { ListSkeleton } from "./Skeleton";
 
 function FitAreas({ points }) {
   const map = useMap();
@@ -214,7 +215,7 @@ export default function AdminStats() {
     };
   }, [data, range, level, now, user?.uid, withBin]);
 
-  if (status === "loading") return <p className="text-slate-500">Loading stats…</p>;
+  if (status === "loading") return <ListSkeleton rows={5} text="Loading stats…" />;
   if (status === "error")
     return <Message kind="error">Couldn't load stats. If this is the first time, the new Firestore rules may not be published yet.</Message>;
 
