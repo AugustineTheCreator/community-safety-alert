@@ -1,5 +1,17 @@
 [
  {
+  "en": "As a guest, names and numbers stay on this phone only. Sign in to have them on every phone you use.",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "Saved privately to your account, so they're on every phone you sign in on. Only you can see them.",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
   "en": "Install Safety Alert",
   "where": [
    "components/InstallPrompt"
@@ -429,7 +441,8 @@
  {
   "en": "Crime or theft",
   "where": [
-   "constants/categories"
+   "constants/categories",
+   "lib/cardRule"
   ]
  },
  {
@@ -447,7 +460,8 @@
  {
   "en": "Violence",
   "where": [
-   "constants/categories"
+   "constants/categories",
+   "lib/cardRule"
   ]
  },
  {
@@ -465,7 +479,8 @@
  {
   "en": "Kidnapping / missing",
   "where": [
-   "constants/categories"
+   "constants/categories",
+   "lib/cardRule"
   ]
  },
  {
@@ -484,7 +499,8 @@
   "en": "Road accident",
   "where": [
    "constants/categories",
-   "constants/safety"
+   "constants/safety",
+   "lib/cardRule"
   ]
  },
  {
@@ -502,7 +518,8 @@
  {
   "en": "Flood or storm",
   "where": [
-   "constants/categories"
+   "constants/categories",
+   "lib/cardRule"
   ]
  },
  {
@@ -521,7 +538,8 @@
   "en": "Medical emergency",
   "where": [
    "constants/categories",
-   "constants/safety"
+   "constants/safety",
+   "lib/cardRule"
   ]
  },
  {
@@ -545,7 +563,8 @@
  {
   "en": "Infrastructure hazard",
   "where": [
-   "constants/categories"
+   "constants/categories",
+   "lib/cardRule"
   ]
  },
  {
@@ -557,7 +576,8 @@
  {
   "en": "Suspicious activity",
   "where": [
-   "constants/categories"
+   "constants/categories",
+   "lib/cardRule"
   ]
  },
  {
@@ -1768,10 +1788,9 @@
   ]
  },
  {
-  "en": "Just now",
+  "en": "Incident",
   "where": [
-   "lib/format",
-   "lib/share"
+   "lib/cardRule"
   ]
  },
  {
@@ -1991,7 +2010,7 @@
   ]
  },
  {
-  "en": "It was already over when the news reported it (victims freed or rescued, fire put out).",
+  "en": "It was already over when the news reported it.",
   "where": [
    "lib/news"
   ]
@@ -2784,12 +2803,6 @@
  },
  {
   "en": "Reported {0}",
-  "where": [
-   "lib/share"
-  ]
- },
- {
-  "en": "just now",
   "where": [
    "lib/share"
   ]
