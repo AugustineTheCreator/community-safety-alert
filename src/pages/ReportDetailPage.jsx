@@ -241,8 +241,8 @@ export default function ReportDetailPage() {
         )}
       </div>
       <div className="fixed-layer fixed inset-x-0 bottom-0 z-[800] mx-auto max-w-lg glass border-x-0 sm:border-x border-b-0 sm:rounded-t-[22px] px-4 pt-3 pb-[calc(18px+env(safe-area-inset-bottom))] lg:static lg:max-w-none lg:mx-0 lg:mt-3 lg:transform-none lg:bg-white lg:border lg:rounded-[20px] lg:p-3">
-        <div className="max-w-lg mx-auto grid grid-cols-2 gap-2.5 lg:max-w-none">
-          {mine ? (
+        <div className={`max-w-lg mx-auto grid gap-2.5 lg:max-w-none ${isRecord(report) ? "grid-cols-1" : "grid-cols-2"}`}>
+          {isRecord(report) ? null : mine ? (
             <button
               type="button"
               onClick={async () => {
@@ -288,10 +288,10 @@ export default function ReportDetailPage() {
           <span className="h-[26px] px-2.5 rounded-full text-white text-xs font-semibold inline-flex items-center" style={{ background: cat.colorHex }}>
             {tr(reportTitle(report))}
           </span>
-          <SeverityPill severity={report.severity} showLow size="md" />
+          {!isRecord(report) && <SeverityPill severity={report.severity} showLow size="md" />}
           <StillHeldPill report={report} size="md" />
-          {STATUS_PILL[status] && <span className={`h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center ${STATUS_PILL[status]}`}>{tr(getStatus(status).label)}</span>}
-          {over && status !== "resolved" && status !== "false" && (
+          {STATUS_PILL[status] && !(isRecord(report) && status === "resolved") && <span className={`h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center ${STATUS_PILL[status]}`}>{tr(getStatus(status).label)}</span>}
+          {over && !isRecord(report) && status !== "resolved" && status !== "false" && (
             <span className="h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center bg-slate-200 text-slate-700">{tr("Probably over")}</span>
           )}
           {report.reporterKind === "guest" && status !== "verified" && <span className="h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center bg-amber-100 text-amber-800">{tr("Unverified guest")}</span>}
@@ -304,7 +304,7 @@ export default function ReportDetailPage() {
         </div>
         <div>
           <h1 className="text-[19px] lg:text-[26px] font-bold leading-snug break-words">{report.description}</h1>
-          <p className="mt-1.5 text-[13px] text-slate-600">{tr("{0} · {1} · by {2}", placeLabel(report), timeAgo(report.createdAt), mine ? tr("you") : reporterLabel(report))}</p>
+          <p className="mt-1.5 text-[13px] text-slate-600">{tr("{0} · {1} · by {2}", placeLabel(report), isRecord(report) ? tr("In the news {0}", timeAgo(report.createdAt) === tr("Just now") ? tr("just now") : timeAgo(report.createdAt)) : timeAgo(report.createdAt), mine ? tr("you") : reporterLabel(report))}</p>
           {happenedText(report) && (
             <p className="mt-1 text-[13px] font-semibold text-slate-700 flex items-center gap-1.5">
               <Clock size={14} aria-hidden="true" />
@@ -312,7 +312,7 @@ export default function ReportDetailPage() {
             </p>
           )}
           {report.source?.officials?.length > 0 && <p className="mt-1 text-[13px] text-slate-600">{tr("Officials quoted in the news: {0}", report.source.officials.join(", "))}</p>}
-          {isNews(report) && !isRecord(report) && !happenedText(report) && <p className="mt-1 text-[13px] text-slate-500">{tr("The news didn't say what time it happened.")}</p>}
+          {isNews(report) && !happenedText(report) && <p className="mt-1 text-[13px] text-slate-500">{tr("The news didn't say what time it happened.")}</p>}
           {report.mergedInto && isBinned(report) && (
             <Link to={`/report/${report.mergedInto}`} className="mt-1 inline-block text-[13px] font-semibold text-blue-700 underline">
               {tr("Joined to another report of the same incident. Open it")}
