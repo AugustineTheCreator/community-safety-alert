@@ -1,5 +1,5 @@
 // Safety tab: safety tips, how reporting works, and why to have an account.
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { BadgeCheck, HeartHandshake, Languages, Newspaper, UserRound, UserRoundX } from "lucide-react";
 import { ACCOUNT_REASONS, REPORTING_GUIDE, REPORT_SOURCES, SAFETY_TIPS } from "../constants/safety";
 import { NewsExplainerList } from "../components/NewsExplainer";
@@ -9,7 +9,11 @@ import TabHeader from "../components/shell/TabHeader";
 import { useAuth } from "../auth/authContext";
 import { useAppState } from "../state/appState";
 import { tipOfTheDay } from "../lib/tips";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSeason } from "../lib/seasonSettings";
+import { TIPS } from "../lib/seasonRule";
+import { TIP_ICONS, seasonTitle } from "../lib/seasonIcons";
+import { SeasonMini } from "../components/shell/SeasonArt";
 import { useMyPeople } from "../lib/myPeople";
 import ImSafeSheet from "../components/ImSafeSheet";
 import { ExplainerSection } from "../components/Explainer";
@@ -22,6 +26,44 @@ const SOURCE_ICON = {
   guest: { icon: UserRoundX, tone: "bg-amber-100 text-amber-800" },
   news: { icon: Newspaper, tone: "bg-indigo-100 text-indigo-700" },
 };
+
+// Every tip of the season that's on, and of the local festival.
+function SeasonTips() {
+  const { main, local, season } = useSeason();
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash === "#season") document.getElementById("season")?.scrollIntoView({ block: "start" });
+  }, [hash, season?.id]);
+  const list = [main, local].filter(Boolean);
+  if (!list.length) return null;
+  return (
+    <div id="season" className="space-y-3.5 scroll-mt-5">
+      {list.map((s) => (
+        <section key={s.id} aria-label={s.name} className="rounded-[20px] border p-4" style={{ background: s.color.soft, borderColor: `${s.color.accent}33`, color: s.color.ink }}>
+          <h2 className="text-[15px] font-bold flex items-center gap-2.5">
+            <SeasonMini look={s.look} size={22} />
+            {seasonTitle(s)}
+          </h2>
+          <ul className="mt-3 space-y-3 lg:grid lg:grid-cols-2 lg:gap-x-8 lg:gap-y-3 lg:space-y-0">
+            {s.tips.map((id) => {
+              const t = TIPS[id];
+              const Icon = TIP_ICONS[t.icon];
+              return (
+                <li key={id} className="flex gap-2.5 text-[13px] leading-snug">
+                  <Icon size={18} className="shrink-0 mt-px" style={{ color: s.color.accent }} aria-hidden="true" />
+                  <span>
+                    <span className="block text-sm font-semibold">{tr(t.title)}</span>
+                    {tr(t.text)}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
 
 const TABS = [
   { id: "tips", label: "Safety tips" },
@@ -63,6 +105,7 @@ export default function SafetyPage() {
             <p className="text-[11px] font-semibold uppercase tracking-wide text-white/80">{tr("Tip of the day · {0}", tr(today.title))}</p>
             <p className="mt-1 text-[15px] font-semibold leading-snug">{tr(today.tip)}</p>
           </div>
+          <SeasonTips />
           <ul className="bg-white border border-slate-200 rounded-[20px] overflow-hidden divide-y divide-slate-100 lg:grid lg:grid-cols-2 lg:gap-3 lg:divide-y-0 lg:bg-transparent lg:border-0 lg:rounded-none lg:overflow-visible">
             {SAFETY_TIPS.map((t) => (
               <li key={t.id} className="flex gap-3 px-3.5 py-3 lg:bg-white lg:border lg:border-slate-200 lg:rounded-[18px] lg:p-4">
