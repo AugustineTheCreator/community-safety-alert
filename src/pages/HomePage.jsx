@@ -312,8 +312,8 @@ function Home() {
     );
 
   return (
-    <div className={`max-w-lg mx-auto px-4 pb-nav space-y-3.5 ${season?.look ? "pt-[calc(4px+env(safe-area-inset-top))]" : "pt-[calc(20px+env(safe-area-inset-top))]"}`}>
-      {season && <SeasonStrip look={season.look} className="-mx-4" />}
+    <div className={`max-w-lg mx-auto px-4 pb-nav space-y-3.5 ${season ? "pt-[env(safe-area-inset-top)]" : "pt-[calc(20px+env(safe-area-inset-top))]"}`}>
+      {season && <SeasonStrip look={season.id} className="-mx-4" />}
       {!searching && <TipBanner />}
       {searching ? <HomeSearch onClose={closeSearch} /> : <TopPills onSearch={() => setSearching(true)} />}
       <InstallStrip />
@@ -364,9 +364,9 @@ function DesktopHome({ season, area, local, active, urgent, status, searching, s
   const place = area ? tr(area.label).replace(/, Lagos$/, "") : "";
   return (
     <div className="relative max-w-page mx-auto px-8 pt-8 pb-nav">
-      {season && <SeasonStrip look={season.look} className="absolute inset-x-0 top-0" />}
+      {season && <SeasonStrip look={season.id} className="absolute inset-x-0 top-0" />}
       <TipBanner />
-      <header className={`flex items-center gap-4 mb-6 ${season?.look ? "pt-3" : ""}`}>
+      <header className={`flex items-center gap-4 mb-6 ${season ? "pt-11" : ""}`}>
         <div className="flex-1 min-w-0">
           <h1 className="text-[28px] font-bold leading-tight truncate">{area ? tr("What's happening in {0}", place) : tr("What's happening right now")}</h1>
           <p className="mt-1 text-sm text-slate-600">{tr("Live reports from people and the news, updated as they come in.")}</p>

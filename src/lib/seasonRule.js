@@ -70,42 +70,40 @@ const moon = (what, from, to) => (y) => (MOON[y]?.[what] || []).map((d) => [add(
 const both = (...fns) => (y) => fns.flatMap((f) => f(y));
 
 // ---- The seasons ----
-// look: the small drawing (SeasonArt.jsx). rank: which one shows when two are on. states: only for
+// Each one's drawings are in seasonDrawings.jsx, by id. rank: which one shows when two are on. states: only for
 // people whose area is there. travel: offer "I'm travelling". note: for Admin.
 const GREEN = { accent: "#3B6D11", soft: "#EAF3DE", ink: "#27500A" };
 const FLAG = { accent: "#0B7A43", soft: "#E3F5EA", ink: "#0A4A2A" };
 const NIGHT = { accent: "#534AB7", soft: "#EEEDFE", ink: "#26215C" };
 const GOLD = { accent: "#9A5B08", soft: "#FBF0DC", ink: "#5B3503" };
 const TEAL = { accent: "#0F6E56", soft: "#E1F5EE", ink: "#04342C" };
-const PLAIN = { accent: "#475569", soft: "#EEF1F5", ink: "#1E293B" };
-const FEST = { accent: "#A3391B", soft: "#FBEBE4", ink: "#5A1D0B" };
 
 export const SEASONS = [
-  { id: "christmas", name: "Christmas", title: "Merry Christmas. Celebrate safely.", look: "lights", color: GREEN, rank: 60, travel: true, push: true, on: fixed("12-15", "12-26"), tips: ["daylight", "knockouts", "lockup", "frsc", "scams", "cooking", "park", "crowd", "postlater", "generator"] },
-  { id: "newyear", name: "New Year", title: "Happy New Year. Start it safely.", look: "confetti", color: GOLD, rank: 60, travel: true, push: true, on: fixed("12-27", "01-04"), tips: ["goback", "drink", "lateprayer", "knockouts", "frsc", "rest", "water", "crowd", "generator"] },
-  { id: "ramadan", name: "Ramadan", title: "Ramadan Kareem. Stay safe this month.", look: "lanterns", color: NIGHT, rank: 50, push: true, moon: true, on: (y) => (MOON[y]?.ramadan || []).map((d) => [d, add(d, 27)]), tips: ["sahur", "sunset", "lateprayer", "fasting", "crowd", "cash"] },
-  { id: "eid-el-fitr", name: "Eid-el-Fitr", title: "Eid Mubarak. Celebrate safely.", look: "crescents", color: TEAL, rank: 60, travel: true, push: true, moon: true, on: moon("fitr", -1, 3), tips: ["prayerground", "daylight", "cooking", "children", "frsc", "lockup", "crowd"] },
-  { id: "eid-el-kabir", name: "Eid-el-Kabir", title: "Barka da Sallah. Celebrate safely.", look: "crescents", color: TEAL, rank: 60, travel: true, push: true, moon: true, on: moon("kabir", -4, 3), tips: ["ram", "prayerground", "cooking", "knives", "daylight", "frsc", "children"] },
-  { id: "maulud", name: "Maulud", title: "Happy Maulud. Celebrate safely.", look: "crescents", color: TEAL, rank: 55, moon: true, on: moon("maulud", 0, 2), tips: ["crowd", "closed", "children", "lateprayer"] },
-  { id: "easter", name: "Easter", title: "Happy Easter. Celebrate safely.", look: "palms", color: { accent: "#7A4A9E", soft: "#F4ECFA", ink: "#3F2057" }, rank: 60, travel: true, push: true, on: (y) => [[add(easterSunday(y), -3), add(easterSunday(y), 1)]], tips: ["daylight", "water", "boat", "crowd", "frsc", "lockup", "lateprayer"] },
-  { id: "workers-day", name: "Workers' Day", title: "Happy Workers' Day. Stay safe out there.", look: "bunting", color: FLAG, rank: 40, on: fixed("05-01", "05-01"), tips: ["crowd", "closed", "daylight"] },
-  { id: "childrens-day", name: "Children's Day", title: "Happy Children's Day. Keep them safe.", look: "balloons", color: { accent: "#185FA5", soft: "#E6F1FB", ink: "#042C53" }, rank: 45, push: true, on: fixed("05-26", "05-27"), tips: ["children", "water", "crowd", "closed"] },
-  { id: "democracy-day", name: "Democracy Day", title: "Happy Democracy Day, Nigeria.", look: "bunting", color: FLAG, rank: 45, push: true, on: fixed("06-10", "06-12"), tips: ["crowd", "calm", "closed", "daylight"] },
-  { id: "independence-day", name: "Independence Day", title: "Happy Independence Day, Nigeria.", look: "bunting", color: FLAG, rank: 55, push: true, on: fixed("09-28", "10-02"), tips: ["crowd", "closed", "children", "knockouts", "daylight", "frsc"] },
+  { id: "christmas", name: "Christmas", title: "Merry Christmas. Celebrate safely.", color: GREEN, rank: 60, travel: true, push: true, on: fixed("12-15", "12-26"), tips: ["daylight", "knockouts", "lockup", "frsc", "scams", "cooking", "park", "crowd", "postlater", "generator"] },
+  { id: "newyear", name: "New Year", title: "Happy New Year. Start it safely.", color: { accent: "#4338A5", soft: "#ECEBFD", ink: "#231E63" }, rank: 60, travel: true, push: true, on: fixed("12-27", "01-04"), tips: ["goback", "drink", "lateprayer", "knockouts", "frsc", "rest", "water", "crowd", "generator"] },
+  { id: "ramadan", name: "Ramadan", title: "Ramadan Kareem. Stay safe this month.", color: NIGHT, rank: 50, push: true, moon: true, on: (y) => (MOON[y]?.ramadan || []).map((d) => [d, add(d, 27)]), tips: ["sahur", "sunset", "lateprayer", "fasting", "crowd", "cash"] },
+  { id: "eid-el-fitr", name: "Eid-el-Fitr", title: "Eid Mubarak. Celebrate safely.", color: TEAL, rank: 60, travel: true, push: true, moon: true, on: moon("fitr", -1, 3), tips: ["prayerground", "daylight", "cooking", "children", "frsc", "lockup", "crowd"] },
+  { id: "eid-el-kabir", name: "Eid-el-Kabir", title: "Barka da Sallah. Celebrate safely.", color: { accent: "#1E6B50", soft: "#E6F2EA", ink: "#123D2E" }, rank: 60, travel: true, push: true, moon: true, on: moon("kabir", -4, 3), tips: ["ram", "prayerground", "cooking", "knives", "daylight", "frsc", "children"] },
+  { id: "maulud", name: "Maulud", title: "Happy Maulud. Celebrate safely.", color: { accent: "#0B7468", soft: "#E0F4F1", ink: "#063F39" }, rank: 55, moon: true, on: moon("maulud", 0, 2), tips: ["crowd", "closed", "children", "lateprayer"] },
+  { id: "easter", name: "Easter", title: "Happy Easter. Celebrate safely.", color: { accent: "#7A4A9E", soft: "#F4ECFA", ink: "#3F2057" }, rank: 60, travel: true, push: true, on: (y) => [[add(easterSunday(y), -3), add(easterSunday(y), 1)]], tips: ["daylight", "water", "boat", "crowd", "frsc", "lockup", "lateprayer"] },
+  { id: "workers-day", name: "Workers' Day", title: "Happy Workers' Day. Stay safe out there.", color: { accent: "#185FA5", soft: "#E6F1FB", ink: "#0B2F57" }, rank: 40, on: fixed("05-01", "05-01"), tips: ["crowd", "closed", "daylight"] },
+  { id: "childrens-day", name: "Children's Day", title: "Happy Children's Day. Keep them safe.", color: { accent: "#185FA5", soft: "#E6F1FB", ink: "#042C53" }, rank: 45, push: true, on: fixed("05-26", "05-27"), tips: ["children", "water", "crowd", "closed"] },
+  { id: "democracy-day", name: "Democracy Day", title: "Happy Democracy Day, Nigeria.", color: FLAG, rank: 45, push: true, on: fixed("06-10", "06-12"), tips: ["crowd", "calm", "closed", "daylight"] },
+  { id: "independence-day", name: "Independence Day", title: "Happy Independence Day, Nigeria.", color: FLAG, rank: 55, push: true, on: fixed("09-28", "10-02"), tips: ["crowd", "closed", "children", "knockouts", "daylight", "frsc"] },
   // Neutral: no party colours, no names. Dates from INEC's calendar (inecnigeria.org/elections/calendar).
-  { id: "elections", name: "Elections", title: "Election period. Stay safe and peaceful.", look: null, color: PLAIN, rank: 90, push: true, on: (y) => (y === 2027 ? [["2027-01-11", "2027-01-18"], ["2027-02-01", "2027-02-07"]] : []), tips: ["calm", "movement", "rumours", "voting", "crowd"], note: "INEC's dates for 2027. Move them here if INEC changes them." },
-  { id: "harmattan", name: "Harmattan", title: "Harmattan is here. Watch for fire and dust.", look: "dust", color: GOLD, rank: 10, on: fixed("12-01", "02-28"), tips: ["bush", "dust", "dryair", "sockets", "generator"] },
+  { id: "elections", name: "Elections", title: "Election period. Stay safe and peaceful.", color: { accent: "#5B4B9A", soft: "#EFEFF5", ink: "#1E293B" }, rank: 90, push: true, on: (y) => (y === 2027 ? [["2027-01-11", "2027-01-18"], ["2027-02-01", "2027-02-07"]] : []), tips: ["calm", "movement", "rumours", "voting", "crowd"], note: "INEC's dates for 2027. Move them here if INEC changes them." },
+  { id: "harmattan", name: "Harmattan", title: "Harmattan is here. Watch for fire and dust.", color: GOLD, rank: 10, on: fixed("12-01", "02-28"), tips: ["bush", "dust", "dryair", "sockets", "generator"] },
   // Local festivals: only for people whose area is in these states.
-  { id: "calabar-carnival", name: "Calabar Carnival", look: "beads", color: FEST, local: true, states: ["Cross River"], on: fixed("12-20", "12-31"), tips: ["closed", "crowd", "children", "cash"] },
-  { id: "igue", name: "Igue Festival", look: "beads", color: FEST, local: true, states: ["Edo"], on: fixed("12-20", "12-31"), tips: ["closed", "masks", "crowd"] },
-  { id: "durbar", name: "Durbar", look: "beads", color: FEST, local: true, moon: true, states: ["Kano", "Katsina", "Kaduna", "Kwara", "Kebbi", "Sokoto", "Bauchi"], on: both(moon("fitr", 0, 3), moon("kabir", 0, 3)), tips: ["horses", "closed", "crowd", "children"] },
-  { id: "ojude-oba", name: "Ojude Oba", look: "beads", color: FEST, local: true, moon: true, states: ["Ogun"], on: moon("kabir", 1, 3), tips: ["horses", "closed", "crowd", "cash"] },
-  { id: "osun-osogbo", name: "Osun-Osogbo Festival", look: "beads", color: FEST, local: true, states: ["Osun"], on: fixed("08-01", "08-20"), tips: ["water", "closed", "crowd", "cash"], note: "Held in August; set the exact days when they're announced." },
-  { id: "new-yam", name: "New Yam Festival", look: "beads", color: FEST, local: true, states: ["Anambra", "Enugu", "Imo", "Abia", "Ebonyi"], on: fixed("08-01", "08-31"), tips: ["masks", "closed", "crowd", "cooking"], note: "Each town picks its own day, mostly in August." },
-  { id: "olojo", name: "Olojo Festival", look: "beads", color: FEST, local: true, states: ["Osun"], on: fixed("09-20", "10-05"), tips: ["closed", "crowd", "masks"], note: "Late September or early October; set the exact days when they're announced." },
-  { id: "ofala", name: "Ofala Festival", look: "beads", color: FEST, local: true, states: ["Anambra"], on: fixed("10-05", "10-16"), tips: ["closed", "crowd", "cash"], note: "Usually October; set the exact days when they're announced." },
-  { id: "argungu", name: "Argungu Fishing Festival", look: "beads", color: FEST, local: true, states: ["Kebbi"], on: () => [], tips: ["water", "crowd", "closed"], note: "No regular date: it stays hidden until you set one." },
-  { id: "eyo", name: "Eyo Festival", look: "beads", color: FEST, local: true, states: ["Lagos"], on: () => [], tips: ["closed", "masks", "crowd"], note: "Not held every year: it stays hidden until you set dates." },
+  { id: "calabar-carnival", name: "Calabar Carnival", color: { accent: "#A21C7C", soft: "#FCE9F6", ink: "#5B0F45" }, local: true, states: ["Cross River"], on: fixed("12-20", "12-31"), tips: ["closed", "crowd", "children", "cash"] },
+  { id: "igue", name: "Igue Festival", color: { accent: "#A32020", soft: "#FCEAE6", ink: "#5C1313" }, local: true, states: ["Edo"], on: fixed("12-20", "12-31"), tips: ["closed", "masks", "crowd"] },
+  { id: "durbar", name: "Durbar", color: { accent: "#1E40AF", soft: "#E8EEFC", ink: "#172554" }, local: true, moon: true, states: ["Kano", "Katsina", "Kaduna", "Kwara", "Kebbi", "Sokoto", "Bauchi"], on: both(moon("fitr", 0, 3), moon("kabir", 0, 3)), tips: ["horses", "closed", "crowd", "children"] },
+  { id: "ojude-oba", name: "Ojude Oba", color: { accent: "#9B1B50", soft: "#FBE9F0", ink: "#541030" }, local: true, moon: true, states: ["Ogun"], on: moon("kabir", 1, 3), tips: ["horses", "closed", "crowd", "cash"] },
+  { id: "osun-osogbo", name: "Osun-Osogbo Festival", color: { accent: "#0E6B75", soft: "#E2F4F5", ink: "#083F45" }, local: true, states: ["Osun"], on: fixed("08-01", "08-20"), tips: ["water", "closed", "crowd", "cash"], note: "Held in August; set the exact days when they're announced." },
+  { id: "new-yam", name: "New Yam Festival", color: { accent: "#4D7017", soft: "#F0F5E1", ink: "#2E420E" }, local: true, states: ["Anambra", "Enugu", "Imo", "Abia", "Ebonyi"], on: fixed("08-01", "08-31"), tips: ["masks", "closed", "crowd", "cooking"], note: "Each town picks its own day, mostly in August." },
+  { id: "olojo", name: "Olojo Festival", color: { accent: "#4338A5", soft: "#EEEDFB", ink: "#28246B" }, local: true, states: ["Osun"], on: fixed("09-20", "10-05"), tips: ["closed", "crowd", "masks"], note: "Late September or early October; set the exact days when they're announced." },
+  { id: "ofala", name: "Ofala Festival", color: { accent: "#B01A41", soft: "#FDE9ED", ink: "#640D26" }, local: true, states: ["Anambra"], on: fixed("10-05", "10-16"), tips: ["closed", "crowd", "cash"], note: "Usually October; set the exact days when they're announced." },
+  { id: "argungu", name: "Argungu Fishing Festival", color: { accent: "#0B6A9E", soft: "#E3F2FB", ink: "#063D5C" }, local: true, states: ["Kebbi"], on: () => [], tips: ["water", "crowd", "closed"], note: "No regular date: it stays hidden until you set one." },
+  { id: "eyo", name: "Eyo Festival", color: { accent: "#374151", soft: "#F1F3F6", ink: "#1F2937" }, local: true, states: ["Lagos"], on: () => [], tips: ["closed", "masks", "crowd"], note: "Not held every year: it stays hidden until you set dates." },
 ];
 const BY_ID = new Map(SEASONS.map((s) => [s.id, s]));
 export const seasonById = (id) => BY_ID.get(id) || null;

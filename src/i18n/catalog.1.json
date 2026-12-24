@@ -683,6 +683,12 @@
   ]
  },
  {
+  "en": "Play the drawing",
+  "where": [
+   "components/shell/SeasonArt"
+  ]
+ },
+ {
   "en": "Close",
   "where": [
    "components/shell/Sheet",

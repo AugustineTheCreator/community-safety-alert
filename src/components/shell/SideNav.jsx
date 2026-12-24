@@ -35,10 +35,8 @@ export default function SideNav() {
       <Link to="/" className="flex items-center gap-2.5 px-2">
         <span className="relative h-10 w-10 rounded-xl bg-blue-600 text-white flex items-center justify-center">
           <Shield size={22} fill="currentColor" aria-hidden="true" />
-          {season?.look && (
-            <span className="absolute -right-2 -top-2 h-6 w-6 rounded-full bg-white border border-slate-200 flex items-center justify-center">
-              <SeasonMini look={season.look} size={16} />
-            </span>
+          {season && (
+            <SeasonMini look={season.id} size={24} className="absolute -right-1.5 -top-2.5 ring-2 ring-white" />
           )}
         </span>
         <span className="leading-tight">

@@ -11,7 +11,7 @@ export default function TabHeader({ title, subtitle }) {
         <h1 className="text-2xl font-bold leading-tight">{title}</h1>
         {subtitle && <p className="mt-0.5 text-[13px] text-slate-600">{subtitle}</p>}
       </div>
-      {season && <SeasonMini look={season.look} size={26} className="mt-0.5" />}
+      {season && <SeasonMini look={season.id} size={44} />}
     </div>
   );
 }
