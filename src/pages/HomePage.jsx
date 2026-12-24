@@ -16,6 +16,10 @@ import GoogleButton from "../components/shell/GoogleButton";
 import InstallStrip from "../components/InstallPrompt";
 import EmergencyCard from "../components/home/EmergencyCard";
 import WeatherCard from "../components/home/WeatherCard";
+import SeasonCard from "../components/home/SeasonCard";
+import TripCard from "../components/home/TripCard";
+import { SeasonStrip } from "../components/shell/SeasonArt";
+import { useSeason } from "../lib/seasonSettings";
 import { ReportList } from "../components/ReportRow";
 import { Message } from "../components/ui";
 import { tr, trn } from "../i18n";
@@ -234,6 +238,7 @@ function Home() {
   const [safeOpen, setSafeOpen] = useState(false);
   const closeSearch = useCallback(() => setSearching(false), []);
   const desktop = useIsDesktop();
+  const { season } = useSeason();
 
   const urgentBanner = urgent.length > 0 && (
     <div className="bg-orange-50 border border-orange-200 rounded-2xl pl-3.5 pr-2 py-2 flex items-center gap-2.5" role="status">
@@ -290,6 +295,7 @@ function Home() {
   if (desktop)
     return (
       <DesktopHome
+        season={season}
         area={area}
         local={local}
         active={active}
@@ -306,13 +312,16 @@ function Home() {
     );
 
   return (
-    <div className="max-w-lg mx-auto px-4 pt-[calc(20px+env(safe-area-inset-top))] pb-nav space-y-3.5">
+    <div className={`max-w-lg mx-auto px-4 pb-nav space-y-3.5 ${season?.look ? "pt-[calc(4px+env(safe-area-inset-top))]" : "pt-[calc(20px+env(safe-area-inset-top))]"}`}>
+      {season && <SeasonStrip look={season.look} className="-mx-4" />}
       {!searching && <TipBanner />}
       {searching ? <HomeSearch onClose={closeSearch} /> : <TopPills onSearch={() => setSearching(true)} />}
       <InstallStrip />
       <EmergencyCard area={area} />
+      <TripCard />
       <WeatherCard area={area} />
       {urgentBanner}
+      <SeasonCard />
       {safeOpen && <ImSafeSheet report={urgent.length === 1 ? urgent[0] : null} areaLabel={area?.label} onClose={() => setSafeOpen(false)} />}
       {areaCard}
       {status === "loading" && <p className="text-sm text-slate-500 py-4 text-center">{tr("Loading reports…")}</p>}
@@ -347,16 +356,17 @@ function Stat({ icon: Icon, value, label, tone }) {
 
 // Desktop Home: a wide main column (summary tiles and the latest reports) and a side column
 // (emergency, weather, a live map and your area's week).
-function DesktopHome({ area, local, active, urgent, status, searching, setSearching, closeSearch, urgentBanner, areaCard, quiet, safeSheet }) {
+function DesktopHome({ season, area, local, active, urgent, status, searching, setSearching, closeSearch, urgentBanner, areaCard, quiet, safeSheet }) {
   const navigate = useNavigate();
   const [shown, setShown] = useState(10);
   const ongoing = active.filter((r) => !isOver(r)).length;
   const news = local.filter(isNews).length;
   const place = area ? tr(area.label).replace(/, Lagos$/, "") : "";
   return (
-    <div className="max-w-page mx-auto px-8 pt-8 pb-nav">
+    <div className="relative max-w-page mx-auto px-8 pt-8 pb-nav">
+      {season && <SeasonStrip look={season.look} className="absolute inset-x-0 top-0" />}
       <TipBanner />
-      <header className="flex items-center gap-4 mb-6">
+      <header className={`flex items-center gap-4 mb-6 ${season?.look ? "pt-3" : ""}`}>
         <div className="flex-1 min-w-0">
           <h1 className="text-[28px] font-bold leading-tight truncate">{area ? tr("What's happening in {0}", place) : tr("What's happening right now")}</h1>
           <p className="mt-1 text-sm text-slate-600">{tr("Live reports from people and the news, updated as they come in.")}</p>
@@ -389,6 +399,8 @@ function DesktopHome({ area, local, active, urgent, status, searching, setSearch
           )}
           {urgentBanner}
           {safeSheet}
+          <TripCard />
+          <SeasonCard />
           {status === "loading" && <p className="text-sm text-slate-500 py-8 text-center">{tr("Loading reports…")}</p>}
           {status === "error" && <Message kind="error">{tr("Reports can't be loaded right now. Check your connection.")}</Message>}
           {status === "ready" && active.length > 0 && (

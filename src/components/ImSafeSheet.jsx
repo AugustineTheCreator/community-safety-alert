@@ -62,10 +62,10 @@ function AddPerson({ onAdd, onCancel }) {
   );
 }
 
-export default function ImSafeSheet({ report = null, areaLabel = "", counted = null, onUndo = null, manageOnly = false, onClose }) {
+export default function ImSafeSheet({ report = null, areaLabel = "", counted = null, onUndo = null, manageOnly = false, message = null, heading = null, onClose }) {
   const { isGuest } = useAuth();
   const [people, update] = useMyPeople();
-  const [text, setText] = useState(() => safeMessage(report, areaLabel));
+  const [text, setText] = useState(() => message ?? safeMessage(report, areaLabel));
   const [adding, setAdding] = useState(() => manageOnly && people.length === 0);
   const [howOpen, setHowOpen] = useState(false); // the "How does this work?" pop-up
   const [sent, setSent] = useState({});
@@ -77,7 +77,7 @@ export default function ImSafeSheet({ report = null, areaLabel = "", counted = n
   return (
     <Sheet labelledBy="safe-title" onClose={onClose}>
       <h2 id="safe-title" className="text-xl font-bold pr-8">
-        {manageOnly ? tr("My people") : tr("Tell your people you're safe")}
+        {manageOnly ? tr("My people") : heading || tr("Tell your people you're safe")}
       </h2>
       <p className="mt-1 text-sm text-slate-600">
         {manageOnly ? tr("The people you tell when you're safe.") : tr("Send it with one tap. Edit the message if you like.")}{" "}

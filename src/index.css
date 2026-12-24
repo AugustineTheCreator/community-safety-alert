@@ -12,6 +12,7 @@
   animation: csa-pulse 1.6s ease-in-out infinite;
 }
 @media (prefers-reduced-motion: reduce) {
+  .season-sway { animation: none; }
   .marker-critical > div { animation: none; }
 }
 
@@ -60,6 +61,9 @@ body { -webkit-tap-highlight-color: transparent; }
 .anim-lift { animation: csa-lift 0.28s cubic-bezier(.4,0,1,1) forwards; }
 @keyframes csa-countdown { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 .tip-countdown { animation-name: csa-countdown; animation-timing-function: linear; animation-fill-mode: forwards; }
+/* Seasonal drawings (SeasonArt.jsx) sway a little. */
+@keyframes csa-sway { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+.season-sway { animation: csa-sway 2.8s ease-in-out infinite alternate; }
 /* Desktop: pop-ups are windows in the middle of the page, so they fade and grow a little. */
 @keyframes csa-pop { from { transform: scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes csa-pop-out { from { transform: none; opacity: 1; } to { transform: scale(.96); opacity: 0; } }

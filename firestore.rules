@@ -149,7 +149,7 @@ service cloud.firestore {
     match /prefs/{uid} {
       allow get: if isMember() && request.auth.uid == uid;
       allow create, update: if isMember() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['myPeople', 'area', 'watched', 'alertsSeen', 'dailySummary', 'tipsOff', 'language', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['myPeople', 'area', 'watched', 'alertsSeen', 'dailySummary', 'tipsOff', 'seasonsOff', 'language', 'updatedAt'])
         && request.resource.data.updatedAt == request.time
         && (!('myPeople' in request.resource.data) || (request.resource.data.myPeople is list && request.resource.data.myPeople.size() <= 8))
         && (!('watched' in request.resource.data) || request.resource.data.watched == null || (request.resource.data.watched is list && request.resource.data.watched.size() <= 4))
@@ -157,6 +157,7 @@ service cloud.firestore {
         && (!('alertsSeen' in request.resource.data) || request.resource.data.alertsSeen == null || (request.resource.data.alertsSeen is map && request.resource.data.alertsSeen.get('ids', []).size() <= 200))
         && (!('dailySummary' in request.resource.data) || request.resource.data.dailySummary == null || request.resource.data.dailySummary is bool)
         && (!('tipsOff' in request.resource.data) || request.resource.data.tipsOff == null || request.resource.data.tipsOff is bool)
+        && (!('seasonsOff' in request.resource.data) || request.resource.data.seasonsOff == null || request.resource.data.seasonsOff is bool)
         && (!('language' in request.resource.data) || request.resource.data.language == null || (request.resource.data.language is string && request.resource.data.language.size() <= 10));
       allow list, delete: if false;
     }
@@ -280,7 +281,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['action','reportId','summary','details','adminUid','adminName','at','targetUid'])
         && request.resource.data.keys().hasAll(['action','adminUid','at'])
         && request.resource.data.action in ['status','hide','unhide','edit','delete','geocoding',
-                                            'badge','moderator','suspend','unsuspend','move','bin','restore','news','push','languages','moderation','ai']
+                                            'badge','moderator','suspend','unsuspend','move','bin','restore','news','push','languages','moderation','ai','seasons']
         // Moderators can only log the report reviews they're allowed to do.
         && (isAdmin() || request.resource.data.action in ['status','hide','unhide'])
         && (request.resource.data.get('targetUid', null) == null || request.resource.data.targetUid is string)
@@ -413,6 +414,12 @@ service cloud.firestore {
              && request.resource.data.keys().hasOnly(['enabled','autoHide','autoVerify','updatedAt'])
              && request.resource.data.get('autoVerify', true) is bool
              && request.resource.data.enabled is bool && request.resource.data.autoHide is bool)
+          // Festive seasons: switched off ones, and dates admins moved.
+          || (id == 'seasons'
+             && request.resource.data.keys().hasOnly(['enabled','off','dates','updatedAt'])
+             && request.resource.data.enabled is bool
+             && request.resource.data.off is list && request.resource.data.off.size() <= 40
+             && request.resource.data.dates is map && request.resource.data.dates.size() <= 40)
           || (id == 'languages'
              && request.resource.data.keys().hasOnly(['enabled','off','updatedAt'])
              && request.resource.data.enabled is bool

@@ -11,6 +11,7 @@ import { saveLanguageSettings, watchLanguageSettings } from "../lib/languageSett
 import { saveModerationSettings, saveVerifySwitch, watchModerationSettings, watchModerationState, watchVerifyState } from "../lib/moderationSettings";
 import { LANGUAGES } from "../i18n";
 import AiKeySettings from "./AdminAiKey";
+import AdminSeasons from "./AdminSeasons";
 
 const PROVIDER_OPTIONS = [
   {
@@ -544,6 +545,7 @@ export default function AdminSettings({ onNotice }) {
       <LanguageSettings onNotice={onNotice} />
       </div>
       <div className="space-y-4 min-w-0">
+      <AdminSeasons onNotice={onNotice} />
       <PushSettings onNotice={onNotice} />
       <AutoCloseSettings onNotice={onNotice} />
       <NewsLimits onNotice={onNotice} />

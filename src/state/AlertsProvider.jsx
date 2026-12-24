@@ -10,6 +10,7 @@ import { useAuth } from "../auth/authContext";
 import { useAppState } from "./appState";
 import { AlertsContext } from "../lib/alertsContext";
 import { useVisibleReports } from "../lib/useVisibleReports";
+import { dropOldTrips } from "../lib/trip";
 import { getAlertsSeen, getWatched, markAlertsSeen, saveWatched } from "../lib/watch";
 import { tr, trn } from "../i18n";
 import { PREFS_EVENT, startPrefsSync, stopPrefsSync } from "../lib/cloudPrefs";
@@ -156,6 +157,17 @@ export default function AlertsProvider({ children }) {
     saveWatched(list);
     setSavedWatched(list);
   }, []);
+
+  // A trip (I'm travelling) ends by itself when its time is up.
+  useEffect(() => {
+    const check = () => {
+      const left = dropOldTrips(savedWatched);
+      if (left) setWatched(left);
+    };
+    check();
+    const t = setInterval(check, 5 * 60e3);
+    return () => clearInterval(t);
+  }, [savedWatched, setWatched]);
 
   const watchKey = watched.map((w) => `${w.id}:${w.lat.toFixed(2)},${w.lng.toFixed(2)}`).join("|");
   useEffect(() => {

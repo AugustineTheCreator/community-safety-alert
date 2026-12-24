@@ -4,6 +4,7 @@
 // New High and Critical reports since the last check go to every phone whose watched areas
 // include them (not the reporter's own). More than 3 for one phone in one check → one summary.
 import { whatOf as whatLabel } from "../../src/lib/whatRule.js";
+import { cleanSeasonSettings, rangeOn, seasonsOn, tipsOfDay } from "../../src/lib/seasonRule.js";
 import { onRoad } from "../../src/lib/roadRule.js";
 import { planUpdates, updatesStore } from "./updates.js";
 import { stillHeld } from "../../src/lib/heldRule.js";
@@ -161,6 +162,26 @@ export function planDaily({ today, subs }) {
   return out;
 }
 
+// ---- One reminder when a big festive season starts ----
+// Once per season for each phone with notifications on, between 9 am and 8 pm.
+export function seasonDue(state, now, settings) {
+  const h = new Date(now + HOUR).getUTCHours();
+  if (h < 9 || h >= 20) return null;
+  const day = lagosDay(now);
+  const clean = cleanSeasonSettings(settings);
+  const { main } = seasonsOn(day, clean);
+  if (!main?.push) return null;
+  const key = `${main.id}:${rangeOn(main, day, clean).from.slice(0, 7)}`;
+  return (state.seasons || []).includes(key) ? null : { season: main, key, day };
+}
+export function planSeason({ due, subs }) {
+  const tips = tipsOfDay(due.season, due.day);
+  const byToken = new Map();
+  for (const s of subs) if (s.token) byToken.set(s.token, [...(byToken.get(s.token) || []), s.id]);
+  const data = { title: due.season.title, body: cut(tips.map((t) => `${t.title}. ${t.text}`).join(" "), 180), url: `${BASE}safety?source=season#season`, tag: "season" };
+  return [...byToken].map(([token, ids]) => ({ token, ids, data }));
+}
+
 const GONE = new Set(["messaging/registration-token-not-registered", "messaging/invalid-registration-token", "messaging/invalid-argument"]);
 
 // The real sender, using the Firestore/Messaging app the runner already started.
@@ -177,6 +198,9 @@ export async function firestorePusher() {
     },
     async getVapidKey() {
       return (await db.doc("settings/push").get()).data()?.vapidKey || "";
+    },
+    async getSeasons() {
+      return (await db.doc("settings/seasons").get()).data() || null;
     },
     async getToday(sinceMs) {
       const snap = await db.collection("incidents").where("createdAt", ">=", Timestamp.fromMillis(sinceMs)).get();
@@ -240,6 +264,8 @@ export async function pushOnce({ open, pusher, now = Date.now(), log = console.l
   if (updates) messages.push(...updates.messages);
   const daily = dailyDue(state, now);
   if (daily && p.getToday) messages.push(...planDaily({ today: await p.getToday(lagosDayStart(now)), subs: live }));
+  const due = p.getSeasons ? seasonDue(state, now, await p.getSeasons()) : null;
+  if (due) messages.push(...planSeason({ due, subs: live }));
   const results = messages.length ? await p.send(messages) : [];
   if (p.saveSent) {
     // Who was told about which report, so they can be told when it changes.
@@ -256,7 +282,7 @@ export async function pushOnce({ open, pusher, now = Date.now(), log = console.l
   const sent = results.filter((r) => r.ok).length;
   const failed = results.length - sent;
   const otherError = results.find((r) => !r.ok && !GONE.has(r.code))?.code || null;
-  await p.savePushState({ lastAt: now, dailyDay: daily ? lagosDay(now) : state.dailyDay || null, sent, failed, phones: new Set(live.filter((s) => !gone.includes(s.id)).map((s) => s.token)).size, ...(otherError ? { error: otherError } : {}) });
+  await p.savePushState({ lastAt: now, dailyDay: daily ? lagosDay(now) : state.dailyDay || null, seasons: [...(state.seasons || []), ...(due ? [due.key] : [])].slice(-30), sent, failed, phones: new Set(live.filter((s) => !gone.includes(s.id)).map((s) => s.token)).size, ...(otherError ? { error: otherError } : {}) });
   log(`Push: ${live.length} phones, ${messages.length} to send, ${sent} sent, ${failed} failed, ${gone.length + stale.length} removed`);
   return { sent, failed, messages };
 }

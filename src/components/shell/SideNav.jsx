@@ -8,6 +8,8 @@ import { useUnreadAlerts } from "../../lib/useAlerts";
 import { Avatar } from "./TopPills";
 import { isLagos } from "../../lib/area";
 import { tr } from "../../i18n";
+import { useSeason } from "../../lib/seasonSettings";
+import { SeasonMini } from "./SeasonArt";
 
 const LINKS = [
   { to: "/", label: "Home", icon: House, end: true },
@@ -25,13 +27,19 @@ export default function SideNav() {
   const { area, openAreaPicker, openSignIn } = useAppState();
   const navigate = useNavigate();
   const unread = useUnreadAlerts();
+  const { season } = useSeason();
   const report = () => (isGuest ? openSignIn("report", "/new") : navigate("/new"));
 
   return (
     <aside aria-label={tr("Main")} className="hidden lg:flex fixed inset-y-0 left-0 z-[900] w-[264px] flex-col bg-white border-r border-slate-200 px-4 py-5 overflow-y-auto">
       <Link to="/" className="flex items-center gap-2.5 px-2">
-        <span className="h-10 w-10 rounded-xl bg-blue-600 text-white flex items-center justify-center">
+        <span className="relative h-10 w-10 rounded-xl bg-blue-600 text-white flex items-center justify-center">
           <Shield size={22} fill="currentColor" aria-hidden="true" />
+          {season?.look && (
+            <span className="absolute -right-2 -top-2 h-6 w-6 rounded-full bg-white border border-slate-200 flex items-center justify-center">
+              <SeasonMini look={season.look} size={16} />
+            </span>
+          )}
         </span>
         <span className="leading-tight">
           <span className="block text-xs text-slate-500">Community</span>

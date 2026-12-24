@@ -1,318 +1,5 @@
 [
  {
-  "en": "Shown next to the member's name on their reports",
-  "where": [
-   "components/Explainer"
-  ]
- },
- {
-  "en": "Trusted reporter",
-  "where": [
-   "components/Explainer",
-   "constants/explainers"
-  ]
- },
- {
-  "en": "Top reporter this month",
-  "where": [
-   "components/Explainer",
-   "constants/explainers"
-  ]
- },
- {
-  "en": "Picture: a notification on a phone's lock screen",
-  "where": [
-   "components/Explainer"
-  ]
- },
- {
-  "en": "High and Critical only · up to 3 at once · never your own",
-  "where": [
-   "components/Explainer"
-  ]
- },
- {
-  "en": "Community Safety Alert · now",
-  "where": [
-   "components/Explainer"
-  ]
- },
- {
-  "en": "High: Fire near Ikeja",
-  "where": [
-   "components/Explainer"
-  ]
- },
- {
-  "en": "Fire at a shop on Allen Avenue · Allen Avenue, Ikeja",
-  "where": [
-   "components/Explainer"
-  ]
- },
- {
-  "en": "Picture: the three buttons and what each does",
-  "where": [
-   "components/Explainer"
-  ]
- },
- {
-  "en": "counted as confirmed",
-  "where": [
-   "components/Explainer"
-  ]
- },
- {
-  "en": "2 people: it fades",
-  "where": [
-   "components/Explainer"
-  ]
- },
- {
-  "en": "Seems false",
-  "where": [
-   "components/Explainer"
-  ]
- },
- {
-  "en": "moderators check",
-  "where": [
-   "components/Explainer"
-  ]
- },
- {
-  "en": "Picture: an exact pin next to an approximate dashed circle",
-  "where": [
-   "components/Explainer"
-  ]
- },
- {
-  "en": "Approximate area",
-  "where": [
-   "components/Explainer"
-  ]
- },
- {
-  "en": "Exact spot",
-  "where": [
-   "components/Explainer"
-  ]
- },
- {
-  "en": "Picture: what the public sees and what moderators see",
-  "where": [
-   "components/Explainer"
-  ]
- },
- {
-  "en": "Everyone sees",
-  "where": [
-   "components/Explainer"
-  ]
- },
- {
-  "en": "Verified member",
-  "where": [
-   "components/Explainer"
-  ]
- },
- {
-  "en": "Moderators see",
-  "where": [
-   "components/Explainer"
-  ]
- },
- {
-  "en": "Ada Okafor",
-  "where": [
-   "components/Explainer"
-  ]
- },
- {
-  "en": "Got it",
-  "where": [
-   "components/Explainer",
-   "components/InstallPrompt",
-   "components/NewsExplainer"
-  ]
- },
- {
-  "en": "{0} in total",
-  "where": [
-   "components/FullList"
-  ]
- },
- {
-  "en": "{0} of {1}",
-  "where": [
-   "components/FullList"
-  ]
- },
- {
-  "en": "Search {0}",
-  "where": [
-   "components/FullList"
-  ]
- },
- {
-  "en": "Nothing matches.",
-  "where": [
-   "components/FullList"
-  ]
- },
- {
-  "en": "Name (e.g. Mum)",
-  "where": [
-   "components/ImSafeSheet"
-  ]
- },
- {
-  "en": "Name",
-  "where": [
-   "components/ImSafeSheet"
-  ]
- },
- {
-  "en": "Phone (e.g. 0803 123 4567)",
-  "where": [
-   "components/ImSafeSheet"
-  ]
- },
- {
-  "en": "Phone number",
-  "where": [
-   "components/ImSafeSheet"
-  ]
- },
- {
-  "en": "That doesn't look like a phone number. Numbers outside Nigeria need their + code.",
-  "where": [
-   "components/ImSafeSheet"
-  ]
- },
- {
-  "en": "Tell your people you're safe",
-  "where": [
-   "components/ImSafeSheet"
-  ]
- },
- {
-  "en": "The people you tell when you're safe.",
-  "where": [
-   "components/ImSafeSheet"
-  ]
- },
- {
-  "en": "Send it with one tap. Edit the message if you like.",
-  "where": [
-   "components/ImSafeSheet"
-  ]
- },
- {
-  "en": "You're counted as safe on this report.",
-  "where": [
-   "components/ImSafeSheet"
-  ]
- },
- {
-  "en": "Undo",
-  "where": [
-   "components/ImSafeSheet"
-  ]
- },
- {
-  "en": "Message",
-  "where": [
-   "components/ImSafeSheet",
-   "components/ShareSheet"
-  ]
- },
- {
-  "en": "Opened {0}",
-  "where": [
-   "components/ImSafeSheet"
-  ]
- },
- {
-  "en": "Remove {0}",
-  "where": [
-   "components/ImSafeSheet"
-  ]
- },
- {
-  "en": "WhatsApp {0}",
-  "where": [
-   "components/ImSafeSheet"
-  ]
- },
- {
-  "en": "WhatsApp",
-  "where": [
-   "components/ImSafeSheet",
-   "lib/share"
-  ]
- },
- {
-  "en": "Text {0}",
-  "where": [
-   "components/ImSafeSheet"
-  ]
- },
- {
-  "en": "SMS",
-  "where": [
-   "components/ImSafeSheet"
-  ]
- },
- {
-  "en": "Add someone",
-  "where": [
-   "components/ImSafeSheet"
-  ]
- },
- {
-  "en": "Add the people you'd tell",
-  "where": [
-   "components/ImSafeSheet"
-  ]
- },
- {
-  "en": "Other apps",
-  "where": [
-   "components/ImSafeSheet"
-  ]
- },
- {
-  "en": "Copied",
-  "where": [
-   "components/ImSafeSheet",
-   "components/ShareSheet"
-  ]
- },
- {
-  "en": "Copy message",
-  "where": [
-   "components/ImSafeSheet"
-  ]
- },
- {
-  "en": "{0} The app never sends anything for you; your WhatsApp or SMS app opens with the message ready.",
-  "where": [
-   "components/ImSafeSheet"
-  ]
- },
- {
-  "en": "As a guest, names and numbers stay on this phone only. Sign in to have them on every phone you use.",
-  "where": [
-   "components/ImSafeSheet"
-  ]
- },
- {
-  "en": "Saved privately to your account, so they're on every phone you sign in on. Only you can see them.",
-  "where": [
-   "components/ImSafeSheet"
-  ]
- },
- {
   "en": "Install Safety Alert",
   "where": [
    "components/InstallPrompt"
@@ -629,6 +316,72 @@
   "en": "Still held",
   "where": [
    "components/StillHeld"
+  ]
+ },
+ {
+  "en": "Tomorrow",
+  "where": [
+   "components/TripSheet"
+  ]
+ },
+ {
+  "en": "In 2 or 3 days",
+  "where": [
+   "components/TripSheet"
+  ]
+ },
+ {
+  "en": "Which road will you use? You'll get urgent reports on it until you arrive.",
+  "where": [
+   "components/TripSheet"
+  ]
+ },
+ {
+  "en": "When will you arrive?",
+  "where": [
+   "components/TripSheet"
+  ]
+ },
+ {
+  "en": "{0} report on this road in the past 7 days",
+  "where": [
+   "components/TripSheet"
+  ]
+ },
+ {
+  "en": "{0} reports on this road in the past 7 days",
+  "where": [
+   "components/TripSheet"
+  ]
+ },
+ {
+  "en": "No reports on this road in the past 7 days",
+  "where": [
+   "components/TripSheet"
+  ]
+ },
+ {
+  "en": "You're already watching 4 places. Remove one in Alerts first.",
+  "where": [
+   "components/TripSheet"
+  ]
+ },
+ {
+  "en": "Start my trip",
+  "where": [
+   "components/TripSheet"
+  ]
+ },
+ {
+  "en": "Phone notifications are off, so you'll only see these reports in the app. {0}",
+  "where": [
+   "components/TripSheet"
+  ]
+ },
+ {
+  "en": "Turn them on",
+  "where": [
+   "components/TripSheet"
   ]
  },
  {
@@ -1723,12 +1476,6 @@
   ]
  },
  {
-  "en": "More safety tips",
-  "where": [
-   "constants/safety"
-  ]
- },
- {
   "en": "Report responsibly",
   "where": [
    "constants/safety"
@@ -2391,6 +2138,648 @@
   "en": "Notifications are working. You'll get alerts like this for urgent reports in the areas you watch.",
   "where": [
    "lib/push"
+  ]
+ },
+ {
+  "en": "{0} is on. Enjoy it safely.",
+  "where": [
+   "lib/seasonIcons"
+  ]
+ },
+ {
+  "en": "Travel in daylight",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Leave early and try to arrive before dark.",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Rest on long trips",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Stop every two hours. Don't let a tired driver continue.",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Use a known motor park",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Don't enter cars that pick people by the road. Send the plate number to someone you trust.",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Road emergency: call 122",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "122 is the Road Safety line (FRSC). 112 also works from any phone.",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Heading back?",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Roads are busy after the holidays. Leave early and rest on the way.",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Leave out knockouts and bangers",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "The police have warned against them. They cause burns and fires, and people mistake them for gunshots.",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Going away? Secure your home",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Lock every door, turn off gas and sockets, and ask a neighbour you trust to keep watch.",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Post your trip later",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Don't show online that your house is empty. Share the photos when you're back.",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Watch for fake sellers",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "If a price looks too good, don't pay first. Never share your PIN or OTP.",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Cooking for many people?",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Don't leave the fire alone, and don't overfill the pan with oil.",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Keep generators outside",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Never run one indoors or near a window. The fumes can kill while people sleep.",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "In a crowd",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Stay near the edges, know two ways out, and leave early if it gets too tight.",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Out with children?",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Put your phone number in their pocket, and agree where to meet if you lose each other.",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Carry less cash",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Keep your phone and money out of sight in markets, parks and at ATMs.",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Don't drink and drive",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Plan how you'll get home before the party starts.",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "At the beach or river",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Watch children all the time, and don't swim where nobody else does.",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Going by boat?",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Wear a life jacket, don't enter a full boat, and don't travel by boat at night.",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Out late for prayers?",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Go and come back in a group, and use roads with light.",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Don't burn bush or refuse",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Dry wind carries fire quickly to homes and farms.",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Dusty road?",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Slow down, turn on your headlights and keep more space from the car in front.",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Dry, dusty air",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Cover your nose outside and drink water. Keep your inhaler close if you have asthma.",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Don't overload sockets",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Turn off irons, heaters and lights before you sleep or go out.",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Cooking before dawn?",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Stay with the fire until you finish, and turn off the gas before you rest.",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Take care around sunset",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "People are hurrying home to break their fast. Slow down and give way.",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Fasting with a health condition?",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Ask your doctor how to fast safely. Call 112 if someone collapses.",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "At the prayer ground",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Arrive early, park where you can leave easily, and report any bag left alone.",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Buying a ram?",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Use a market you know, carry little cash, and don't overload the vehicle.",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Keep knives away from children",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Keep children back while animals are being slaughtered, and store knives safely after.",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Expect closed roads",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Check your route before you leave, and give yourself more time.",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Watching the horses?",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Stand behind the barriers and hold children's hands.",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "When masquerades are out",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Give them space, respect local customs, and keep children close.",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Keep it peaceful",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Walk away from arguments, and from any crowd that turns angry.",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Check before you share",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Don't forward messages you can't confirm. Only INEC announces election results.",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Going out to vote?",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Go with people you know, carry only what you need, and leave if trouble starts.",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Movement may be restricted",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Roads can close on election day. Check official announcements before you travel.",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Christmas",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Merry Christmas. Celebrate safely.",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "New Year",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Happy New Year. Start it safely.",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Ramadan",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Ramadan Kareem. Stay safe this month.",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Eid-el-Fitr",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Eid Mubarak. Celebrate safely.",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Eid-el-Kabir",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Barka da Sallah. Celebrate safely.",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Maulud",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Happy Maulud. Celebrate safely.",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Easter",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Happy Easter. Celebrate safely.",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Workers' Day",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Happy Workers' Day. Stay safe out there.",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Children's Day",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Happy Children's Day. Keep them safe.",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Democracy Day",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Happy Democracy Day, Nigeria.",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Independence Day",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Happy Independence Day, Nigeria.",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Elections",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Election period. Stay safe and peaceful.",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Harmattan",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Harmattan is here. Watch for fire and dust.",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Calabar Carnival",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Igue Festival",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Durbar",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Ojude Oba",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Osun-Osogbo Festival",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "New Yam Festival",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Olojo Festival",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Ofala Festival",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Argungu Fishing Festival",
+  "where": [
+   "lib/seasonRule"
+  ]
+ },
+ {
+  "en": "Eyo Festival",
+  "where": [
+   "lib/seasonRule"
   ]
  },
  {

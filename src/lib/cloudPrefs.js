@@ -15,6 +15,7 @@ export const PREF_KEYS = {
   alertsSeen: "csa.alertsSeen.v1",
   dailySummary: "csa.daily.v1",
   tipsOff: "csa.tipsOff.v1",
+  seasonsOff: "csa.seasonsOff.v1",
   language: "csa.lang.v1",
 };
 // Not synced on purpose: where the phone is right now (GPS), report drafts, the phone's own
