@@ -17,6 +17,8 @@ export const saysNigeria = (text) => NIGERIA.test(String(text || ""));
 export const nigerianOutlet = (it, outlet) => isKnownOutlet(outlet?.id) || /\.ng$/i.test(it?.host || outlet?.id || "") || /nigeria|naija|lagos|abuja/i.test(`${it?.host || ""} ${outlet?.name || ""}`);
 
 // The headline by itself says people were hurt or taken, or something is burning or has collapsed.
+export const fromGoogle = (it) => /news\.google\.com/.test(it?.url || "");
+
 const HARM = /\b(?:kill(?:s|ed|ing)?|die[sd]?|dead|death|injure[sd]?|wounded|abduct\w*|kidnap\w*|shot|stabbed|burnt|drown\w*|collapse[sd]?|explosion|explodes?|crash(?:es|ed)?|inferno|razed?s?|guts?|ambush\w*|massacre\w*|missing|trapped|capsize[sd]?)\b/i;
 export const clearHarm = (title) => HARM.test(String(title || ""));
 
@@ -88,6 +90,9 @@ export function gate(r, { it, outlet, hint = null, provider = false }) {
   const read = Boolean(it.article);
   if (!known && !it.pageDate) return back("near", read ? "couldn't tell when it was first published; it may be an old story" : "only the headline could be read, from an outlet we don't follow");
   if (r.decision === "record") return r;
+  // Google News can show an outlet's old story as new, and this page couldn't be opened to check its
+  // date (a crash of 1 December came back on the 23rd that way). An outlet's own feed can be trusted.
+  if (fromGoogle(it) && !it.pageDate) return back("near", "couldn't check when it was first published; it may be an old story");
   const hurt = r.casualties?.killed || r.casualties?.abducted || r.casualties?.injured;
   const plain = known && clearHarm(r.title) && hurt; // an outlet we follow, saying it in the headline
   if (hint?.unsure && !plain) return back("near", `the AI isn't sure enough (${Math.round(hint.sure * 100)}%); check before publishing`);
