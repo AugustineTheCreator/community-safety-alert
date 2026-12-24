@@ -4,7 +4,9 @@
   "type": "module",
   "description": "News runner for Community Safety Alert: turns Nigerian emergency news into reports (runs on GitHub Actions).",
   "dependencies": {
+    "@expo-google-fonts/inter": "0.4.3",
     "@geomelon/nigeria": "1.0.0",
+    "@resvg/resvg-js": "2.6.2",
     "@some19ice/nigeria-geo-core": "0.1.4",
     "all-the-cities": "^3.1.0",
     "fast-xml-parser": "^5.2.0",

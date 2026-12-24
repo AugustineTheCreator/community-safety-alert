@@ -247,3 +247,12 @@ Other commands: `npm run build`, `npm run preview`, `npm run lint`. Try the news
 <div align="center">
 Made in Lagos by <a href="https://github.com/AugustineTheCreator">AugustineTheCreator</a>
 </div>
+
+## Link previews
+
+A shared report link shows that report's own title, words and picture in WhatsApp, Facebook, X and others.
+
+- `scripts/preview/worker.js`: the link previewer, a free Cloudflare Worker. It reads the report live, answers the apps that make previews, and sends people on to the report. `npm run build:preview` makes the one file to paste into Cloudflare (`scripts/preview/dist/worker.txt`).
+- `scripts/news/card.js`: each news run draws the pictures of new and changed reports and saves them in `cards/{id}`.
+- `src/lib/cardRule.js`: what the words and the picture say, shared by both.
+- `PREVIEWER` in `src/lib/share.js`: the Worker's address. While it's empty, links go straight to the app and show the app's own card.

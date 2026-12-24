@@ -9,11 +9,13 @@ import { fileURLToPath } from "node:url";
 import { firestoreStoreFrom, memoryStore, runOnce } from "./runner.js";
 import { autoCloseOnce } from "./autoclose.js";
 import { healthOnce } from "./health.js";
+import { cardsOnce, firestoreCardStore } from "./card.js";
 import { firestoreModStore, moderateOnce } from "./moderate.js";
 
 export * from "./runner.js";
 
 let modStore = null;
+let cardStore = null;
 let health = async () => {};
 async function firestoreStore() {
   const { initializeApp, cert } = await import("firebase-admin/app");
@@ -23,6 +25,7 @@ async function firestoreStore() {
   initializeApp({ credential: cert(JSON.parse(raw)) });
   const db = getFirestore();
   modStore = firestoreModStore({ db, Timestamp });
+  cardStore = firestoreCardStore({ db, FieldValue, Timestamp });
   const { getMessaging } = await import("firebase-admin/messaging");
   health = (error) => healthOnce({ db, sendEach: (m) => getMessaging().sendEach(m), error }).catch((err) => console.error("Health check failed:", err));
   return firestoreStoreFrom({ db, FieldValue, Timestamp });
@@ -45,6 +48,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         await autoCloseOnce({ store });
       } catch (err) {
         console.error("After-run steps failed:", err);
+      }
+      // Last, so the pictures for shared links show how each report ended up.
+      try {
+        await cardsOnce({ store: cardStore });
+      } catch (err) {
+        console.error("Link pictures failed:", err);
       }
       await health(null);
     }

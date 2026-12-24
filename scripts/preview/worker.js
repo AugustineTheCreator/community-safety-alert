@@ -1,0 +1,100 @@
+// The link previewer: a small free helper on Cloudflare Workers. A shared report link points here.
+//   WhatsApp, Facebook, X… get the report's title, words and picture, read live from the database.
+//   People go straight on to the report in the app.
+// Hidden, binned and deleted reports can't be read here (the database rules decide), so they only show
+// the app's own card. It holds no keys and saves nothing.
+//
+// Cloudflare runs the bundled copy: npm run build:preview → scripts/preview/dist/worker.txt
+import { cardFacts, cardSig, cut, kindOf } from "../../src/lib/cardRule.js";
+
+const APP = "https://augustinethecreator.github.io/community-safety-alert/";
+const BOTS = /whatsapp|facebookexternalhit|facebot|twitterbot|telegrambot|slackbot|slack-img|discordbot|linkedinbot|skypeuripreview|pinterest|redditbot|snapchat|instagram.*bot|applebot|googlebot|bingbot|embedly|iframely|vkshare|viber|signal|mastodon|bluesky|cardyb|\bbot\b|crawler|spider|preview/i;
+
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+// Firestore's REST answer → plain values.
+const plain = (v) => {
+  if (!v) return null;
+  if ("mapValue" in v) return Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, plain(x)]));
+  if ("arrayValue" in v) return (v.arrayValue.values || []).map(plain);
+  if ("timestampValue" in v) return Date.parse(v.timestampValue);
+  if ("integerValue" in v) return Number(v.integerValue);
+  return Object.values(v)[0];
+};
+
+let project = null; // the database's name, from the app's own site
+async function read(path, fields) {
+  if (!project) {
+    const r = await fetch(`${APP}preview.json`, { cf: { cacheTtl: 3600, cacheEverything: true } });
+    if (!r.ok) throw new Error("preview.json is missing");
+    project = (await r.json()).projectId;
+  }
+  const url = new URL(`https://firestore.googleapis.com/v1/projects/${project}/databases/(default)/documents/${path}`);
+  for (const f of fields) url.searchParams.append("mask.fieldPaths", f);
+  const r = await fetch(url);
+  if (!r.ok) return null;
+  return plain({ mapValue: { fields: (await r.json()).fields } });
+}
+const FIELDS = ["typeValue", "severity", "description", "location", "locationName", "area", "status", "hidden", "createdAt", "incidentAt", "reporterKind", "source", "mergedInto"];
+async function report(id) {
+  let r = await read(`incidents/${id}`, FIELDS);
+  // Joined to another report of the same incident: show that one.
+  if (r?.mergedInto && /^[\w-]{1,64}$/.test(r.mergedInto)) r = await read(`incidents/${r.mergedInto}`, FIELDS).then((x) => x && { ...x, id: r.mergedInto });
+  return r && r.hidden === false ? { id, ...r } : null;
+}
+
+function page({ url, go, title, text, image }) {
+  return `<!doctype html><html lang="en" prefix="og: https://ogp.me/ns#"><head><meta charset="utf-8"><title>${esc(title)}</title>
+<meta name="robots" content="noindex"><meta name="description" content="${esc(text)}">
+<meta property="og:type" content="article"><meta property="og:site_name" content="Community Safety Alert">
+<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(text)}"><meta property="og:url" content="${esc(url)}">
+<meta property="og:image" content="${esc(image)}"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${esc(title)}">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(text)}"><meta name="twitter:image" content="${esc(image)}">
+</head><body><h1>${esc(title)}</h1><p>${esc(text)}</p><p><a href="${esc(go)}">Open in Community Safety Alert</a></p></body></html>`;
+}
+
+const png = (body, seconds) => new Response(body, { headers: { "content-type": "image/png", "cache-control": `public, max-age=${seconds}`, "x-content-type-options": "nosniff" } });
+
+async function picture(id, sig) {
+  // Read the report first, so a hidden one's picture is never given out.
+  const r = await report(id).catch(() => null);
+  if (r && cardSig(cardFacts(r)) === sig) {
+    const c = await read(`cards/${r.id}`, ["sig", "img"]).catch(() => null);
+    if (c?.img && c.sig === sig) {
+      const raw = atob(c.img);
+      const bytes = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+      return png(bytes, 86400);
+    }
+  }
+  // Not drawn yet: the plain one for its type.
+  const res = await fetch(r ? `${APP}cards/${kindOf(r)}.png` : `${APP}og-image.png`, { cf: { cacheTtl: 86400, cacheEverything: true } });
+  return res.ok ? png(res.body, 300) : new Response("Not found", { status: 404 });
+}
+
+export default {
+  async fetch(request) {
+    const url = new URL(request.url);
+    if (request.method !== "GET" && request.method !== "HEAD") return new Response("Not allowed", { status: 405 });
+    const img = url.pathname.match(/^\/i\/([\w-]{1,64})\/(\w{1,12})\.png$/);
+    if (img) return picture(img[1], img[2]);
+    const id = url.pathname.match(/^\/r\/([\w-]{1,64})\/?$/)?.[1];
+    if (!id) return Response.redirect(APP, 302);
+    const go = `${APP}?r=${encodeURIComponent(id)}`;
+    if (!BOTS.test(request.headers.get("user-agent") || "")) return new Response(null, { status: 302, headers: { location: go, "cache-control": "no-store" } });
+    const r = await report(id).catch(() => null);
+    const f = r && cardFacts(r);
+    const html = page(
+      f
+        ? {
+            url: `${url.origin}/r/${id}`,
+            go,
+            title: `${f.state === "false" ? "False report: " : f.state === "resolved" ? "Resolved: " : ""}${f.title}, ${f.place}`,
+            text: `${[f.state !== "false" && f.state !== "resolved" && f.severity, f.stateText, f.day, f.from].filter(Boolean).join(" · ")}. ${cut(f.text, 200)}`,
+            image: `${url.origin}/i/${id}/${cardSig(f)}.png`,
+          }
+        : { url: `${url.origin}/r/${id}`, go, title: "Community Safety Alert", text: "See and report fires, accidents, crime and other emergencies near you, in real time. Free.", image: `${APP}og-image.png` },
+    );
+    return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=60", "content-security-policy": "default-src 'none'" } });
+  },
+};
