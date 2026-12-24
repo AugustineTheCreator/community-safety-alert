@@ -642,5 +642,6 @@
 "If you're there and you know the spot, add an update saying exactly where. Moderators can move the pin.": "Ọ bụrụ na ị nọ ebe ahụ ma mara ebe ahụ kpọmkwem, tinye mmelite na-ekwu ebe ọ dị. Ndị nlekọta nwere ike ibughari ntụtụ ahụ.",
 "Who can see your name": "Onye nwere ike ịhụ aha gị",
 "Hide your name on any report when you need to.": "Zoo aha gị n'akụkọ ọ bụla mgbe ị chọrọ.",
-"What everyone else sees": "Ihe onye ọ bụla ọzọ na-ahụ"
+"What everyone else sees": "Ihe onye ọ bụla ọzọ na-ahụ",
+"With \"Hide my name\" on, the report shows \"Verified member\" instead of your name. It still counts as a trusted member's report, and your reporter badge still shows.": "Mgbe \"Zoo aha m\" gbanyere, akụkọ ahụ ga-egosi \"Onye otu a kwadoro\" kama aha gị. A ka na-agụ ya dịka akụkọ onye otu a tụkwasịrị obi, baajị gị ka na-egosikwa."
 }
