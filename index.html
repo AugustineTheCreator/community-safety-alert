@@ -33,7 +33,29 @@
     <title>Community Safety Alert</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Shown until the app's code arrives; React replaces it. -->
+      <style>
+        .boot { max-width: 512px; margin: 0 auto; padding: calc(20px + env(safe-area-inset-top)) 16px; position: relative; overflow: hidden; font: 500 13px Inter, system-ui, sans-serif; color: #64748b; }
+        .boot::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.7) 50%, transparent 70%); transform: translateX(-100%); animation: boot 1.5s ease-in-out infinite; }
+        .boot i { display: block; background: #e2e8f0; border-radius: 8px; }
+        .boot div { background: #fff; border: 1px solid #e2e8f0; border-radius: 20px; padding: 14px; margin-top: 14px; display: grid; grid-template-columns: 40px 1fr; gap: 9px 12px; }
+        .boot div i:first-child { grid-row: span 3; height: 40px; border-radius: 12px; }
+        .boot p { margin: 18px 0 0; text-align: center; }
+        body { background: #F4F6FA; margin: 0; }
+        @keyframes boot { to { transform: translateX(100%); } }
+        @media (min-width: 1024px) { .boot { max-width: 760px; padding-top: 32px; } }
+        @media (prefers-reduced-motion: reduce) { .boot::after { animation: none; } }
+      </style>
+      <div class="boot" id="boot" style="background:none;border:0;display:block;margin:0 auto;border-radius:0">
+        <i style="height:44px;border-radius:22px"></i>
+        <i style="height:112px;border-radius:20px;margin-top:14px"></i>
+        <p>Loading Community Safety Alert…</p>
+        <div><i></i><i style="height:13px;width:45%"></i><i style="height:11px"></i><i style="height:11px;width:60%"></i></div>
+        <div><i></i><i style="height:13px;width:35%"></i><i style="height:11px"></i><i style="height:11px;width:50%"></i></div>
+        <div><i></i><i style="height:13px;width:50%"></i><i style="height:11px"></i><i style="height:11px;width:40%"></i></div>
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

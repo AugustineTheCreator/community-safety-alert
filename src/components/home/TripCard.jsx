@@ -24,8 +24,11 @@ export default function TripCard() {
       {trip && (
         <section aria-label={tr("Your trip")} className="bg-white border border-slate-200 rounded-[20px] p-3.5 space-y-3">
           <div className="flex items-center gap-3">
-            <span className="h-10 w-10 shrink-0 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center">
-              <Car size={20} aria-hidden="true" />
+            <span className="relative h-10 w-10 shrink-0 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center overflow-hidden">
+              <Car size={20} className="float-slow -mt-1" aria-hidden="true" />
+              <svg className="road-move absolute left-0 bottom-1.5" width="72" height="2" aria-hidden="true">
+                <path d="M0 1 H72" stroke="currentColor" strokeWidth="2" strokeDasharray="7 5" opacity=".5" />
+              </svg>
             </span>
             <div className="flex-1 min-w-0">
               <p className="text-xs text-slate-500">{tr("Your trip")}</p>

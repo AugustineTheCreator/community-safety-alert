@@ -12,7 +12,6 @@
   animation: csa-pulse 1.6s ease-in-out infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .season-sway, .season-hop, .season-fly { animation: none; }
   .marker-critical > div { animation: none; }
 }
 
@@ -110,4 +109,99 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; d
 .nav-capsule.is-compact { transform: translateZ(0) scale(0.85); }
 @media (prefers-reduced-motion: reduce) {
   .nav-capsule { transition: none; }
+}
+
+/* ---- Motion ----
+   Small loops that bring a season to life or point at what matters. Rules: slow, tiny, never on
+   words, never on the emergency numbers. "motion-off" pauses what's out of sight. Everything here
+   stops for people whose phone asks for less motion (last block). */
+.motion-off, .motion-off * { animation-play-state: paused !important; }
+
+/* Along the season's band: the whole picture moves (cheap for the phone). */
+.season-move { display: inline-flex; }
+@keyframes csa-rock { from { transform: rotate(-3.5deg); } to { transform: rotate(3.5deg); } }
+@keyframes csa-bob { from { transform: translateY(1.5px); } to { transform: translateY(-3px); } }
+@keyframes csa-dance { 0%, 100% { transform: rotate(-4deg); } 25% { transform: translateY(-3px); } 50% { transform: rotate(4deg); } 75% { transform: translateY(-3px); } }
+@keyframes csa-canter { 0%, 100% { transform: rotate(-3deg); } 50% { transform: translate(2px, -3px) rotate(4deg); } }
+@keyframes csa-hopping { 0%, 60%, 100% { transform: none; } 75% { transform: translateY(-4px); } 88% { transform: translateY(0) scaleY(.97); } }
+@keyframes csa-swim { from { transform: translateX(4px) rotate(2deg); } to { transform: translateX(-4px) rotate(-2deg); } }
+@keyframes csa-drift { from { transform: translateX(-3px); } to { transform: translateX(3px); } }
+@keyframes csa-spark { 0% { transform: scale(.35); opacity: 0; } 25% { opacity: 1; } 60% { transform: scale(1.05); opacity: 1; } 100% { transform: scale(1.15); opacity: 0; } }
+.move-rock { animation: csa-rock 2.6s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+.move-hang { animation: csa-rock 2.8s ease-in-out infinite alternate; transform-origin: 50% 0; }
+.move-bob { animation: csa-bob 2.2s ease-in-out infinite alternate; }
+.move-dance { animation: csa-dance 2.4s ease-in-out infinite; transform-origin: 50% 100%; }
+.move-canter { animation: csa-canter 1.1s ease-in-out infinite; transform-origin: 40% 100%; }
+.move-hop { animation: csa-hopping 2.6s ease-in-out infinite; }
+.move-swim { animation: csa-swim 2.4s ease-in-out infinite alternate; }
+.move-drift { animation: csa-drift 3s ease-in-out infinite alternate; }
+.move-pulse { animation: csa-spark 3s ease-out infinite; }
+@keyframes csa-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+.season-bulbs ellipse { animation: csa-twinkle 1.8s ease-in-out infinite; }
+.season-bulbs ellipse:nth-of-type(even) { animation-delay: -.9s; }
+
+/* In the banner: parts of the one big picture move. */
+.season-live [class^="m-"] { transform-box: fill-box; transform-origin: 50% 50%; }
+.season-live .m-lights > * { animation: csa-twinkle 1.8s ease-in-out infinite; }
+.season-live .m-lights > :nth-child(even) { animation-delay: -.9s; }
+.season-live .m-lights > :nth-child(3n) { animation-delay: -1.3s; }
+@keyframes csa-shine { 0%, 100% { opacity: 1; } 50% { opacity: .65; } }
+.season-live .m-lights.soft > * { animation-name: csa-shine; animation-duration: 2.6s; }
+.season-live .m-twinkle { animation: csa-twinkle 2.4s ease-in-out infinite; }
+@keyframes csa-glow { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.2) rotate(8deg); } }
+.season-live .m-glow { animation: csa-glow 2s ease-in-out infinite; }
+.season-live .m-burst { animation: csa-spark 2.8s ease-out infinite; }
+.season-live .m-rock { animation: csa-rock 2.4s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+.season-live .m-hang { animation: csa-rock 2.6s ease-in-out infinite alternate; transform-origin: 50% 0; }
+.season-live .m-bob { animation: csa-bob 2s ease-in-out infinite alternate; }
+.season-live .m-dance { animation: csa-dance 2.4s ease-in-out infinite; transform-origin: 50% 100%; }
+.season-live .m-canter { animation: csa-canter 1.1s ease-in-out infinite; transform-origin: 40% 100%; }
+.season-live .m-drift { animation: csa-drift 2.6s ease-in-out infinite alternate; }
+.season-live .m-flicker { animation: csa-flicker 1.1s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+@keyframes csa-flicker { 0% { transform: scale(.9, .85); } 60% { transform: scale(1.05, 1.15); } 100% { transform: scale(.95, 1); } }
+.season-live .m-nod { animation: csa-nod 3s ease-in-out infinite; transform-origin: 50% 70%; }
+@keyframes csa-nod { 0%, 55%, 100% { transform: none; } 65%, 85% { transform: translateY(2px) rotate(4deg); } 75% { transform: translateY(1px) rotate(-3deg); } }
+.season-live .m-knock { animation: csa-knock 1.8s ease-in-out infinite; transform-origin: 0 100%; }
+@keyframes csa-knock { 0%, 55%, 100% { transform: none; } 70% { transform: rotate(-9deg); } 80% { transform: rotate(3deg); } }
+.season-live .m-flap { animation: csa-flap .9s ease-in-out infinite alternate; transform-origin: 60% 100%; }
+@keyframes csa-flap { from { transform: scaleY(.72) rotate(-6deg); } to { transform: none; } }
+.season-live .m-wave { animation: csa-wave 1.5s ease-in-out infinite alternate; transform-origin: 0 50%; }
+@keyframes csa-wave { from { transform: skewY(-3.5deg); } to { transform: skewY(3.5deg) scaleX(.96); } }
+.season-live .m-tail { animation: csa-tail .5s ease-in-out infinite alternate; transform-origin: 0 50%; }
+@keyframes csa-tail { from { transform: scaleX(.7); } to { transform: none; } }
+.season-live .m-tap { animation: csa-tap 1.6s ease-in-out infinite; }
+@keyframes csa-tap { 0%, 60%, 100% { transform: none; } 80% { transform: translateY(-4px); } }
+.season-live .m-drop { animation: csa-ballot 4.5s ease-in-out infinite; }
+@keyframes csa-ballot { 0%, 45% { transform: none; opacity: 1; } 70%, 80% { transform: translateY(26px); opacity: 1; } 81% { transform: translateY(26px); opacity: 0; } 82% { transform: translateY(-6px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+
+/* Around the app. */
+@keyframes csa-ping { 0% { transform: scale(1); opacity: .55; } 70%, 100% { transform: scale(2.6); opacity: 0; } }
+.live-dot { position: relative; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.live-dot::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: currentColor; animation: csa-ping 2.2s ease-out infinite; }
+@keyframes csa-halo { 0%, 50% { transform: scale(1); opacity: 0; } 55% { opacity: .4; } 100% { transform: scale(1.38); opacity: 0; } }
+.halo { position: relative; }
+.halo::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: inherit; z-index: -1; animation: csa-halo 4.5s ease-out infinite; }
+@keyframes csa-ring { 0%, 78%, 100% { transform: none; } 82%, 90% { transform: rotate(13deg); } 86%, 94% { transform: rotate(-13deg); } }
+.ring-now { animation: csa-ring 4s ease-in-out infinite; transform-origin: 50% 10%; }
+.nudge { animation: csa-ring 4s ease-in-out infinite; transform-origin: 50% 60%; }
+.float-slow { animation: csa-bob 2.8s ease-in-out infinite alternate; }
+@keyframes csa-turn { to { transform: rotate(360deg); } }
+.turn-slow { animation: csa-turn 24s linear infinite; }
+@keyframes csa-breathe { from { transform: scale(1); } to { transform: scale(1.07); } }
+.breathe { animation: csa-breathe 2.4s ease-in-out infinite alternate; }
+.my-location-marker { overflow: visible; }
+.my-location-marker::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: #2563eb; animation: csa-ping 2.4s ease-out infinite; }
+.my-location-marker > div { position: relative; }
+@keyframes csa-road { to { transform: translateX(-24px); } }
+.road-move { animation: csa-road .9s linear infinite; }
+
+/* Placeholders while something loads (Skeleton.jsx): grey shapes with a light passing over them. */
+.skeleton { position: relative; overflow: hidden; }
+.skeleton::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.75) 50%, transparent 70%); transform: translateX(-100%); animation: csa-shimmer 1.5s ease-in-out infinite; }
+@keyframes csa-shimmer { to { transform: translateX(100%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .season-sway, .season-hop, .season-fly, .season-move, .season-bulbs *, .season-live *, .live-dot::after, .halo::before, .ring-now, .nudge,
+  .float-slow, .turn-slow, .breathe, .my-location-marker::before, .road-move, .skeleton::after { animation: none !important; }
+  .halo::before, .my-location-marker::before, .live-dot::after { opacity: 0; }
 }

@@ -29,7 +29,7 @@ export default function WeatherCard({ area }) {
   return (
     <section aria-label={tr("Weather")} className={`bg-white border ${tone.box} rounded-[20px] p-3.5 flex items-center gap-3`}>
       <span className={`h-12 w-12 shrink-0 rounded-[14px] flex items-center justify-center ${tone.tile}`}>
-        <Icon size={26} aria-hidden="true" />
+        <Icon size={26} className={w.icon === "sun" ? "turn-slow" : "float-slow"} aria-hidden="true" />
       </span>
       <div className="flex-1 min-w-0">
         <p className="text-[15px] font-semibold">{w.headline}</p>
