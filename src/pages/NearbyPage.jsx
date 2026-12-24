@@ -14,6 +14,7 @@ import ReportsMap from "../components/ReportsMap";
 import ReportRow from "../components/ReportRow";
 import PillSelect from "../components/PillSelect";
 import { tr, trn } from "../i18n";
+import { RowsSkeleton } from "../components/Skeleton";
 
 const RADII = [1, 5, 10, 25, 50].map((km) => ({ value: String(km), label: `Within ${km} km` }));
 const TIMES = [
@@ -161,7 +162,8 @@ export default function NearbyPage() {
         <button type="button" onClick={() => setExpanded((e) => !e)} className="w-full pt-2.5 pb-1.5 px-4 shrink-0 lg:pt-5 lg:pb-3 lg:pointer-events-none" aria-expanded={expanded}>
           <span aria-hidden="true" className="block w-10 h-[5px] rounded-full bg-slate-300 mx-auto mb-2 lg:hidden" />
           <span className="flex items-center justify-between">
-            <span className="text-base font-bold">
+            <span className="text-base font-bold inline-flex items-center gap-2">
+              <span className={`live-dot ${status === "loading" ? "text-blue-600" : "text-green-600"}`} aria-hidden="true" />
               {status === "loading"
                 ? tr("Loading reports…")
                 : trn(list.length, "{0} report {1}", "{0} reports {1}", center?.label === "Your location" || area ? tr("near you") : tr("near {0}", tr(center?.label) || ""))}
@@ -177,6 +179,7 @@ export default function NearbyPage() {
               </ul>
             </div>
           )}
+          {status === "loading" && <RowsSkeleton rows={5} />}
           {status === "ready" && list.length === 0 && <p className="px-4 py-3 text-sm text-slate-600">{tr("Nothing reported here in this time. Try a wider distance or a longer time.")}</p>}
           <ul className="divide-y divide-slate-100">
             {list
