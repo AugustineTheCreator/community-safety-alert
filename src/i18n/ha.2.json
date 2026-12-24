@@ -1,5 +1,4 @@
 {
-"Who can see your name": "Wa zai iya ganin sunanka",
 "Hide your name on any report when you need to.": "Ɓoye sunanka a kowane rahoto idan kana buƙata.",
 "What everyone else sees": "Abin da kowa zai gani",
 "With \"Hide my name\" on, the report shows \"Verified member\" instead of your name. It still counts as a trusted member's report, and your reporter badge still shows.": "Idan \"Ɓoye sunana\" yana kunne, rahoton zai nuna \"Membar da aka tabbatar\" maimakon sunanka. Har yanzu ana ƙirga shi a matsayin rahoton membar da aka amince da shi, kuma lambar yabonka tana nuna.",
@@ -534,5 +533,7 @@
 "Ofala Festival": "Bikin Ofala",
 "Argungu Fishing Festival": "Bikin Kamun Kifi na Argungu",
 "Eyo Festival": "Bikin Eyo",
-"Play the drawing": "Motsa zanen"
+"Play the drawing": "Motsa zanen",
+"In the news {0}": "Ya fito a labarai {0}",
+"It was already over when the news reported it.": "Ya riga ya ƙare kafin labarai su ruwaito shi."
 }
