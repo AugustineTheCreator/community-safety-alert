@@ -400,6 +400,13 @@ service cloud.firestore {
 
     // App settings: "geocoding" { provider: 'osm' | 'google' | 'off' } and the news runner's
     // switch "news" { mode: 'publish' | 'log' | 'off' }. Everyone reads them; only admins change them.
+    // Pictures for shared links, drawn by the news runner and shown by the link previewer. Each only
+    // holds what the public report says, and goes when the report is hidden.
+    match /cards/{id} {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
     match /settings/{id} {
       allow read: if true;
       allow write: if isAdmin()
