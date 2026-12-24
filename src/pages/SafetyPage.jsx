@@ -13,7 +13,7 @@ import { useEffect, useState } from "react";
 import { useSeason } from "../lib/seasonSettings";
 import { TIPS } from "../lib/seasonRule";
 import { TIP_ICONS, seasonTitle } from "../lib/seasonIcons";
-import { SeasonMini } from "../components/shell/SeasonArt";
+import { SeasonBanner } from "../components/shell/SeasonArt";
 import { useMyPeople } from "../lib/myPeople";
 import ImSafeSheet from "../components/ImSafeSheet";
 import { ExplainerSection } from "../components/Explainer";
@@ -39,12 +39,9 @@ function SeasonTips() {
   return (
     <div id="season" className="space-y-3.5 scroll-mt-5">
       {list.map((s) => (
-        <section key={s.id} aria-label={s.name} className="rounded-[20px] border p-4" style={{ background: s.color.soft, borderColor: `${s.color.accent}33`, color: s.color.ink }}>
-          <h2 className="text-[15px] font-bold flex items-center gap-2.5">
-            <SeasonMini look={s.look} size={22} />
-            {seasonTitle(s)}
-          </h2>
-          <ul className="mt-3 space-y-3 lg:grid lg:grid-cols-2 lg:gap-x-8 lg:gap-y-3 lg:space-y-0">
+        <section key={s.id} aria-label={s.name} className="rounded-[20px] border overflow-hidden" style={{ background: s.color.soft, borderColor: `${s.color.accent}33`, color: s.color.ink }}>
+          <SeasonBanner look={s.id} title={seasonTitle(s)} />
+          <ul className="p-4 space-y-3 lg:grid lg:grid-cols-2 lg:gap-x-8 lg:gap-y-3 lg:space-y-0">
             {s.tips.map((id) => {
               const t = TIPS[id];
               const Icon = TIP_ICONS[t.icon];
