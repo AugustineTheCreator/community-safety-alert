@@ -1205,21 +1205,6 @@
   ]
  },
  {
-  "en": "Just now",
-  "where": [
-   "pages/ReportDetailPage",
-   "lib/format",
-   "lib/share"
-  ]
- },
- {
-  "en": "just now",
-  "where": [
-   "pages/ReportDetailPage",
-   "lib/share"
-  ]
- },
- {
   "en": "you",
   "where": [
    "pages/ReportDetailPage"
@@ -3742,6 +3727,12 @@
  },
  {
   "en": "{0} The app never sends anything for you; your WhatsApp or SMS app opens with the message ready.",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "As a guest, names and numbers stay on this phone only. Sign in to have them on every phone you use.",
   "where": [
    "components/ImSafeSheet"
   ]
