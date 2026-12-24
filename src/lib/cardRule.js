@@ -27,15 +27,16 @@ export const cut = (s, n) => (clean(s).length > n ? `${clean(s).slice(0, n - 1).
 export function cardFacts(r) {
   const at = ms(r.incidentAt) || ms(r.createdAt);
   const outlets = [...new Set([r.source?.name, ...(r.source?.outlets || []).map((o) => o?.name)].filter(Boolean))];
+  // On record: a past incident the news only just told about. Saved as resolved, but nobody "resolved" it.
   const state =
-    r.status === "false" ? "false" : r.status === "resolved" ? "resolved" : r.status === "verified" ? "verified" : "unverified";
+    r.status === "false" ? "false" : r.source?.record && r.status === "resolved" ? "record" : r.status === "resolved" ? "resolved" : r.status === "verified" ? "verified" : "unverified";
   return {
     kind: kindOf(r),
     title: whatOf(r) || KINDS[kindOf(r)].name,
     place: cut(r.locationName || r.location || r.area || "Nigeria", 70),
     severity: SEVERITY[r.severity] || "",
     state,
-    stateText: { false: "False report", resolved: "Resolved", verified: "Verified", unverified: "Not verified yet" }[state],
+    stateText: { false: "False report", record: "Past incident, on record", resolved: "Resolved", verified: "Verified", unverified: "Not verified yet" }[state],
     from: r.reporterKind === "news" ? `From the news${outlets.length ? `: ${outlets.slice(0, 2).join(", ")}${outlets.length > 2 ? ` and ${outlets.length - 2} more` : ""}` : ""}` : "Reported by a member of the public",
     day: at ? new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", day: "numeric", month: "short", year: "numeric" }).format(new Date(at)) : "",
     text: clean(r.description),
@@ -45,6 +46,6 @@ export function cardFacts(r) {
 // Changes whenever anything drawn on the picture does, so an old picture is never shown for new facts.
 export function cardSig(f) {
   let h = 5381;
-  for (const c of [2, f.kind, f.title, f.place, f.severity, f.state, f.from, f.day, f.text].join("|")) h = ((h * 33) ^ c.codePointAt(0)) >>> 0;
+  for (const c of [3, f.kind, f.title, f.place, f.severity, f.state, f.from, f.day, f.text].join("|")) h = ((h * 33) ^ c.codePointAt(0)) >>> 0;
   return h.toString(36);
 }

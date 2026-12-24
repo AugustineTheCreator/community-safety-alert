@@ -52,7 +52,7 @@ const pill = (x, text, bg, fg) => {
   const w = Math.round(wide(text) * 30 + 44);
   return { w, svg: `<rect x="${x}" y="392" width="${w}" height="58" rx="29" fill="${bg}"/><text x="${x + 22}" y="432" ${FONT} font-weight="700" font-size="30" fill="${fg}">${esc(text)}</text>` };
 };
-const STATE = { false: ["#fee2e2", "#991b1b"], resolved: ["#dbeafe", "#1e40af"], verified: ["#dcfce7", "#166534"], unverified: ["#f1f5f9", "#334155"] };
+const STATE = { false: ["#fee2e2", "#991b1b"], resolved: ["#dbeafe", "#1e40af"], record: ["#1e293b", "#ffffff"], verified: ["#dcfce7", "#166534"], unverified: ["#f1f5f9", "#334155"] };
 const SEV = { Critical: ["#dc2626", "#ffffff"], High: ["#ffedd5", "#9a3412"], Medium: ["#fef9c3", "#854d0e"], Low: ["#f1f5f9", "#334155"] };
 const shield = '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.500 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.170 1.17 0 0 1 1.52 0C14.510 3.81 17 5 19 5a1 1 0 0 1 1 1z" fill="#2563eb"/><path d="M12 8v4M12 16h.01" stroke="#fff" stroke-width="2.4" stroke-linecap="round" fill="none"/>';
 
@@ -82,7 +82,7 @@ export function cardSvg(f) {
     y += 41;
   }
   let x = 382;
-  const over = f.state === "false" || f.state === "resolved";
+  const over = ["false", "resolved", "record"].includes(f.state);
   for (const p of [!over && f.severity && [f.severity, ...SEV[f.severity]], [f.stateText, ...STATE[f.state]]].filter(Boolean)) {
     const b = pill(x, ...p);
     out.push(b.svg);

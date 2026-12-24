@@ -4,6 +4,7 @@ import { addDoc, collection, serverTimestamp } from "firebase/firestore";
 import { db } from "../firebase";
 import { getCategory, reportTitle, getSeverity, getStatus } from "../constants/categories";
 import { confirmCount } from "./community";
+import { isRecord } from "./news";
 import { placeLabel, timeAgo } from "./format";
 import { tr, trn } from "../i18n";
 
@@ -19,7 +20,7 @@ export function reportUrl(id) {
   if (PREVIEWER) return `${PREVIEWER}/r/${encodeURIComponent(id)}`;
   return `${APP_URL()}?r=${encodeURIComponent(id)}`;
 }
-export const appUrl = () => `${APP_URL()}?s=invite`;
+export const appUrl = () => (PREVIEWER ? `${PREVIEWER}/app` : `${APP_URL()}?s=invite`);
 
 // The message sent with a report: what, where, when, and how many people confirmed it.
 export function shareText(report) {
@@ -28,11 +29,12 @@ export function shareText(report) {
   const sev = getSeverity(report.severity);
   const n = confirmCount(report);
   const when = timeAgo(report.createdAt);
+  const past = isRecord(report); // happened before; the news only just told about it
   const lines = [
-    `⚠️ ${cat}${sev.rank >= 3 ? ` (${tr(sev.label)})` : ""}: ${placeLabel(report)}`,
+    `${past ? "🗂️" : "⚠️"} ${cat}${sev.rank >= 3 && !past ? ` (${tr(sev.label)})` : ""}: ${placeLabel(report)}`,
     desc,
-    tr("Reported {0}", when === tr("Just now") ? tr("just now") : when) + (n > 0 ? ` · ${trn(n, "{0} person confirmed", "{0} people confirmed")}` : ""),
-    tr("Stay safe, and pass it on to people nearby."),
+    past ? tr("Past incident · on record") : tr("Reported {0}", when === tr("Just now") ? tr("just now") : when) + (n > 0 ? ` · ${trn(n, "{0} person confirmed", "{0} people confirmed")}` : ""),
+    past ? "" : tr("Stay safe, and pass it on to people nearby."),
   ];
   return lines.filter(Boolean).join("\n");
 }
