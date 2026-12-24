@@ -6,7 +6,7 @@ import "leaflet/dist/leaflet.css";
 import { useAppState } from "../state/appState";
 import { DAYS, LEVELS, TIMES, WEEKS } from "../lib/areaSummary";
 import { useAreaSummary } from "../lib/useAreaSummary";
-import { getCategory } from "../constants/categories";
+import { getCategory, reportTitle } from "../constants/categories";
 import { timeAgo } from "../lib/format";
 import { CategoryIcon } from "../components/ui";
 import PageHeader from "../components/shell/PageHeader";
@@ -89,7 +89,7 @@ export default function AreaPage() {
             </div>
             {s.latestUrgent && (
               <Link to={`/report/${s.latestUrgent.id}`} className="mt-3 block text-[13px] font-semibold underline underline-offset-2">
-                {tr("Latest urgent: {0} · {1}", tr(getCategory(s.latestUrgent.typeValue).short), timeAgo(s.latestUrgent.createdAt))}
+                {tr("Latest urgent: {0} · {1}", tr(reportTitle(s.latestUrgent)), timeAgo(s.latestUrgent.createdAt))}
               </Link>
             )}
           </section>

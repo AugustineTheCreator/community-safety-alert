@@ -47,7 +47,7 @@ export async function lookAround(s, { pool, search, open, now }) {
   const q = searchWords(s.title);
   const recent = q ? await search(`${q} when:3d`).catch(() => []) : [];
   // No date on the page: has the same headline been out before?
-  const past = q && !s.dated ? await search(q).catch(() => []) : [];
+  const past = q && !s.dated ? await search(q).catch(() => null) : null;
   const at = (x) => Number(x.publishedAt) || Date.parse(x.publishedAt) || 0;
   const me = String(s.outlet).toLowerCase();
   const outlets = new Map();
@@ -62,8 +62,9 @@ export async function lookAround(s, { pool, search, open, now }) {
   await Promise.all(others.map(async (x) => (x.article ||= await open(x).catch(() => ""))));
   // One of them turns out to be an old page too: no proof of anything new.
   const fresh = others.filter((x) => !(x.pageDate && now - x.pageDate > 4 * DAY));
-  const older = past.filter((x) => at(x) && now - at(x) > 14 * DAY && similar(s.title, x.title)).slice(0, 3);
-  return { others: fresh, older };
+  const older = (past || []).filter((x) => at(x) && now - at(x) > 4 * DAY && similar(s.title, x.title)).slice(0, 4);
+  // Searched, and nobody had it before: as good as a date.
+  return { others: fresh, older, looksNew: Boolean(past?.length) && !older.length };
 }
 
 // ---- Asking again ----
@@ -125,13 +126,14 @@ export const voteOf = (h, by = null) => {
 // ---- How sure is that? ----
 
 // 50 for what the AIs say, 10 when two agree, and the rest for proof outside the AI.
-export function proofOf({ votes = [], known, read, dated, backing = [] }) {
+export function proofOf({ votes = [], known, read, dated, backing = [], older = [] }) {
   if (!votes.length) return 0;
   const mean = votes.reduce((n, v) => n + v.p, 0) / votes.length;
   const strong = backing.filter((x) => x.article || isKnownOutlet(x.outletId)).length;
   const agree = votes.length > 1 && votes.every((v) => v.p > 0.5);
   const n = mean * 50 + (agree ? 10 : 0) + (known ? 10 : 0) + (read ? 10 : 0) + (dated || backing.some((x) => x.pageDate || isKnownOutlet(x.outletId)) ? 10 : 0) + (strong ? 20 + (strong > 1 ? 10 : 0) : backing.length ? 8 : 0);
-  return Math.min(99, Math.round(n));
+  // The same thing was in the news days ago, and nobody has it as new: most likely an old story.
+  return Math.max(0, Math.min(99, Math.round(n - (older.length && !strong ? 25 : 0))));
 }
 export const saysNo = (votes) => votes.filter((v) => v.p <= 0.3).length > 1;
 
@@ -144,8 +146,8 @@ export async function settle(stories, opts) {
   // Three readings are enough: after that only a new outlet is worth asking about.
   await askAgain(list.filter((s) => s.votes.length < 3 || s.others.length > (s.had || 0)), opts);
   for (const s of list) {
-    const proof = proofOf({ votes: s.votes, known: isKnownOutlet(s.outletId), read: Boolean(s.article), dated: s.dated, backing: s.backing });
-    out.set(s.key, { hint: s.hint || null, votes: s.votes, proof, backing: s.backing, had: s.others.length, why: s.why, abroad: s.abroad || null });
+    const proof = proofOf({ votes: s.votes, known: isKnownOutlet(s.outletId), read: Boolean(s.article), dated: s.dated || s.looksNew, backing: s.backing, older: s.older });
+    out.set(s.key, { hint: s.hint || null, votes: s.votes, proof, backing: s.backing, had: s.others.length, why: s.why, older: s.older || [], abroad: s.abroad || null });
   }
   return out;
 }

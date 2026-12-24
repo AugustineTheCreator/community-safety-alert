@@ -11,6 +11,7 @@
 // allowance is used up, the runner carries on with the rules alone.
 import { AI } from "./config.js";
 import { aiProviders, createAi, tokensOf } from "./aiClient.js";
+import { WHATS } from "../../src/lib/whatRule.js";
 import { cleanTuning } from "../../src/lib/aiTuningRules.js";
 
 export { aiProviders, cleanTuning };
@@ -27,13 +28,15 @@ Answer with JSON only: {"stories":[{"id":..., ...}], "missed":[...]}.
 - "kind": one of ${KINDS.join(", ")}. "kidnapping" whenever people were taken, even if someone was also killed.
 - "date", "time": when it HAPPENED, not when it was reported or announced. Work the date out from the Published line ("on Sunday", "yesterday") as "YYYY-MM-DD". "time" is "HH:MM" (24 hours) if a clock time is given, else "early" (midnight to dawn), "morning", "afternoon", "evening" or "night". "" when the story doesn't say; never guess, and never use the Published time.
 - "said": the story's own words for when it happened, copied exactly ("at about 11 pm on Sunday", "in the early hours of Tuesday"), or "".
+- "what": what exactly happened, as one of these ids when one fits: ${WHATS.map((w) => w.id).join(", ")}. Otherwise 1 to 3 plain words from the story ("whooping cough"). Never the broad kind ("medical emergency"). "" if the story doesn't say.
 - "place": the most exact Nigerian place where it HAPPENED (town, area, road or LGA), as written in the text, or "". Not where victims came from, where officials spoke, or the outlet's city.
-- "state": the Nigerian state where it happened (or "FCT"), or "".
+- "state": the Nigerian state where it happened (or "FCT"), only if the text says so or the place is a well-known one; never a guess. Else "".
 - "killed", "injured", "abducted", "rescued", "released": people in THIS incident; leave out when not said.
 - "same": the id of an entry under KNOWN, or of an earlier story ("#2"), about the very same incident, else "". Outlets word it differently ("widow, son and relative", "mother, son, 1 other") and may name the village, the town or only the state: compare the victims, numbers and day.
 - "sure": 0 to 1, how sure you are that your own answers for "incident" and "phase" are right, whether "incident" is true or false. A clear "false" is 0.9 or more, never 0. Use 0.5 or less only when you really can't tell.
 - "why": at most 12 words, without ids like #2 or K1.
 Judge every story on its own text: never copy a place, number or date from another story. When only a headline is given, judge the headline: "Bandits kill 30 in Zamfara" is an incident even without details, with "place" and "state" only as far as it says.
+One person's own illness, collapse or natural death (a politician, a celebrity) is not a safety incident; poisoning, an outbreak, or something that could hurt others is. A named person reported missing is an incident, kind "kidnapping". Burning banners, posters or party items is not a "fire".
 Damage alone is an incident too (a market, mall or house burnt with nobody hurt), and so is an attack on a campaign, rally or convoy in which people were hurt, shot at or property was destroyed. A politician reacting to such an attack is "reaction".
 Old stories sometimes come up again as if they were new. Compare the dates in the text with TODAY: if it happened in an earlier month or year, give that date in "date" and use "aftermath" or "ongoing", never "live".
 A kidnapping where the victim has since been rescued, freed or found is "outcome", even if the headline only mentions the abduction. Read the text, not only the headline.
@@ -108,7 +111,7 @@ export function toHint(a, minSure = AI.sure) {
   if (a.incident !== true) return null;
   const counts = {};
   for (const k of ["killed", "injured", "abducted", "rescued", "released"]) if (num(a[k])) counts[k] = num(a[k]);
-  return { ...base, incident: true, kind, phase, place, state, counts };
+  return { ...base, incident: true, kind, phase, place, state, counts, what: flat(a.what, 40) };
 }
 
 // The AI reads several stories at once and can carry a place or a number over from one to another.

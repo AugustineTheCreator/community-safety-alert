@@ -5,6 +5,7 @@
 //   news        the numbers changed: "now 3 rescued, now 2 still held", "victims rescued or released"
 //   over        an admin resolved it, or the reporter says it's over
 // Not sent: another outlet with the same story, or a report closed only because it went quiet.
+import { whatOf } from "../../src/lib/whatRule.js";
 const ms = (t) => (t?.toMillis ? t.toMillis() : t instanceof Date ? t.getTime() : typeof t === "number" ? t : 0);
 const DUPLICATE = /same incident|duplicate|already (?:have|reported)/i;
 export const MAX_UPDATES_PER_PHONE = 3;
@@ -44,7 +45,7 @@ export function planUpdates({ changed, sent, subs, follows, confirmers = new Map
     const people = new Set([...mine.filter((f) => f.on !== false).map((f) => f.uid), ...(confirmers.get(r.id) || []), ...(r.reporterKind !== "news" && r.userId ? [r.userId] : [])]);
     const list = [...new Set([...(rec?.to || []).map((id) => bySub.get(id)).filter(Boolean), ...subs.filter((s) => people.has(s.uid))])].filter((s) => s.token && !off.has(s.uid) && s.uid !== change.exceptUid);
     told.push({ id: r.id, change, r, to: rec?.to || [], seen: [...(rec?.seen || []), change.key, ...(change.alsoSeen ? [change.alsoSeen] : [])].slice(-20) });
-    const kind = short[r.typeValue] || "Incident";
+    const kind = whatOf(r) || short[r.typeValue] || "Incident";
     const place = r.locationName || r.location || "";
     const data = {
       title: change.kind === "correction" ? `Correction: ${kind}` : `Update: ${kind}`,
@@ -105,7 +106,7 @@ export function updatesStore({ db, Timestamp, FieldValue }) {
     async saveCorrections(list) {
       for (const part of chunks(list, 400)) {
         const b = db.batch();
-        for (const { r, change } of part) b.set(db.doc(`corrections/${r.id}`), { text: change.text, typeValue: r.typeValue || "other", severity: r.severity || "medium", location: r.location || "", locationName: r.locationName || "", coords: r.coords || null, at: Timestamp.now() });
+        for (const { r, change } of part) b.set(db.doc(`corrections/${r.id}`), { text: change.text, typeValue: r.typeValue || "other", ...(whatOf(r) ? { what: whatOf(r) } : {}), severity: r.severity || "medium", location: r.location || "", locationName: r.locationName || "", coords: r.coords || null, at: Timestamp.now() });
         await b.commit();
       }
     },

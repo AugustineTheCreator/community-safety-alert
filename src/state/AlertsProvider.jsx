@@ -15,7 +15,7 @@ import { tr, trn } from "../i18n";
 import { PREFS_EVENT, startPrefsSync, stopPrefsSync } from "../lib/cloudPrefs";
 import { inArea } from "../lib/area";
 import { distanceKm, formatDistance } from "../lib/geo";
-import { getCategory, getSeverity, getStatus } from "../constants/categories";
+import { getCategory, reportTitle, getSeverity, getStatus } from "../constants/categories";
 import { confirmCount, isOver, overCount } from "../lib/community";
 import { placeLabel } from "../lib/format";
 import { getWeather } from "../lib/weather";
@@ -187,7 +187,7 @@ export default function AlertsProvider({ children }) {
         id: `r-${r.id}`,
         kind: "report",
         severity: getSeverity(r.severity).value,
-        title: tr("{0} reported {1}", tr(cat.short), near),
+        title: tr("{0} reported {1}", tr(reportTitle(r)), near),
         detail: `${tr(getSeverity(r.severity).label)} · ${placeLabel(r)}`,
         at: ms(r.createdAt),
         to: `/report/${r.id}`,
@@ -200,11 +200,11 @@ export default function AlertsProvider({ children }) {
       const at = r.lastUpdate?.at ? ms(r.lastUpdate.at) : 0;
       const on = follows[r.id] ?? (getSeverity(r.severity).rank >= 3 && watched.some((a) => inArea(r, a)));
       if (!on || r.hidden || r.binnedAt || !at || now - at > 7 * 24 * HOUR) continue;
-      out.push({ id: `up-${r.id}-${at}`, kind: "update", typeValue: r.typeValue, title: tr("Update: {0}, {1}", tr(getCategory(r.typeValue).short), placeLabel(r)), detail: r.lastUpdate.text.replace(/^./, (c) => c.toUpperCase()), at, to: `/report/${r.id}` });
+      out.push({ id: `up-${r.id}-${at}`, kind: "update", typeValue: r.typeValue, title: tr("Update: {0}, {1}", tr(reportTitle(r)), placeLabel(r)), detail: r.lastUpdate.text.replace(/^./, (c) => c.toUpperCase()), at, to: `/report/${r.id}` });
     }
     for (const c of corrections) {
       const on = follows[c.id] ?? watched.some((a) => inArea(c, a));
-      if (on) out.push({ id: `fix-${c.id}`, kind: "correction", typeValue: c.typeValue, title: tr("Correction: {0}, {1}", tr(getCategory(c.typeValue).short), placeLabel(c)), detail: tr(c.text), at: ms(c.at), to: "/alerts" });
+      if (on) out.push({ id: `fix-${c.id}`, kind: "correction", typeValue: c.typeValue, title: tr("Correction: {0}, {1}", tr(c.what || getCategory(c.typeValue).short), placeLabel(c)), detail: tr(c.text), at: ms(c.at), to: "/alerts" });
     }
     // 2. Weather warnings.
     for (const w of watched.filter((x) => x.kind !== "road").slice(0, 2)) {
@@ -223,8 +223,7 @@ export default function AlertsProvider({ children }) {
     }
     // 3. My reports.
     for (const r of myReports.list) {
-      const cat = getCategory(r.typeValue);
-      const what = `${tr(cat.short)}, ${placeLabel(r)}`;
+      const what = `${tr(reportTitle(r))}, ${placeLabel(r)}`;
       const status = getStatus(r.status).value;
       if (status !== "unverified" && r.updatedAt && now - ms(r.updatedAt) < 7 * 24 * HOUR) {
         out.push({

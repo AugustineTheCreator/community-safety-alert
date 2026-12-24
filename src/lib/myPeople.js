@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import { readJson } from "./storage";
 import { PREFS_EVENT, savePref } from "./cloudPrefs";
-import { getCategory } from "../constants/categories";
+import { reportTitle } from "../constants/categories";
 import { placeLabel, timeAgo } from "./format";
 import { reportUrl } from "./share";
 import { tr } from "../i18n";
@@ -50,7 +50,7 @@ export const prettyPhone = (digits) => (digits.startsWith("234") && digits.lengt
 
 export function safeMessage(report, areaLabel) {
   if (report) {
-    const kind = tr(getCategory(report.typeValue).short).toLowerCase();
+    const kind = tr(reportTitle(report)).toLowerCase();
     return tr("I'm safe. There's a report of {0} near {1} ({2}), but I'm okay. {3}", kind, placeLabel(report), timeAgo(report.createdAt).toLowerCase(), reportUrl(report.id));
   }
   return areaLabel ? tr("I'm safe. There are urgent reports around {0}, but I'm okay.", tr(areaLabel)) : tr("I'm safe, just letting you know I'm okay.");

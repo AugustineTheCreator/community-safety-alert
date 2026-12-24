@@ -1,224 +1,5 @@
 [
  {
-  "en": "Pick your state and area below instead.",
-  "where": [
-   "components/AreaPicker"
-  ]
- },
- {
-  "en": "Couldn't get your location. Pick your state instead.",
-  "where": [
-   "components/AreaPicker"
-  ]
- },
- {
-  "en": "Your location is saved only on this device.",
-  "where": [
-   "components/AreaPicker"
-  ]
- },
- {
-  "en": "{0}or choose a place{1}",
-  "where": [
-   "components/AreaPicker"
-  ]
- },
- {
-  "en": "State",
-  "where": [
-   "components/AreaPicker"
-  ]
- },
- {
-  "en": "Select your state…",
-  "where": [
-   "components/AreaPicker"
-  ]
- },
- {
-  "en": "Area in {0}",
-  "where": [
-   "components/AreaPicker"
-  ]
- },
- {
-  "en": "All of {0}",
-  "where": [
-   "components/AreaPicker"
-  ]
- },
- {
-  "en": "the FCT",
-  "where": [
-   "components/AreaPicker"
-  ]
- },
- {
-  "en": "{0} State",
-  "where": [
-   "components/AreaPicker"
-  ]
- },
- {
-  "en": "Neighbourhoods",
-  "where": [
-   "components/AreaPicker"
-  ]
- },
- {
-  "en": "Local government areas",
-  "where": [
-   "components/AreaPicker"
-  ]
- },
- {
-  "en": "Description and location can't be empty.",
-  "where": [
-   "components/EditReportModal"
-  ]
- },
- {
-  "en": "You don't have permission to change this report.",
-  "where": [
-   "components/EditReportModal"
-  ]
- },
- {
-  "en": "Couldn't save changes. Check your connection and try again.",
-  "where": [
-   "components/EditReportModal"
-  ]
- },
- {
-  "en": "Edit report (admin)",
-  "where": [
-   "components/EditReportModal"
-  ]
- },
- {
-  "en": "Edit your report",
-  "where": [
-   "components/EditReportModal"
-  ]
- },
- {
-  "en": "Incident Type",
-  "where": [
-   "components/EditReportModal"
-  ]
- },
- {
-  "en": "Severity",
-  "where": [
-   "components/EditReportModal"
-  ]
- },
- {
-  "en": "Description",
-  "where": [
-   "components/EditReportModal"
-  ]
- },
- {
-  "en": "Location",
-  "where": [
-   "components/EditReportModal"
-  ]
- },
- {
-  "en": "Keep the GPS point (shows this report on the map)",
-  "where": [
-   "components/EditReportModal"
-  ]
- },
- {
-  "en": "When it happened",
-  "where": [
-   "components/EditReportModal"
-  ]
- },
- {
-  "en": "Moderation",
-  "where": [
-   "components/EditReportModal"
-  ]
- },
- {
-  "en": "Status",
-  "where": [
-   "components/EditReportModal"
-  ]
- },
- {
-  "en": "Hide from the public dashboard",
-  "where": [
-   "components/EditReportModal"
-  ]
- },
- {
-  "en": "Save changes",
-  "where": [
-   "components/EditReportModal"
-  ]
- },
- {
-  "en": "Emergency numbers",
-  "where": [
-   "components/EmergencyNumbers"
-  ]
- },
- {
-  "en": "Call {0}, {1}",
-  "where": [
-   "components/EmergencyNumbers"
-  ]
- },
- {
-  "en": "Call {0}",
-  "where": [
-   "components/EmergencyNumbers"
-  ]
- },
- {
-  "en": "Calm",
-  "where": [
-   "components/Explainer",
-   "lib/areaSummary"
-  ]
- },
- {
-  "en": "As usual",
-  "where": [
-   "components/Explainer",
-   "lib/areaSummary"
-  ]
- },
- {
-  "en": "Busier than usual",
-  "where": [
-   "components/Explainer",
-   "lib/areaSummary"
-  ]
- },
- {
-  "en": "Picture: three weeks compared with the usual weeks",
-  "where": [
-   "components/Explainer"
-  ]
- },
- {
-  "en": "Grey bars: usual weeks · coloured bar: this week",
-  "where": [
-   "components/Explainer"
-  ]
- },
- {
-  "en": "Picture: the two reporter badges",
-  "where": [
-   "components/Explainer"
-  ]
- },
- {
   "en": "Shown next to the member's name on their reports",
   "where": [
    "components/Explainer"
@@ -1577,7 +1358,8 @@
  {
   "en": "Fallen power line",
   "where": [
-   "constants/safety"
+   "constants/safety",
+   "lib/whatRule"
   ]
  },
  {
@@ -2921,6 +2703,438 @@
   "en": "No rain expected in the next 12 hours.",
   "where": [
    "lib/weather"
+  ]
+ },
+ {
+  "en": "Food poisoning",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Toxic drink",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Poisonous fumes",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Cholera",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Lassa fever",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Meningitis",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Diphtheria",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Measles",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Yellow fever",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Mpox",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Ebola",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Marburg virus",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Bird flu",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Snakebite",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Heatstroke",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Poisoning",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Disease outbreak",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Person collapsed",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Building collapse",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Mine collapse",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Electrocution",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Stampede",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Boat accident",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Plane crash",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Train accident",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Drowning",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Tanker explosion",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Gas explosion",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Pipeline fire",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Market fire",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "School fire",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Hospital fire",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Factory or warehouse fire",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Filling station fire",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Vehicle fire",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "House fire",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Building fire",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Bush fire",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Explosion",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Tanker accident",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Bus crash",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Truck crash",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Motorcycle or keke crash",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Road crash",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Bomb blast",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Cult clash",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Communal clash",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Political violence",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Bandit attack",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Terrorist attack",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Stabbing",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Mob attack",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Gunmen attack",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Shooting",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Violent protest",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Clash",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Killing",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "School abduction",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Highway kidnapping",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Missing person",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Storm",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Lightning strike",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Landslide",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Earth tremor",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Fuel or oil spill",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Gas leak",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Bank robbery",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "One-chance robbery",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Vandalism",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Car theft",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Break-in",
+  "where": [
+   "lib/whatRule"
+  ]
+ },
+ {
+  "en": "Theft",
+  "where": [
+   "lib/whatRule"
   ]
  },
  {

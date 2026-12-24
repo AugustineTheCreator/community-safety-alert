@@ -260,14 +260,44 @@ export async function readArticle(it, fetchImpl, cache = {}) {
     }
     it.realUrl = url;
   }
-  const { text: body, date, why } = await openArticle(url, fetchImpl);
+  const { text: found, extra, date, why } = await openArticle(url, fetchImpl);
   if (date) it.pageDate = date;
-  if (!body) it.readWhy = why;
+  // Some sites give programs the same few lines on every page (Punch). Text already seen on another
+  // page of the site isn't this story. Remembered between runs.
+  let body = found;
+  if (found) {
+    const page = url.split(/[?#]/)[0].replace(/\/$/, "");
+    const key = `text:${new URL(url).host}:${hash(found)}`;
+    const other = cache[key] && cache[key] !== page;
+    if (other) body = "";
+    delete cache[key];
+    cache[key] = other ? "*" : page;
+  }
+  // What the page tells search engines and link previews about the story.
+  if (body.length < 200 && extra && !body.includes(extra)) body = [extra, body].filter(Boolean).join(" ");
+  if (!body) it.readWhy = why || "the page shows the same text for every story";
   return body;
 }
 
 export async function fetchArticle(url, fetchImpl) {
   return (await openArticle(url, fetchImpl)).text;
+}
+const hash = (t) => {
+  let h = 5381;
+  for (let i = 0; i < t.length; i += 1) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+};
+// The article as the page describes it for search engines, else its one-line description.
+function pageSummary(html) {
+  const clean = (t) => String(t || "").replace(/\\u([0-9a-f]{4})/gi, (_, x) => String.fromCharCode(parseInt(x, 16))).replace(/\\[nrt]/g, " ").replace(/\\(.)/g, "$1").replace(/<[^>]+>|&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&#0?39;|&rsquo;|&lsquo;/g, "'").replace(/&quot;/g, '"').replace(/&#?\w+;/g, " ").replace(/\s+/g, " ").trim();
+  const full = clean(/"articleBody"\s*:\s*"((?:[^"\\]|\\.){80,})"/.exec(html)?.[1]).slice(0, ARTICLE.maxChars);
+  if (full.length > 80) return full;
+  for (const tag of html.match(/<meta\b[^>]*>/gi) || []) {
+    if (!/["'](?:og:description|description|twitter:description)["']/i.test(tag)) continue;
+    const t = clean(/\bcontent\s*=\s*"([^"]*)"/i.exec(tag)?.[1] || /\bcontent\s*=\s*'([^']*)'/i.exec(tag)?.[1]);
+    if (t.length > 50 && !NOISE.test(t)) return t.slice(0, 500);
+  }
+  return "";
 }
 async function openArticle(url, fetchImpl) {
   if (!url || /news\.google\.com/.test(url)) return { text: "", why: "no address" };
@@ -279,7 +309,7 @@ async function openArticle(url, fetchImpl) {
     if (!/html/i.test(res.headers.get("content-type") || "html")) return { text: "", why: "not a normal page" };
     const html = (await res.text()).slice(0, ARTICLE.maxBytes);
     const body = extractParagraphs(html);
-    return { text: body, date: pageDate(html, res.url || url), ...(body ? {} : { why: "no text found on the page" }) };
+    return { text: body, extra: pageSummary(html), date: pageDate(html, res.url || url), ...(body ? {} : { why: "no text found on the page" }) };
   } catch (err) {
     return { text: "", why: err?.name === "AbortError" ? "the site was too slow" : "couldn't connect" };
   } finally {

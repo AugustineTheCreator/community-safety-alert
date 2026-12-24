@@ -31,6 +31,8 @@ function nearestState(lat, lng) {
 let cache = null;
 
 const LANDMARKS = [
+  { name: "Nyanya", kind: "town", state: "FCT", lat: 9.0216, lng: 7.5689 },
+  { name: "Kunchin Kalgo", aliases: ["Kunchin-Kalgo", "Kuncin Kalgo", "Kuncin-Kalgo"], kind: "town", state: "Zamfara", lat: 11.96, lng: 6.92 },
   { name: "Igbokoda", kind: "town", state: "Ondo", lat: 6.3503, lng: 4.8042 },
   { name: "Great Nigeria House", aliases: ["Great Nigeria Insurance building", "Great Nigeria Insurance House", "GNI building", "GNI House"], kind: "hood", state: "Lagos", lat: 6.4549, lng: 3.3897 },
   { name: "Third Mainland Bridge", kind: "hood", state: "Lagos", lat: 6.4985, lng: 3.4013 },

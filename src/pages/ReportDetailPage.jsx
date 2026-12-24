@@ -8,7 +8,7 @@ import "leaflet/dist/leaflet.css";
 import { db } from "../firebase";
 import { useAuth } from "../auth/authContext";
 import { useAppState } from "../state/appState";
-import { getCategory, getStatus, hasValidCoords } from "../constants/categories";
+import { getCategory, reportTitle, getStatus, hasValidCoords } from "../constants/categories";
 import { confirmCount, flagCount, isOver, offersSafe, overCount, safeCount, setVote, watchMyVote } from "../lib/community";
 import { placeLabel, timeAgo } from "../lib/format";
 import { markerIconFor } from "../lib/mapIcons";
@@ -286,7 +286,7 @@ export default function ReportDetailPage() {
         </button>
         <div className="flex flex-wrap gap-1.5">
           <span className="h-[26px] px-2.5 rounded-full text-white text-xs font-semibold inline-flex items-center" style={{ background: cat.colorHex }}>
-            {tr(cat.short)}
+            {tr(reportTitle(report))}
           </span>
           <SeverityPill severity={report.severity} showLow size="md" />
           <StillHeldPill report={report} size="md" />

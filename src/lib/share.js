@@ -2,7 +2,7 @@
 // popular apps directly, as a picture of the report, or by copying the link.
 import { addDoc, collection, serverTimestamp } from "firebase/firestore";
 import { db } from "../firebase";
-import { getCategory, getSeverity, getStatus } from "../constants/categories";
+import { getCategory, reportTitle, getSeverity, getStatus } from "../constants/categories";
 import { confirmCount } from "./community";
 import { placeLabel, timeAgo } from "./format";
 import { tr, trn } from "../i18n";
@@ -19,7 +19,7 @@ export const appUrl = () => `${APP_URL()}?s=invite`;
 
 // The message sent with a report: what, where, when, and how many people confirmed it.
 export function shareText(report) {
-  const cat = tr(getCategory(report.typeValue).short);
+  const cat = tr(reportTitle(report));
   const desc = (report.description || "").length > 180 ? `${report.description.slice(0, 177)}…` : report.description || "";
   const sev = getSeverity(report.severity);
   const n = confirmCount(report);
@@ -224,7 +224,7 @@ export async function reportImage(report) {
   ctx.fillText("SAFETY ALERT", 90, 115);
   ctx.fillStyle = "#fff";
   ctx.font = "800 84px Inter, system-ui, sans-serif";
-  ctx.fillText(cat.short, 90, 215);
+  ctx.fillText(reportTitle(report), 90, 215);
 
   // White card.
   roundRect(ctx, 50, cardTop, W - 100, cardBottom - cardTop, 44);

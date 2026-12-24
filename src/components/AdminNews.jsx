@@ -6,7 +6,7 @@ import { AlertTriangle, CheckCircle2, ExternalLink, Newspaper, RefreshCw, Send, 
 import { useAuth } from "../auth/authContext";
 import { NEWS_MODES, loadRuns, saveNewsSettings, watchNewsReports, watchNewsSettings, watchRunnerState } from "../lib/newsRunner";
 import { isBinned } from "../lib/bin";
-import { CATEGORIES, getCategory, getSeverity } from "../constants/categories";
+import { CATEGORIES, getCategory, reportTitle, getSeverity } from "../constants/categories";
 import { fixKind, markNotIncident, noteWrongPlace, requestPublish, watchRequests } from "../lib/newsFixes";
 import EditReportModal from "./EditReportModal";
 import Sheet from "./shell/Sheet";
@@ -436,7 +436,7 @@ export default function AdminNews() {
                   <span className="mt-2.5 h-2.5 w-2.5 rounded-full shrink-0" style={{ background: cat.colorHex }} />
                   <div className="flex-1 min-w-0">
                     <Link to={`/report/${r.id}`} className="text-[13px] font-semibold hover:underline">
-                      {cat.short} · {placeLabel(r)}
+                      {reportTitle(r)} · {placeLabel(r)}
                     </Link>
                     <p className="text-xs text-slate-600 line-clamp-2">{r.source?.headline}</p>
                     <p className="text-[11px] text-slate-500">

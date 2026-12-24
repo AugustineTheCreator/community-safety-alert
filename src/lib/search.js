@@ -1,6 +1,6 @@
 // Shared search: every word of the query must appear somewhere in the item (any order),
 // case and accents ignored. "kidnap lekki" finds "Kidnapping reported in Lekki".
-import { getCategory, getSeverity, getStatus } from "../constants/categories";
+import { getCategory, reportTitle, getSeverity, getStatus } from "../constants/categories";
 
 const fold = (s) =>
   String(s ?? "")
@@ -41,6 +41,7 @@ export function reportFields(r) {
     r.type,
     cat?.label,
     cat?.short,
+    reportTitle(r),
     r.area?.hood,
     r.area?.lga,
     r.area?.state,
