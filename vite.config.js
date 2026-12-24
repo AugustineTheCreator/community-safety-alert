@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
-import { copyFileSync, readFileSync } from 'node:fs'
+import { copyFileSync, readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { Resvg } from '@resvg/resvg-js'
 
@@ -46,11 +46,33 @@ function appIcons() {
       const og = readFileSync(new URL('./icons-src/og-image.svg', import.meta.url))
       const ogPng = new Resvg(og, { fitTo: { mode: 'width', value: 1200 }, font: { loadSystemFonts: false } }).render().asPng()
       this.emitFile({ type: 'asset', fileName: 'og-image.png', source: ogPng })
+      // One per type of report, for a shared report whose own picture isn't drawn yet.
+      const cards = new URL('./icons-src/cards/', import.meta.url)
+      for (const f of readdirSync(cards)) {
+        const png = new Resvg(readFileSync(new URL(f, cards)), { fitTo: { mode: 'width', value: 1200 }, font: { loadSystemFonts: false } }).render().asPng()
+        this.emitFile({ type: 'asset', fileName: `cards/${f.replace('.svg', '.png')}`, source: png })
+      }
     },
   }
 }
 
 const BASE = '/community-safety-alert/'
+
+// Tells the link previewer (scripts/preview/worker.js) which database to read. Not a secret: the app
+// itself has the same name in its code, and the rules decide what anyone can read.
+function previewConfig() {
+  let projectId = ''
+  return {
+    name: 'preview-config',
+    apply: 'build',
+    configResolved(config) {
+      projectId = config.env.VITE_PROJECT_ID || process.env.VITE_PROJECT_ID || ''
+    },
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'preview.json', source: JSON.stringify({ projectId }) })
+    },
+  }
+}
 
 // Installable app: manifest (name, icons, Home Screen shortcut) + a service worker that
 // caches the app itself so it opens fast and works offline. Reports come from Firestore's
@@ -88,7 +110,7 @@ const pwa = VitePWA({
   },
   workbox: {
     globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
-    globIgnores: ['404.html', 'og-image.png'],
+    globIgnores: ['404.html', 'og-image.png', 'cards/**'],
     navigateFallback: BASE + 'index.html',
     cleanupOutdatedCaches: true,
     // Phone notifications: shows pushes from the news runner (public/push-sw.js).
@@ -114,7 +136,7 @@ const APP_VERSION = `${new Date().toISOString().slice(0, 10)}-${(process.env.GIT
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), appIcons(), pwa, spaFallback()],
+  plugins: [react(), appIcons(), previewConfig(), pwa, spaFallback()],
   base: BASE,
   define: { __APP_VERSION__: JSON.stringify(APP_VERSION) },
 })

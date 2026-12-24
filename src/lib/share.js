@@ -12,7 +12,11 @@ const APP_URL = () => `${window.location.origin}${import.meta.env.BASE_URL}`;
 // Shared links point at the app's front page with ?r=<id>. That page always loads (a direct
 // /report/<id> link is served by GitHub Pages as a "not found" page, which WhatsApp and
 // others won't preview), so the link shows the app's preview card, then opens the report.
+// With the link previewer set up (scripts/preview/worker.js), the link shows the report itself: what,
+// where, how serious and a picture. It then opens the same page in the app.
+const PREVIEWER = ""; // its address, like https://csa.example.workers.dev
 export function reportUrl(id) {
+  if (PREVIEWER) return `${PREVIEWER}/r/${encodeURIComponent(id)}`;
   return `${APP_URL()}?r=${encodeURIComponent(id)}`;
 }
 export const appUrl = () => `${APP_URL()}?s=invite`;
