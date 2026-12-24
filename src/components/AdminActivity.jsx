@@ -22,6 +22,7 @@ const ACTIONS = {
   geocoding: { verb: "changed a setting", icon: Settings, tone: "bg-purple-50 text-purple-700" },
   news: { verb: "changed the news runner", icon: Settings, tone: "bg-indigo-50 text-indigo-700" },
   push: { verb: "changed phone notifications", icon: Settings, tone: "bg-blue-50 text-blue-700" },
+  seasons: { verb: "changed the seasons", icon: Settings, tone: "bg-amber-50 text-amber-700" },
   languages: { verb: "changed the app's languages", icon: Settings, tone: "bg-teal-50 text-teal-700" },
   moderation: { verb: "changed auto-moderation", icon: Settings, tone: "bg-orange-50 text-orange-700" },
   ai: { verb: "changed the AI key", icon: Settings, tone: "bg-orange-50 text-orange-700" },

@@ -15,6 +15,7 @@ import { noteLanguage, recordActivity } from "./lib/activity";
 import { currentLanguage, onLanguageChange, setLanguage, tr } from "./i18n";
 import { PREFS_EVENT } from "./lib/cloudPrefs";
 import { followLanguageSettings } from "./lib/languageSettings";
+import { useFollowSeasons } from "./lib/seasonSettings";
 
 // Loaded when first visited, so the home screen opens fast on slow networks.
 const loadNearby = () => import("./pages/NearbyPage");
@@ -57,6 +58,7 @@ function ActivityRecorder() {
 }
 
 function Shell() {
+  useFollowSeasons();
   const { pathname } = useLocation();
   // Once the first screen is up, get the other tabs ready so switching doesn't flash "Loading…".
   useEffect(() => {
