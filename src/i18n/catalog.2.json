@@ -1,11 +1,5 @@
 [
  {
-  "en": "As a guest, names and numbers stay on this phone only. Sign in to have them on every phone you use.",
-  "where": [
-   "components/ImSafeSheet"
-  ]
- },
- {
   "en": "Saved privately to your account, so they're on every phone you sign in on. Only you can see them.",
   "where": [
    "components/ImSafeSheet"
@@ -1791,6 +1785,13 @@
   "en": "Incident",
   "where": [
    "lib/cardRule"
+  ]
+ },
+ {
+  "en": "Just now",
+  "where": [
+   "lib/format",
+   "lib/share"
   ]
  },
  {
