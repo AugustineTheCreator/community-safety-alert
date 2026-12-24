@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../auth/authContext";
-import { getCategory, getSeverity, getStatus } from "../constants/categories";
+import { getCategory, reportTitle, getSeverity, getStatus } from "../constants/categories";
 import { confirmCount, flagCount, isOver } from "../lib/community";
 import { isAutoVerified, proofText } from "../lib/proof";
 import { adminModerate, adminSetStatus } from "../lib/reports";
@@ -54,7 +54,7 @@ function QueueCard({ report, hiddenBefore, onEdit, onNotice }) {
     <article className={`bg-white border rounded-[20px] p-3.5 space-y-2 ${flags > 0 ? "border-rose-200" : "border-slate-200"}`}>
       <div className="flex items-center gap-1.5 flex-wrap">
         <span className="h-6 px-2.5 rounded-full text-white text-xs font-semibold inline-flex items-center" style={{ background: cat.colorHex }}>
-          {cat.short} · {sev.label}
+          {reportTitle(report)} · {sev.label}
         </span>
         {report.reporterKind === "guest" && <span className="h-6 px-2.5 rounded-full bg-amber-100 text-amber-800 text-xs font-semibold inline-flex items-center">Unverified guest</span>}
         {report.reporterKind === "news" && <span className="h-6 px-2.5 rounded-full bg-indigo-100 text-indigo-800 text-xs font-semibold inline-flex items-center">From the news · {report.source?.outlet}</span>}

@@ -4,7 +4,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, Search, SearchX, X } from "lucide-react";
-import { getCategory } from "../../constants/categories";
+import { getCategory, reportTitle } from "../../constants/categories";
 import { useVisibleReports } from "../../lib/useVisibleReports";
 import { searchReports, tokens } from "../../lib/search";
 import { useBackToClose } from "../../lib/useBackToClose";
@@ -164,7 +164,7 @@ export default function HomeSearch({ onClose }) {
                         </span>
                         <span className="flex-1 min-w-0">
                           <span className="flex items-center gap-1.5">
-                            <span className="text-[13px] font-semibold truncate">{tr(cat.short)}</span>
+                            <span className="text-[13px] font-semibold truncate">{tr(reportTitle(r))}</span>
                             <SeverityPill severity={r.severity} />
                             {r.reporterKind === "news" && <span className="shrink-0 text-[10px] font-semibold rounded-full px-1.5 py-0.5 bg-indigo-100 text-indigo-800">{tr("News")}</span>}
                             {isOver(r) && <span className="shrink-0 text-[10px] font-semibold rounded-full px-1.5 py-0.5 bg-slate-100 text-slate-600">{tr("Over")}</span>}

@@ -1,6 +1,7 @@
 // Single source of truth for incident categories, severities and statuses.
 // The `value` is what gets stored in Firestore — never change existing values
 // (firestore.rules lists them too).
+import { whatOf } from "../lib/whatRule";
 import {
   CarFront,
   Hourglass,
@@ -192,3 +193,6 @@ export function hasValidCoords(coords) {
     lng <= 180
   );
 }
+
+// What a report is called: "Food poisoning" when that's known, else its type ("Medical emergency").
+export const reportTitle = (r) => whatOf(r) || getCategory(r?.typeValue).short;
