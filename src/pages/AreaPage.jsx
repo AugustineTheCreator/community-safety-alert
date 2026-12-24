@@ -12,6 +12,7 @@ import { CategoryIcon } from "../components/ui";
 import PageHeader from "../components/shell/PageHeader";
 import { HowLink } from "../components/Explainer";
 import { tr } from "../i18n";
+import { CardsSkeleton, LoadingNote } from "../components/Skeleton";
 
 const TONE = {
   green: "bg-green-50 border-green-200 text-green-900",
@@ -61,7 +62,12 @@ export default function AreaPage() {
   return (
     <div className="max-w-lg lg:max-w-page mx-auto px-4 lg:px-8 pt-[calc(20px+env(safe-area-inset-top))] lg:pt-8 pb-nav space-y-3.5">
       <PageHeader title={tr("Your area")} subtitle={tr("{0} · last {1} weeks", tr(area.label), WEEKS)} />
-      {status === "loading" && <p className="text-sm text-slate-500 text-center py-6">{tr("Loading…")}</p>}
+      {status === "loading" && (
+        <>
+          <LoadingNote />
+          <CardsSkeleton cards={4} />
+        </>
+      )}
       {s && status !== "loading" && (
         <div className="space-y-3.5 xl:space-y-0 xl:columns-2 xl:gap-6 xl:[&>*]:break-inside-avoid xl:[&>*]:mb-5">
           <section className={`border rounded-[20px] p-4 ${TONE[level.tone]}`} aria-label={tr("Safety level this week")}>

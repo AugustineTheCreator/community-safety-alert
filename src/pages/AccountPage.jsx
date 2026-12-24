@@ -26,6 +26,7 @@ import { HowLink } from "../components/Explainer";
 import { availableLanguages, languageInfo, tr } from "../i18n";
 import LanguageSheet from "../components/LanguageSheet";
 import { useLangSheetState } from "../lib/useLangSheet";
+import { ListSkeleton, PageSkeleton } from "../components/Skeleton";
 
 // Your badge, or how close you are to "Trusted reporter".
 function ReporterLevel({ uid, reports }) {
@@ -167,7 +168,7 @@ export default function AccountPage() {
     return () => window.removeEventListener(PREFS_EVENT, on);
   }, []);
 
-  if (!ready) return <p className="text-center text-slate-500 py-16">{tr("Loading…")}</p>;
+  if (!ready) return <PageSkeleton />;
   if (!user || isGuest) return <Navigate to="/signin?next=%2Faccount" replace />;
 
   const reports = myReports.list;
@@ -261,7 +262,7 @@ export default function AccountPage() {
       {showReports && (
         <section className="space-y-2">
           <h2 className="text-base font-bold">{tr("My reports")}</h2>
-          {myReports.status === "loading" && <p className="text-sm text-slate-500">{tr("Loading…")}</p>}
+          {myReports.status === "loading" && <ListSkeleton rows={2} />}
           {myReports.status === "ready" && reports.length === 0 && <p className="text-sm text-slate-600">{tr("You haven't reported anything yet.")}</p>}
           {reports.length > 0 && <ReportList reports={reports} area={null} />}
           <p className="text-xs text-slate-500">{tr("Open a report to edit it, add an update, say it's over, or delete it.")}</p>
