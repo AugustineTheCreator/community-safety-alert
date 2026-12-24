@@ -79,10 +79,12 @@ export default {
     const img = url.pathname.match(/^\/i\/([\w-]{1,64})\/(\w{1,12})\.png$/);
     if (img) return picture(img[1], img[2]);
     const id = url.pathname.match(/^\/r\/([\w-]{1,64})\/?$/)?.[1];
-    if (!id) return Response.redirect(APP, 302);
-    const go = `${APP}?r=${encodeURIComponent(id)}`;
+    // /app: the link that invites people to the app.
+    const invite = /^\/app\/?$/.test(url.pathname);
+    if (!id && !invite) return Response.redirect(APP, 302);
+    const go = invite ? `${APP}?s=invite` : `${APP}?r=${encodeURIComponent(id)}`;
     if (!BOTS.test(request.headers.get("user-agent") || "")) return new Response(null, { status: 302, headers: { location: go, "cache-control": "no-store" } });
-    const r = await report(id).catch(() => null);
+    const r = id ? await report(id).catch(() => null) : null;
     const f = r && cardFacts(r);
     const html = page(
       f
@@ -90,10 +92,10 @@ export default {
             url: `${url.origin}/r/${id}`,
             go,
             title: `${f.state === "false" ? "False report: " : f.state === "resolved" ? "Resolved: " : ""}${f.title}, ${f.place}`,
-            text: `${[f.state !== "false" && f.state !== "resolved" && f.severity, f.stateText, f.day, f.from].filter(Boolean).join(" · ")}. ${cut(f.text, 200)}`,
+            text: `${[!["false", "resolved", "record"].includes(f.state) && f.severity, f.stateText, f.day, f.from].filter(Boolean).join(" · ")}. ${cut(f.text, 200)}`,
             image: `${url.origin}/i/${id}/${cardSig(f)}.png`,
           }
-        : { url: `${url.origin}/r/${id}`, go, title: "Community Safety Alert", text: "See and report fires, accidents, crime and other emergencies near you, in real time. Free.", image: `${APP}og-image.png` },
+        : { url: `${url.origin}${url.pathname}`, go, title: "Community Safety Alert", text: "See and report fires, accidents, crime and other emergencies near you, in real time. Free.", image: `${APP}og-image.png` },
     );
     return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=60", "content-security-policy": "default-src 'none'" } });
   },
