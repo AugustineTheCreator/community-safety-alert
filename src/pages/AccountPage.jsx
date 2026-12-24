@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { PREFS_EVENT } from "../lib/cloudPrefs";
 import { Link, Navigate } from "react-router-dom";
-import { Languages, BadgeCheck, ChevronRight, Download, FileText, HeartHandshake, LogOut, MapPin, ShieldCheck, Sparkles, UserPlus } from "lucide-react";
+import { Languages, BadgeCheck, ChevronRight, Download, FileText, HeartHandshake, LogOut, MapPin, ShieldCheck, PartyPopper, Sparkles, UserPlus } from "lucide-react";
 import ImSafeSheet from "../components/ImSafeSheet";
 import { useMyPeople } from "../lib/myPeople";
 import { useAuth } from "../auth/authContext";
@@ -10,6 +10,7 @@ import { useAppState } from "../state/appState";
 import { useAlerts } from "../lib/alertsContext";
 import { confirmCount } from "../lib/community";
 import { setTipsEnabled, tipsEnabled } from "../lib/tips";
+import { seasonsOffForMe, setSeasonsForMe } from "../lib/seasonSettings";
 import PageHeader from "../components/shell/PageHeader";
 import { Avatar } from "../components/shell/TopPills";
 import { InstallSheet } from "../components/InstallPrompt";
@@ -159,6 +160,7 @@ export default function AccountPage() {
   const [myPeople] = useMyPeople();
   const myPeopleCount = myPeople.length;
   const [tips, setTips] = useState(tipsEnabled);
+  const [seasons, setSeasons] = useState(() => !seasonsOffForMe());
   useEffect(() => {
     const on = (e) => e.detail?.field === "tipsOff" && setTips(tipsEnabled());
     window.addEventListener(PREFS_EVENT, on);
@@ -230,6 +232,23 @@ export default function AccountPage() {
             onChange={(e) => {
               setTipsEnabled(e.target.checked);
               setTips(e.target.checked);
+            }}
+          />
+          <span
+            aria-hidden="true"
+            className="h-7 w-12 shrink-0 rounded-full bg-slate-300 peer-checked:bg-blue-600 relative transition after:absolute after:top-0.5 after:left-0.5 after:h-6 after:w-6 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-5"
+          />
+        </label>
+        <label className="w-full flex items-center gap-3 px-3.5 h-14 cursor-pointer">
+          <PartyPopper size={20} className="text-slate-500 shrink-0" aria-hidden="true" />
+          <span className="flex-1 text-[15px] font-medium">{tr("Festive look and tips")}</span>
+          <input
+            type="checkbox"
+            className="sr-only peer"
+            checked={seasons}
+            onChange={(e) => {
+              setSeasonsForMe(e.target.checked);
+              setSeasons(e.target.checked);
             }}
           />
           <span

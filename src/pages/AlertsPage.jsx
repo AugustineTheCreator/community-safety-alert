@@ -1,7 +1,7 @@
 // Alerts: areas you watch, phone notifications for them, and an in-app feed.
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { BellOff, BellRing, CloudRainWind, HeartHandshake, Loader2, Plus, ShieldCheck, Undo2, X } from "lucide-react";
+import { Car, BellOff, BellRing, CloudRainWind, HeartHandshake, Loader2, Plus, ShieldCheck, Undo2, X } from "lucide-react";
 import { useAlerts } from "../lib/alertsContext";
 import { getCategory } from "../constants/categories";
 import { MAX_WATCHED } from "../lib/watch";
@@ -9,6 +9,8 @@ import { timeAgo } from "../lib/format";
 import { CategoryIcon } from "../components/ui";
 import AreaPicker from "../components/AreaPicker";
 import Sheet from "../components/shell/Sheet";
+import TripSheet from "../components/TripSheet";
+import { tripOf } from "../lib/trip";
 import TabHeader from "../components/shell/TabHeader";
 import { useAuth } from "../auth/authContext";
 import ImSafeSheet from "../components/ImSafeSheet";
@@ -237,6 +239,7 @@ export default function AlertsPage() {
   const { items, isNew, markSeen, watched, setWatched } = useAlerts();
   const [adding, setAdding] = useState(false);
   const [addingRoad, setAddingRoad] = useState(false);
+  const [travelling, setTravelling] = useState(false);
   const [safeOpen, setSafeOpen] = useState(false);
   const [safeHow, setSafeHow] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -306,6 +309,16 @@ export default function AlertsPage() {
               {tr("Add road")}
             </button>
           )}
+          {!tripOf(watched) && (
+            <button
+              type="button"
+              onClick={() => setTravelling(true)}
+              className="h-9 px-3.5 rounded-full border border-dashed border-slate-300 text-[13px] font-semibold text-slate-600 inline-flex items-center gap-1"
+            >
+              <Car size={14} aria-hidden="true" />
+              {tr("I'm travelling")}
+            </button>
+          )}
         </div>
         <p className="text-xs text-slate-500">{tr("High and Critical reports · what changed on them · weather warnings · your own reports")}</p>
       </section>
@@ -365,6 +378,7 @@ export default function AlertsPage() {
       </div>
       {safeOpen && <ImSafeSheet areaLabel={watched[0]?.label} onClose={() => setSafeOpen(false)} />}
       {safeHow && <SafeExplainerSheet onClose={() => setSafeHow(false)} />}
+      {travelling && <TripSheet onClose={() => setTravelling(false)} />}
       {addingRoad && (
         <AddRoadSheet
           taken={watched.map((w) => w.road)}
