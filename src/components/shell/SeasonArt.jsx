@@ -1,7 +1,7 @@
 // Draws the seasons: the band across the top of Home, the banner on cards (tap it and the season's
 // small drawings fly out) and the round badge beside titles. The pictures are in seasonDrawings.jsx.
 // Hidden from screen readers; still for people who ask for less motion.
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DRAWINGS } from "./seasonDrawings";
 import { tr } from "../../i18n";
 
@@ -42,18 +42,34 @@ const Side = ({ art, i, size }) => (
   </svg>
 );
 
+// Loops only play while they're on the screen, to save battery.
+function useOnScreen() {
+  const ref = useRef(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !window.IntersectionObserver) return;
+    const io = new IntersectionObserver(([e]) => el.classList.toggle("motion-off", !e.isIntersecting));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return ref;
+}
+
 // The band: big and small drawings by turns, on the season's colour.
 export function SeasonStrip({ look, className = "" }) {
   const art = DRAWINGS[look];
+  const ref = useOnScreen();
   if (!art) return null;
   return (
-    <div aria-hidden="true" data-season-strip={look} className={`overflow-hidden pointer-events-none select-none ${className}`}>
+    <div ref={ref} aria-hidden="true" data-season-strip={look} className={`overflow-hidden pointer-events-none select-none ${className}`}>
       <div className="flex items-end pt-1.5 pb-1" style={{ background: art.deep }}>
         {many(18, (i) => (
-          <div key={i} className="shrink-0 w-[98px] flex items-center justify-evenly">
-            <svg width="44" height="44" viewBox="0 0 64 64" className="overflow-visible">
-              {art.main(i)}
-            </svg>
+          <div key={i} className={`shrink-0 w-[98px] items-center justify-evenly ${i > 5 ? "hidden lg:flex" : "flex"}`}>
+            <span className={`season-move move-${art.move}`} style={{ animationDelay: `${-(i % 4) * 0.55}s` }}>
+              <svg width="44" height="44" viewBox="0 0 64 64" className="overflow-visible">
+                {art.main(i)}
+              </svg>
+            </span>
             <span className="season-sway" style={{ animationDelay: `${-(i % 5) * 0.7}s` }}>
               <Side art={art} i={i} size={24} />
             </span>
@@ -62,7 +78,7 @@ export function SeasonStrip({ look, className = "" }) {
       </div>
       <div className="flex" style={{ height: 12 }}>
         {many(45, (i) => (
-          <svg key={i} width="40" height="12" viewBox="0 0 40 12" className="shrink-0 -mt-0.5">
+          <svg key={i} width="40" height="12" viewBox="0 0 40 12" className={`shrink-0 -mt-0.5 ${art.edge === "bulbs" ? "season-bulbs" : ""} ${i > 14 ? "hidden lg:block" : ""}`}>
             {EDGE[art.edge](art.deep, art.trim)}
           </svg>
         ))}
@@ -78,6 +94,7 @@ export function SeasonBanner({ look, title, heading: H = "h2", children }) {
   const art = DRAWINGS[look];
   const [burst, setBurst] = useState(0);
   const timer = useRef(null);
+  const ref = useOnScreen();
   const play = () => {
     if (calm()) return;
     clearTimeout(timer.current);
@@ -87,7 +104,7 @@ export function SeasonBanner({ look, title, heading: H = "h2", children }) {
   };
   if (!art) return <H className="text-[17px] font-bold px-4 pt-4">{title}</H>;
   return (
-    <div data-season-banner={look} className="relative overflow-hidden text-white" style={{ background: art.deep }}>
+    <div ref={ref} data-season-banner={look} className="season-live relative overflow-hidden text-white" style={{ background: art.deep }}>
       <svg aria-hidden="true" width="100%" height="100%" className="absolute inset-0 opacity-[.09]">
         <pattern id={`season-${look}`} width="40" height="40" patternUnits="userSpaceOnUse">
           {PATTERN[art.pattern]}

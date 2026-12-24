@@ -14,6 +14,7 @@ import { formatTime, placeLabel, timeAgo } from "../lib/format";
 import { isBinned } from "../lib/bin";
 import { useAuth } from "../auth/authContext";
 import { CategoryBadge, Message, SeverityBadge, StatusBadge } from "./ui";
+import { ListSkeleton } from "./Skeleton";
 
 const msOf = (t) => (t?.toMillis ? t.toMillis() : typeof t === "number" ? t : t instanceof Date ? t.getTime() : 0);
 const SHOW = 8;
@@ -134,7 +135,7 @@ export default function AdminSearch({ onOpenPerson, onEditReport }) {
         />
       </div>
       {error && <Message kind="error">Couldn't load everything to search. Check your connection and admin access.</Message>}
-      {!data && !error && <p className="text-sm text-slate-500">Loading everything to search…</p>}
+      {!data && !error && <ListSkeleton rows={5} text="Loading everything to search…" />}
       {data && !results && (
         <p className="text-sm text-slate-500">
           Searches {data.reports.length} reports (hidden and in the Bin too), {people.length} people, {data.log.length} activity entries and{" "}

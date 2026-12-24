@@ -36,6 +36,7 @@ import FollowCard from "../components/report/FollowCard";
 import StillHeldPill from "../components/StillHeld";
 import { stillHeld } from "../lib/heldRule";
 import { isAutoVerified, proofText } from "../lib/proof";
+import { ReportSkeleton } from "../components/Skeleton";
 
 const STATUS_PILL = {
   verified: "bg-green-100 text-green-800",
@@ -123,7 +124,7 @@ export default function ReportDetailPage() {
     }
   }, [mine, isGuest, report?.reporterKind, id]);
 
-  if (state === "loading") return <p className="text-center text-slate-500 py-16">{tr("Loading report…")}</p>;
+  if (state === "loading") return <ReportSkeleton />;
   // Joined to another report of the same incident (scripts/news/consolidate.js): old links open that one.
   if (state === "ready" && isBinned(report) && report.mergedInto && !isAdmin) return <Navigate to={`/report/${report.mergedInto}`} replace />;
   // Reports in the Bin are only shown to admins.

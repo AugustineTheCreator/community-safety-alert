@@ -57,7 +57,7 @@ export default function SideNav() {
       <nav className="mt-5 space-y-1">
         {LINKS.map(({ to, label, icon: Icon, end, badge }) => (
           <NavLink key={to} to={to} end={end} className={linkClass}>
-            <Icon size={20} aria-hidden="true" />
+            <Icon size={20} className={badge && unread > 0 ? "ring-now" : ""} aria-hidden="true" />
             <span className="flex-1">{tr(label)}</span>
             {badge && unread > 0 && (
               <span className="min-w-[22px] h-[22px] px-1.5 rounded-full bg-red-600 text-white text-xs font-bold flex items-center justify-center" aria-label={tr("{0} new", unread)}>

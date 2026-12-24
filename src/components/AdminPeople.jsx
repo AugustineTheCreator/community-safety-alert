@@ -15,6 +15,7 @@ import { reportFields } from "../lib/search";
 import Sheet from "./shell/Sheet";
 import { Message } from "./ui";
 import PillSelect from "./PillSelect";
+import { ListSkeleton } from "./Skeleton";
 
 const card = "bg-white border border-slate-200 rounded-[20px]";
 
@@ -406,7 +407,7 @@ export default function AdminPeople({ initialUid = null }) {
   }, [people, q, group, sort, now]);
 
   if (error) return <Message kind="error">Couldn't load people. The latest Firestore rules may not be published yet.</Message>;
-  if (!data) return <p className="text-slate-500">Loading people…</p>;
+  if (!data) return <ListSkeleton rows={5} text="Loading people…" />;
 
   const count = (fn) => people.filter(fn).length;
   const open = people.find((p) => p.uid === openUid);

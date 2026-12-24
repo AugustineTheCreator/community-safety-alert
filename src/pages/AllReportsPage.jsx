@@ -16,6 +16,7 @@ import { ReportList } from "../components/ReportRow";
 import { Message } from "../components/ui";
 import { tr, trn } from "../i18n";
 import { useIsDesktop } from "../lib/useIsDesktop";
+import { ListSkeleton } from "../components/Skeleton";
 
 const TIMES = [
   { value: "7", label: "7 days" },
@@ -116,6 +117,7 @@ export default function AllReportsPage() {
         </div>
       </div>
       {status === "error" && <Message kind="error">{tr("Reports can't be loaded right now. Check your connection.")}</Message>}
+      {status === "loading" && <ListSkeleton rows={7} note={false} />}
       {status === "ready" && list.length === 0 && (
         <div className="bg-white border border-slate-200 rounded-[20px] p-6 text-center text-slate-600">
           <SearchX size={36} className="mx-auto mb-2 text-slate-300" aria-hidden="true" />

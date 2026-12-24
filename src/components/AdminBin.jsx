@@ -17,6 +17,7 @@ import { useShowMore } from "../lib/useShowMore";
 import { ShowMoreButton } from "./FullList";
 import PillSelect from "./PillSelect";
 import AdminNotice from "./AdminNotice";
+import { ListSkeleton } from "./Skeleton";
 
 const card = "bg-white border border-slate-200 rounded-[20px]";
 const ms = (ts) => (ts?.toMillis ? ts.toMillis() : Date.now());
@@ -147,7 +148,7 @@ export default function AdminBin() {
   ];
 
   if (error) return <Message kind="error">Couldn't load the Bin. The new Firestore rules may not be published yet.</Message>;
-  if (!list) return <p className="text-slate-500">Loading the Bin…</p>;
+  if (!list) return <ListSkeleton rows={5} text="Loading the Bin…" />;
 
   return (
     <section className="space-y-4">

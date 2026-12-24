@@ -1,11 +1,5 @@
 [
  {
-  "en": "Saved privately to your account, so they're on every phone you sign in on. Only you can see them.",
-  "where": [
-   "components/ImSafeSheet"
-  ]
- },
- {
   "en": "Install Safety Alert",
   "where": [
    "components/InstallPrompt"
@@ -292,6 +286,12 @@
   "en": " Picture: great for WhatsApp Status.",
   "where": [
    "components/ShareSheet"
+  ]
+ },
+ {
+  "en": "Loading report…",
+  "where": [
+   "components/Skeleton"
   ]
  },
  {

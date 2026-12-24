@@ -27,6 +27,7 @@ import { LanguagePills } from "../components/LanguageSheet";
 import { useIsDesktop } from "../lib/useIsDesktop";
 import { isNews } from "../lib/news";
 import { whenMs } from "../lib/happenedAt";
+import { ListSkeleton, StatsSkeleton } from "../components/Skeleton";
 
 // The map loads only on desktop (it's big), so phones keep a light Home screen.
 const ReportsMap = lazy(() => import("../components/ReportsMap"));
@@ -242,7 +243,7 @@ function Home() {
 
   const urgentBanner = urgent.length > 0 && (
     <div className="bg-orange-50 border border-orange-200 rounded-2xl pl-3.5 pr-2 py-2 flex items-center gap-2.5" role="status">
-      <TriangleAlert size={20} className="text-orange-700 shrink-0" aria-hidden="true" />
+      <TriangleAlert size={20} className="nudge text-orange-700 shrink-0" aria-hidden="true" />
       <Link to="/nearby" className="flex-1 min-w-0 py-1 text-sm font-semibold text-orange-800">
         {trn(
           urgent.length,
@@ -276,7 +277,7 @@ function Home() {
   );
   const quiet = status === "ready" && latest.length === 0 && (
     <section className="bg-white border border-slate-200 rounded-[20px] p-5 text-center space-y-2.5">
-      <span className="mx-auto h-14 w-14 rounded-full bg-green-50 text-green-600 flex items-center justify-center">
+      <span className="breathe mx-auto h-14 w-14 rounded-full bg-green-50 text-green-600 flex items-center justify-center">
         <ShieldCheck size={28} aria-hidden="true" />
       </span>
       <h1 className="text-lg font-bold">{tr("All quiet {0}", area ? tr("near you") : tr("right now"))}</h1>
@@ -324,12 +325,12 @@ function Home() {
       <SeasonCard />
       {safeOpen && <ImSafeSheet report={urgent.length === 1 ? urgent[0] : null} areaLabel={area?.label} onClose={() => setSafeOpen(false)} />}
       {areaCard}
-      {status === "loading" && <p className="text-sm text-slate-500 py-4 text-center">{tr("Loading reports…")}</p>}
+      {status === "loading" && <ListSkeleton rows={4} text={tr("Loading reports…")} />}
       {status === "error" && <Message kind="error">{tr("Reports can't be loaded right now. Check your connection.")}</Message>}
       {status === "ready" && latest.length > 0 && (
         <>
           <div className="flex items-baseline justify-between pt-0.5">
-            <h2 className="text-base font-bold">{area ? tr("Latest near you") : tr("Latest reports")}</h2>
+            <h2 className="text-base font-bold inline-flex items-center gap-2"><LiveDot />{area ? tr("Latest near you") : tr("Latest reports")}</h2>
             <Link to="/reports" className="text-[13px] font-semibold text-blue-700">
               {tr("See all")}
             </Link>
@@ -341,6 +342,9 @@ function Home() {
     </div>
   );
 }
+
+// "This list is live": new reports appear by themselves.
+const LiveDot = () => <span className="live-dot text-green-600" aria-hidden="true" />;
 
 function Stat({ icon: Icon, value, label, tone }) {
   return (
@@ -389,6 +393,7 @@ function DesktopHome({ season, area, local, active, urgent, status, searching, s
       )}
       <div className="grid xl:grid-cols-[minmax(0,1fr)_380px] gap-6 xl:gap-7 items-start">
         <main className="space-y-5 min-w-0">
+          {status === "loading" && <StatsSkeleton />}
           {status === "ready" && (
             <div className="grid grid-cols-4 gap-3">
               <Stat icon={BarChart3} value={local.length} label={tr("Reports this week")} tone="bg-blue-50 text-blue-700" />
@@ -401,12 +406,12 @@ function DesktopHome({ season, area, local, active, urgent, status, searching, s
           {safeSheet}
           <TripCard />
           <SeasonCard />
-          {status === "loading" && <p className="text-sm text-slate-500 py-8 text-center">{tr("Loading reports…")}</p>}
+          {status === "loading" && <ListSkeleton rows={6} text={tr("Loading reports…")} />}
           {status === "error" && <Message kind="error">{tr("Reports can't be loaded right now. Check your connection.")}</Message>}
           {status === "ready" && active.length > 0 && (
             <section>
               <div className="flex items-baseline justify-between mb-2.5">
-                <h2 className="text-lg font-bold">{area ? tr("Latest near you") : tr("Latest reports")}</h2>
+                <h2 className="text-lg font-bold inline-flex items-center gap-2"><LiveDot />{area ? tr("Latest near you") : tr("Latest reports")}</h2>
                 <Link to="/reports" className="text-sm font-semibold text-blue-700">
                   {tr("See all")}
                 </Link>
@@ -432,7 +437,7 @@ function DesktopHome({ season, area, local, active, urgent, status, searching, s
               </Link>
             </div>
             <div className="h-[220px] xl:h-[260px] bg-slate-100">
-              <Suspense fallback={null}>
+              <Suspense fallback={<div className="skeleton h-full bg-slate-200" />}>
                 <ReportsMap reports={local} center={area} radiusKm={area?.radiusKm} onSelect={(r) => navigate(`/report/${r.id}`)} zoomControl={false} />
               </Suspense>
             </div>

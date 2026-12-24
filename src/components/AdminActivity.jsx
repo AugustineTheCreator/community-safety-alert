@@ -9,6 +9,7 @@ import { useShowMore } from "../lib/useShowMore";
 import { ShowMoreButton } from "./FullList";
 import PillSelect from "./PillSelect";
 import { ExportButton } from "./StatsParts";
+import { ListSkeleton } from "./Skeleton";
 
 const ACTIONS = {
   status: { verb: "changed the status of a report", icon: BadgeCheck, tone: "bg-blue-50 text-blue-700" },
@@ -102,7 +103,7 @@ export default function AdminActivity() {
       </div>
 
       {error && <Message kind="error">Couldn't load the activity log. The latest security rules may not be published yet.</Message>}
-      {!entries && !error && <p className="text-gray-500">Loading activity…</p>}
+      {!entries && !error && <ListSkeleton rows={5} text="Loading activity…" />}
 
       {entries && (
         <ol className="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100">

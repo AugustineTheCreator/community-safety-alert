@@ -20,6 +20,7 @@ import { useSuspension } from "../../lib/useSuspension";
 import { HowLink } from "../../components/Explainer";
 import { tr } from "../../i18n";
 import { firstProblem } from "../../lib/moderationRules";
+import { PageSkeleton } from "../../components/Skeleton";
 
 const STEPS = ["what", "where", "details"];
 
@@ -73,7 +74,7 @@ export default function ReportFlow() {
     navigate("/", { replace: true });
   };
 
-  if (!ready) return <p className="text-center text-slate-500 py-16">{tr("Loading…")}</p>;
+  if (!ready) return <PageSkeleton />;
 
   if (isGuest || !user) {
     return (

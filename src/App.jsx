@@ -8,11 +8,12 @@ import AppStatus from "./components/AppStatus";
 import BottomNav from "./components/shell/BottomNav";
 import ScrollManager from "./components/shell/ScrollManager";
 import SideNav from "./components/shell/SideNav";
+import { PageSkeleton } from "./components/Skeleton";
 import HomePage from "./pages/HomePage";
 import { useAuth } from "./auth/authContext";
 import { useAppState } from "./state/appState";
 import { noteLanguage, recordActivity } from "./lib/activity";
-import { currentLanguage, onLanguageChange, setLanguage, tr } from "./i18n";
+import { currentLanguage, onLanguageChange, setLanguage } from "./i18n";
 import { PREFS_EVENT } from "./lib/cloudPrefs";
 import { followLanguageSettings } from "./lib/languageSettings";
 import { useFollowSeasons } from "./lib/seasonSettings";
@@ -73,7 +74,7 @@ function Shell() {
       <SideNav />
       <AppStatus />
       <ActivityRecorder />
-      <Suspense fallback={<p className="text-center text-slate-500 py-16">{tr("Loading…")}</p>}>
+      <Suspense fallback={<PageSkeleton />}>
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/nearby" element={<NearbyPage />} />

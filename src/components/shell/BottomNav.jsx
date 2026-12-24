@@ -42,7 +42,7 @@ export default function BottomNav() {
               {({ isActive }) => (
                 <>
                   <span className={`flex rounded-full py-1 ${isActive ? "bg-blue-100 px-4" : ""}`}>
-                    <Icon size={22} strokeWidth={2} aria-hidden="true" />
+                    <Icon size={22} strokeWidth={2} className={badge && unread > 0 ? "ring-now" : ""} aria-hidden="true" />
                   </span>
                   {tr(label)}
                   {badge && unread > 0 && (
@@ -62,7 +62,7 @@ export default function BottomNav() {
           type="button"
           onClick={report}
           aria-label={tr("Report an incident")}
-          className="h-16 w-16 shrink-0 rounded-full bg-red-600 text-white flex items-center justify-center shadow-[0_10px_24px_rgba(220,38,38,0.35)] hover:bg-red-700 active:scale-95 transition"
+          className="halo h-16 w-16 shrink-0 rounded-full bg-red-600 text-white flex items-center justify-center shadow-[0_10px_24px_rgba(220,38,38,0.35)] hover:bg-red-700 active:scale-95 transition"
         >
           <Plus size={28} strokeWidth={2.5} aria-hidden="true" />
         </button>
