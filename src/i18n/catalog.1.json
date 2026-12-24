@@ -516,6 +516,88 @@
   ]
  },
  {
+  "en": "Hide for today",
+  "where": [
+   "components/home/SeasonCard"
+  ]
+ },
+ {
+  "en": "I'm travelling",
+  "where": [
+   "components/home/SeasonCard",
+   "pages/AlertsPage",
+   "components/TripSheet"
+  ]
+ },
+ {
+  "en": "More safety tips",
+  "where": [
+   "components/home/SeasonCard",
+   "constants/safety",
+   "lib/tips"
+  ]
+ },
+ {
+  "en": "I've arrived safely.",
+  "where": [
+   "components/home/TripCard"
+  ]
+ },
+ {
+  "en": "I'm travelling on the {0}. I'll message you when I arrive.",
+  "where": [
+   "components/home/TripCard"
+  ]
+ },
+ {
+  "en": "Your trip",
+  "where": [
+   "components/home/TripCard"
+  ]
+ },
+ {
+  "en": "{0} report on this road today",
+  "where": [
+   "components/home/TripCard"
+  ]
+ },
+ {
+  "en": "{0} reports on this road today",
+  "where": [
+   "components/home/TripCard"
+  ]
+ },
+ {
+  "en": "No reports on this road today",
+  "where": [
+   "components/home/TripCard"
+  ]
+ },
+ {
+  "en": "I've arrived",
+  "where": [
+   "components/home/TripCard"
+  ]
+ },
+ {
+  "en": "Tell my people",
+  "where": [
+   "components/home/TripCard"
+  ]
+ },
+ {
+  "en": "You've arrived. Tell your people",
+  "where": [
+   "components/home/TripCard"
+  ]
+ },
+ {
+  "en": "Tell your people you're travelling",
+  "where": [
+   "components/home/TripCard"
+  ]
+ },
+ {
   "en": "Weather",
   "where": [
    "components/home/WeatherCard"
@@ -1630,7 +1712,8 @@
  {
   "en": "Change",
   "where": [
-   "pages/report/QuickReportPage"
+   "pages/report/QuickReportPage",
+   "components/TripSheet"
   ]
  },
  {
@@ -2197,13 +2280,15 @@
  {
   "en": "Search a road or a town on it",
   "where": [
-   "pages/AlertsPage"
+   "pages/AlertsPage",
+   "components/TripSheet"
   ]
  },
  {
   "en": "No major road matches. Try a town on it.",
   "where": [
-   "pages/AlertsPage"
+   "pages/AlertsPage",
+   "components/TripSheet"
   ]
  },
  {
@@ -2329,7 +2414,8 @@
  {
   "en": "Today",
   "where": [
-   "pages/AlertsPage"
+   "pages/AlertsPage",
+   "components/TripSheet"
   ]
  },
  {
@@ -2860,6 +2946,12 @@
   ]
  },
  {
+  "en": "Festive look and tips",
+  "where": [
+   "pages/AccountPage"
+  ]
+ },
+ {
   "en": "Admin dashboard",
   "where": [
    "pages/AccountPage"
@@ -3323,6 +3415,319 @@
   "en": "Picture: the two reporter badges",
   "where": [
    "components/Explainer"
+  ]
+ },
+ {
+  "en": "Shown next to the member's name on their reports",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "Trusted reporter",
+  "where": [
+   "components/Explainer",
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Top reporter this month",
+  "where": [
+   "components/Explainer",
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Picture: a notification on a phone's lock screen",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "High and Critical only · up to 3 at once · never your own",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "Community Safety Alert · now",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "High: Fire near Ikeja",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "Fire at a shop on Allen Avenue · Allen Avenue, Ikeja",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "Picture: the three buttons and what each does",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "counted as confirmed",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "2 people: it fades",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "Seems false",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "moderators check",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "Picture: an exact pin next to an approximate dashed circle",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "Approximate area",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "Exact spot",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "Picture: what the public sees and what moderators see",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "Everyone sees",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "Verified member",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "Moderators see",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "Ada Okafor",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "Got it",
+  "where": [
+   "components/Explainer",
+   "components/InstallPrompt",
+   "components/NewsExplainer"
+  ]
+ },
+ {
+  "en": "{0} in total",
+  "where": [
+   "components/FullList"
+  ]
+ },
+ {
+  "en": "{0} of {1}",
+  "where": [
+   "components/FullList"
+  ]
+ },
+ {
+  "en": "Search {0}",
+  "where": [
+   "components/FullList"
+  ]
+ },
+ {
+  "en": "Nothing matches.",
+  "where": [
+   "components/FullList"
+  ]
+ },
+ {
+  "en": "Name (e.g. Mum)",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "Name",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "Phone (e.g. 0803 123 4567)",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "Phone number",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "That doesn't look like a phone number. Numbers outside Nigeria need their + code.",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "Tell your people you're safe",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "The people you tell when you're safe.",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "Send it with one tap. Edit the message if you like.",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "You're counted as safe on this report.",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "Undo",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "Message",
+  "where": [
+   "components/ImSafeSheet",
+   "components/ShareSheet"
+  ]
+ },
+ {
+  "en": "Opened {0}",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "Remove {0}",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "WhatsApp {0}",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "WhatsApp",
+  "where": [
+   "components/ImSafeSheet",
+   "lib/share"
+  ]
+ },
+ {
+  "en": "Text {0}",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "SMS",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "Add someone",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "Add the people you'd tell",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "Other apps",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "Copied",
+  "where": [
+   "components/ImSafeSheet",
+   "components/ShareSheet"
+  ]
+ },
+ {
+  "en": "Copy message",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "{0} The app never sends anything for you; your WhatsApp or SMS app opens with the message ready.",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "As a guest, names and numbers stay on this phone only. Sign in to have them on every phone you use.",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "Saved privately to your account, so they're on every phone you sign in on. Only you can see them.",
+  "where": [
+   "components/ImSafeSheet"
   ]
  }
 ]
