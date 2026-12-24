@@ -10,7 +10,7 @@ import { useAuth } from "../auth/authContext";
 import { useAppState } from "../state/appState";
 import { getCategory, reportTitle, getStatus, hasValidCoords } from "../constants/categories";
 import { confirmCount, flagCount, isOver, offersSafe, overCount, safeCount, setVote, watchMyVote } from "../lib/community";
-import { placeLabel, timeAgo } from "../lib/format";
+import { placeLabel, timeAgo, timeAgoIn } from "../lib/format";
 import { markerIconFor } from "../lib/mapIcons";
 import { markMyReportOver } from "../lib/reports";
 import { binOwnReport, isBinned, restoreReport } from "../lib/bin";
@@ -304,7 +304,7 @@ export default function ReportDetailPage() {
         </div>
         <div>
           <h1 className="text-[19px] lg:text-[26px] font-bold leading-snug break-words">{report.description}</h1>
-          <p className="mt-1.5 text-[13px] text-slate-600">{tr("{0} · {1} · by {2}", placeLabel(report), isRecord(report) ? tr("In the news {0}", timeAgo(report.createdAt) === tr("Just now") ? tr("just now") : timeAgo(report.createdAt)) : timeAgo(report.createdAt), mine ? tr("you") : reporterLabel(report))}</p>
+          <p className="mt-1.5 text-[13px] text-slate-600">{tr("{0} · {1} · by {2}", placeLabel(report), isRecord(report) ? tr("In the news {0}", timeAgoIn(report.createdAt)) : timeAgo(report.createdAt), mine ? tr("you") : reporterLabel(report))}</p>
           {happenedText(report) && (
             <p className="mt-1 text-[13px] font-semibold text-slate-700 flex items-center gap-1.5">
               <Clock size={14} aria-hidden="true" />

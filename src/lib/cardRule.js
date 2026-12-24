@@ -43,9 +43,12 @@ export function cardFacts(r) {
   };
 }
 
+// Raise it when the picture or its wording changes: every recent report is then drawn again.
+export const CARD_VERSION = 3;
+
 // Changes whenever anything drawn on the picture does, so an old picture is never shown for new facts.
 export function cardSig(f) {
   let h = 5381;
-  for (const c of [3, f.kind, f.title, f.place, f.severity, f.state, f.from, f.day, f.text].join("|")) h = ((h * 33) ^ c.codePointAt(0)) >>> 0;
+  for (const c of [CARD_VERSION, f.kind, f.title, f.place, f.severity, f.state, f.from, f.day, f.text].join("|")) h = ((h * 33) ^ c.codePointAt(0)) >>> 0;
   return h.toString(36);
 }
