@@ -405,7 +405,8 @@
  {
   "en": "Kidnapping",
   "where": [
-   "components/home/HomeSearch"
+   "components/home/HomeSearch",
+   "lib/whatRule"
   ]
  },
  {
@@ -417,14 +418,16 @@
  {
   "en": "Flood",
   "where": [
-   "components/home/HomeSearch"
+   "components/home/HomeSearch",
+   "lib/whatRule"
   ]
  },
  {
   "en": "Robbery",
   "where": [
    "components/home/HomeSearch",
-   "constants/safety"
+   "constants/safety",
+   "lib/whatRule"
   ]
  },
  {
@@ -3101,6 +3104,225 @@
   "en": "You're offline. Showing the reports saved on this device.",
   "where": [
    "components/AppStatus"
+  ]
+ },
+ {
+  "en": "Pick your state and area below instead.",
+  "where": [
+   "components/AreaPicker"
+  ]
+ },
+ {
+  "en": "Couldn't get your location. Pick your state instead.",
+  "where": [
+   "components/AreaPicker"
+  ]
+ },
+ {
+  "en": "Your location is saved only on this device.",
+  "where": [
+   "components/AreaPicker"
+  ]
+ },
+ {
+  "en": "{0}or choose a place{1}",
+  "where": [
+   "components/AreaPicker"
+  ]
+ },
+ {
+  "en": "State",
+  "where": [
+   "components/AreaPicker"
+  ]
+ },
+ {
+  "en": "Select your state…",
+  "where": [
+   "components/AreaPicker"
+  ]
+ },
+ {
+  "en": "Area in {0}",
+  "where": [
+   "components/AreaPicker"
+  ]
+ },
+ {
+  "en": "All of {0}",
+  "where": [
+   "components/AreaPicker"
+  ]
+ },
+ {
+  "en": "the FCT",
+  "where": [
+   "components/AreaPicker"
+  ]
+ },
+ {
+  "en": "{0} State",
+  "where": [
+   "components/AreaPicker"
+  ]
+ },
+ {
+  "en": "Neighbourhoods",
+  "where": [
+   "components/AreaPicker"
+  ]
+ },
+ {
+  "en": "Local government areas",
+  "where": [
+   "components/AreaPicker"
+  ]
+ },
+ {
+  "en": "Description and location can't be empty.",
+  "where": [
+   "components/EditReportModal"
+  ]
+ },
+ {
+  "en": "You don't have permission to change this report.",
+  "where": [
+   "components/EditReportModal"
+  ]
+ },
+ {
+  "en": "Couldn't save changes. Check your connection and try again.",
+  "where": [
+   "components/EditReportModal"
+  ]
+ },
+ {
+  "en": "Edit report (admin)",
+  "where": [
+   "components/EditReportModal"
+  ]
+ },
+ {
+  "en": "Edit your report",
+  "where": [
+   "components/EditReportModal"
+  ]
+ },
+ {
+  "en": "Incident Type",
+  "where": [
+   "components/EditReportModal"
+  ]
+ },
+ {
+  "en": "Severity",
+  "where": [
+   "components/EditReportModal"
+  ]
+ },
+ {
+  "en": "Description",
+  "where": [
+   "components/EditReportModal"
+  ]
+ },
+ {
+  "en": "Location",
+  "where": [
+   "components/EditReportModal"
+  ]
+ },
+ {
+  "en": "Keep the GPS point (shows this report on the map)",
+  "where": [
+   "components/EditReportModal"
+  ]
+ },
+ {
+  "en": "When it happened",
+  "where": [
+   "components/EditReportModal"
+  ]
+ },
+ {
+  "en": "Moderation",
+  "where": [
+   "components/EditReportModal"
+  ]
+ },
+ {
+  "en": "Status",
+  "where": [
+   "components/EditReportModal"
+  ]
+ },
+ {
+  "en": "Hide from the public dashboard",
+  "where": [
+   "components/EditReportModal"
+  ]
+ },
+ {
+  "en": "Save changes",
+  "where": [
+   "components/EditReportModal"
+  ]
+ },
+ {
+  "en": "Emergency numbers",
+  "where": [
+   "components/EmergencyNumbers"
+  ]
+ },
+ {
+  "en": "Call {0}, {1}",
+  "where": [
+   "components/EmergencyNumbers"
+  ]
+ },
+ {
+  "en": "Call {0}",
+  "where": [
+   "components/EmergencyNumbers"
+  ]
+ },
+ {
+  "en": "Calm",
+  "where": [
+   "components/Explainer",
+   "lib/areaSummary"
+  ]
+ },
+ {
+  "en": "As usual",
+  "where": [
+   "components/Explainer",
+   "lib/areaSummary"
+  ]
+ },
+ {
+  "en": "Busier than usual",
+  "where": [
+   "components/Explainer",
+   "lib/areaSummary"
+  ]
+ },
+ {
+  "en": "Picture: three weeks compared with the usual weeks",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "Grey bars: usual weeks · coloured bar: this week",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "Picture: the two reporter badges",
+  "where": [
+   "components/Explainer"
   ]
  }
 ]
