@@ -1,5 +1,4 @@
 {
-"With \"Hide my name\" on, the report shows \"Verified member\" instead of your name. It still counts as a trusted member's report, and your reporter badge still shows.": "Mgbe \"Zoo aha m\" gbanyere, akụkọ ahụ ga-egosi \"Onye otu a kwadoro\" kama aha gị. A ka na-agụ ya dịka akụkọ onye otu a tụkwasịrị obi, baajị gị ka na-egosikwa.",
 "Who can still see it's you": "Onye ka nwere ike ịhụ na ọ bụ gị",
 "Only the app's moderators and admins, so they can deal with false reports. Your name is never shown publicly on that report.": "Naanị ndị nlekọta na ndị nchịkwa ngwa a, ka ha nwee ike ilekọta akụkọ ụgha. A gaghị egosi aha gị n'ihu ọha n'akụkọ ahụ.",
 "Your choice each time": "Ọ bụ nhọrọ gị oge ọ bụla",
@@ -530,5 +529,7 @@
 "Ofala Festival": "Ọfala",
 "Argungu Fishing Festival": "Argungu Fishing Festival",
 "Eyo Festival": "Eyo Festival",
-"Play the drawing": "Mee ka eserese ahụ megharịa"
+"Play the drawing": "Mee ka eserese ahụ megharịa",
+"In the news {0}": "Ọ pụtara n'akụkọ {0}",
+"It was already over when the news reported it.": "Ọ gwụchaala tupu akụkọ akọọ ya."
 }

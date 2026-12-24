@@ -1170,7 +1170,8 @@
  {
   "en": "Past incident · on record",
   "where": [
-   "pages/ReportDetailPage"
+   "pages/ReportDetailPage",
+   "lib/share"
   ]
  },
  {
@@ -1195,6 +1196,27 @@
   "en": "{0} · {1} · by {2}",
   "where": [
    "pages/ReportDetailPage"
+  ]
+ },
+ {
+  "en": "In the news {0}",
+  "where": [
+   "pages/ReportDetailPage"
+  ]
+ },
+ {
+  "en": "Just now",
+  "where": [
+   "pages/ReportDetailPage",
+   "lib/format",
+   "lib/share"
+  ]
+ },
+ {
+  "en": "just now",
+  "where": [
+   "pages/ReportDetailPage",
+   "lib/share"
   ]
  },
  {
@@ -3720,18 +3742,6 @@
  },
  {
   "en": "{0} The app never sends anything for you; your WhatsApp or SMS app opens with the message ready.",
-  "where": [
-   "components/ImSafeSheet"
-  ]
- },
- {
-  "en": "As a guest, names and numbers stay on this phone only. Sign in to have them on every phone you use.",
-  "where": [
-   "components/ImSafeSheet"
-  ]
- },
- {
-  "en": "Saved privately to your account, so they're on every phone you sign in on. Only you can see them.",
   "where": [
    "components/ImSafeSheet"
   ]

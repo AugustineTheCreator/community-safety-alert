@@ -35,7 +35,7 @@ export function newsOutlets(r) {
 // Past incidents the runner keeps on record (rescues, arrests, old stories): not live alerts.
 export const isRecord = (r) => isNews(r) && Boolean(r.source?.record);
 export const RECORD_TEXT = {
-  outcome: "It was already over when the news reported it (victims freed or rescued, fire put out).",
+  outcome: "It was already over when the news reported it.",
   aftermath: "The news reported what came after (arrests, court, burial), so the danger had passed.",
   ongoing: "A long-running case: it started earlier than this report.",
   reaction: "Reported through leaders' reactions after it happened.",

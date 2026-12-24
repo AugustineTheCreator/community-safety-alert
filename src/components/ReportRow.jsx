@@ -40,7 +40,7 @@ export default function ReportRow({ report, area }) {
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-1.5 min-w-0">
             <p className="text-sm font-semibold truncate">{tr(reportTitle(report))}</p>
-            {over ? (
+            {report.source?.record ? null : over ? (
               <span className="shrink-0 text-[11px] font-semibold rounded-full px-2 py-0.5 bg-slate-100 text-slate-600">{tr("Probably over")}</span>
             ) : stillHeld(report) ? (
               <StillHeldPill report={report} />
