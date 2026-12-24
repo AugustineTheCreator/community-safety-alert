@@ -3,6 +3,7 @@
 //
 // New High and Critical reports since the last check go to every phone whose watched areas
 // include them (not the reporter's own). More than 3 for one phone in one check → one summary.
+import { whatOf as whatLabel } from "../../src/lib/whatRule.js";
 import { onRoad } from "../../src/lib/roadRule.js";
 import { planUpdates, updatesStore } from "./updates.js";
 import { stillHeld } from "../../src/lib/heldRule.js";
@@ -53,7 +54,7 @@ const cut = (s, n) => {
 };
 
 export function messageFor(r, areaName, road = false) {
-  const kind = SHORT[r.typeValue] || "Incident";
+  const kind = whatLabel(r) || SHORT[r.typeValue] || "Incident";
   return {
     title: `${SEV[r.severity] || "Urgent"}: ${kind} ${road ? "on the" : "near"} ${areaName}`,
     body: cut(`${r.description || ""}${r.locationName ? ` · ${r.locationName}` : ""}`, 180),
@@ -150,7 +151,7 @@ export function planDaily({ today, subs }) {
         .join(", ");
       data = {
         title: `Today near ${name}: ${hits.length} report${hits.length === 1 ? "" : "s"}${urgent.length ? `, ${urgent.length} urgent` : ""}`,
-        body: cut(`${mix}. Latest: ${SHORT[top.typeValue] || "Incident"}${top.locationName ? ` at ${top.locationName}` : ""}.`, 180),
+        body: cut(`${mix}. Latest: ${whatLabel(top) || SHORT[top.typeValue] || "Incident"}${top.locationName ? ` at ${top.locationName}` : ""}.`, 180),
         url: `${BASE}area?source=daily`,
         tag: "daily",
       };
