@@ -73,7 +73,7 @@ export default function AdminSeasons({ onNotice }) {
                     <input type="checkbox" aria-label={`Show ${x.name}`} className="mt-1 h-5 w-5 accent-blue-600 shrink-0" checked={shown} disabled={saving || !s.enabled} onChange={(e) => save({ ...s, off: e.target.checked ? s.off.filter((i) => i !== x.id) : [...s.off, x.id] }, `${x.name} ${e.target.checked ? "turned on" : "turned off"}`, `${x.name} ${e.target.checked ? "will show" : "won't show"}.`)} />
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-semibold text-gray-800 flex flex-wrap items-center gap-1.5">
-                        <SeasonMini look={x.look} size={16} />
+                        <SeasonMini look={x.id} size={28} />
                         {x.name}
                         {on && <span className="text-[11px] font-semibold rounded-full px-2 py-0.5 bg-green-100 text-green-800">On now</span>}
                       </p>

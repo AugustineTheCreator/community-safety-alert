@@ -8,7 +8,7 @@ import { hideSeasonCard, previewSeason, useSeason } from "../../lib/seasonSettin
 import { tipsOfDay } from "../../lib/seasonRule";
 import { useAlerts } from "../../lib/alertsContext";
 import { tripOf } from "../../lib/trip";
-import { SeasonMini } from "../shell/SeasonArt";
+import { SeasonBanner, SeasonMini } from "../shell/SeasonArt";
 import TripSheet from "../TripSheet";
 import { tr } from "../../i18n";
 
@@ -22,16 +22,20 @@ export default function SeasonCard() {
   const tips = [...tipsOfDay(season, day, other ? 1 : 2), ...(other ? tipsOfDay(other, day, 1) : [])];
   const canGo = season.travel && !tripOf(watched);
   return (
-    <section aria-label={season.name} data-season={season.id} className="relative rounded-[20px] border p-4" style={{ background: soft, borderColor: `${accent}33`, color: ink }}>
-      <div className="flex items-start gap-2.5 pr-8">
-        <SeasonMini look={season.look} size={24} className="mt-px" />
-        <h2 className="text-[15px] font-bold leading-snug">{seasonTitle(season)}</h2>
-      </div>
-      <button type="button" onClick={() => (preview ? previewSeason(null) : hideSeasonCard(season.id))} aria-label={tr("Hide for today")} className="absolute right-2 top-2 h-9 w-9 rounded-full flex items-center justify-center opacity-70 hover:opacity-100">
+    <section aria-label={season.name} data-season={season.id} className="relative rounded-[20px] border overflow-hidden" style={{ background: soft, borderColor: `${accent}33`, color: ink }}>
+      <SeasonBanner look={season.id} title={seasonTitle(season)}>
+        {other && (
+          <p className="mt-1.5 text-[13px] font-semibold flex items-center gap-2">
+            <SeasonMini look={other.id} size={26} className="ring-2 ring-white/60" />
+            {seasonTitle(other)}
+          </p>
+        )}
+      </SeasonBanner>
+      <button type="button" onClick={() => (preview ? previewSeason(null) : hideSeasonCard(season.id))} aria-label={tr("Hide for today")} className="absolute right-1.5 top-1.5 h-9 w-9 rounded-full flex items-center justify-center text-white hover:bg-white/15">
         <X size={17} aria-hidden="true" />
       </button>
-      {other && <p className="mt-2 text-[13px] font-semibold">{seasonTitle(other)}</p>}
-      <ul className="mt-2.5 space-y-2 lg:grid lg:grid-cols-2 lg:gap-x-6 lg:gap-y-2 lg:space-y-0">
+      <div className="p-4 pt-3.5">
+      <ul className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-x-6 lg:gap-y-2 lg:space-y-0">
         {tips.map((t) => {
           const Icon = TIP_ICONS[t.icon];
           return (
@@ -56,6 +60,7 @@ export default function SeasonCard() {
           {tr("More safety tips")}
         </Link>
         {preview && <span className="text-xs font-semibold rounded-full bg-white/70 px-2 py-0.5">Preview</span>}
+      </div>
       </div>
       {travel && <TripSheet onClose={() => setTravel(false)} />}
     </section>
