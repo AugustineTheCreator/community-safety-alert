@@ -15,7 +15,7 @@ const APP_URL = () => `${window.location.origin}${import.meta.env.BASE_URL}`;
 // others won't preview), so the link shows the app's preview card, then opens the report.
 // With the link previewer set up (scripts/preview/worker.js), the link shows the report itself: what,
 // where, how serious and a picture. It then opens the same page in the app.
-const PREVIEWER = "https://csa.chukwuntaaugustine.workers.dev";
+const PREVIEWER = "https://csa.communitysafetyalert.workers.dev";
 export function reportUrl(id) {
   if (PREVIEWER) return `${PREVIEWER}/r/${encodeURIComponent(id)}`;
   return `${APP_URL()}?r=${encodeURIComponent(id)}`;
