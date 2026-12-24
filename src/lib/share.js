@@ -5,7 +5,7 @@ import { db } from "../firebase";
 import { getCategory, reportTitle, getSeverity, getStatus } from "../constants/categories";
 import { confirmCount } from "./community";
 import { isRecord } from "./news";
-import { placeLabel, timeAgo } from "./format";
+import { placeLabel, timeAgoIn } from "./format";
 import { tr, trn } from "../i18n";
 
 const APP_URL = () => `${window.location.origin}${import.meta.env.BASE_URL}`;
@@ -28,12 +28,11 @@ export function shareText(report) {
   const desc = (report.description || "").length > 180 ? `${report.description.slice(0, 177)}…` : report.description || "";
   const sev = getSeverity(report.severity);
   const n = confirmCount(report);
-  const when = timeAgo(report.createdAt);
   const past = isRecord(report); // happened before; the news only just told about it
   const lines = [
     `${past ? "🗂️" : "⚠️"} ${cat}${sev.rank >= 3 && !past ? ` (${tr(sev.label)})` : ""}: ${placeLabel(report)}`,
     desc,
-    past ? tr("Past incident · on record") : tr("Reported {0}", when === tr("Just now") ? tr("just now") : when) + (n > 0 ? ` · ${trn(n, "{0} person confirmed", "{0} people confirmed")}` : ""),
+    past ? tr("Past incident · on record") : tr("Reported {0}", timeAgoIn(report.createdAt)) + (n > 0 ? ` · ${trn(n, "{0} person confirmed", "{0} people confirmed")}` : ""),
     past ? "" : tr("Stay safe, and pass it on to people nearby."),
   ];
   return lines.filter(Boolean).join("\n");

@@ -2,7 +2,7 @@
 // free link previewer isn't allowed enough computing time to draw. Each run draws the reports that are
 // new or changed and saves them in cards/{id}, where only the previewer reads them.
 import { fileURLToPath } from "node:url";
-import { KINDS, cardFacts, cardSig, cut } from "../../src/lib/cardRule.js";
+import { CARD_VERSION, KINDS, cardFacts, cardSig, cut } from "../../src/lib/cardRule.js";
 
 const DAY = 86400e3;
 // The app's own icons (lucide), as shapes.
@@ -108,10 +108,12 @@ export async function drawSvg(svg) {
 
 export function firestoreCardStore({ db, FieldValue, Timestamp }) {
   return {
+    // When the last full run was; 0 if the pictures have changed since, so all recent ones are drawn again.
     async since() {
-      return (await db.doc("meta/cards").get()).data()?.at || 0;
+      const s = (await db.doc("meta/cards").get()).data();
+      return s?.version === CARD_VERSION ? s.at || 0 : 0;
     },
-    saveSince: (at) => db.doc("meta/cards").set({ at }),
+    saveSince: (at) => db.doc("meta/cards").set({ at, version: CARD_VERSION }),
     // Reports made or changed since then.
     async changed(at) {
       const t = Timestamp.fromMillis(at);
@@ -136,8 +138,8 @@ export function firestoreCardStore({ db, FieldValue, Timestamp }) {
 }
 
 // After every run. Most recent first; at most `most` a run, and the rest next time.
-export async function cardsOnce({ store, draw = drawSvg, now = Date.now(), most = 150, log = console.log }) {
-  const since = Math.max((await store.since()) - 10 * 60e3, now - 14 * DAY);
+export async function cardsOnce({ store, draw = drawSvg, now = Date.now(), most = 400, log = console.log }) {
+  const since = Math.max((await store.since()) - 10 * 60e3, now - 30 * DAY);
   const at = (r) => r.createdAt?.toMillis?.() || 0;
   const list = (await store.changed(since)).sort((a, b) => at(b) - at(a));
   const has = await store.sigs(list.map((r) => r.id));

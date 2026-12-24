@@ -11,6 +11,12 @@ export function placeLabel(report) {
   return report.locationName || report.location || tr("Location not provided");
 }
 
+// The same in the middle of a sentence: "Reported yesterday".
+export const timeAgoIn = (ts) => {
+  const s = timeAgo(ts);
+  return s.charAt(0).toLowerCase() + s.slice(1);
+};
+
 // "Just now", "5 min ago", "3 h ago", "Yesterday", "4 days ago", then the date.
 export function timeAgo(ts) {
   if (!ts?.toMillis) return tr("Just now");
