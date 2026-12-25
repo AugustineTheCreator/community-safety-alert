@@ -11,6 +11,7 @@ import { autoCloseOnce } from "./autoclose.js";
 import { healthOnce } from "./health.js";
 import { cardsOnce, firestoreCardStore } from "./card.js";
 import { createReportCache, trackWrites } from "./reportCache.js";
+import { feedOnce } from "./feed.js";
 import { firestoreModStore, moderateOnce } from "./moderate.js";
 
 export * from "./runner.js";
@@ -18,6 +19,7 @@ export * from "./runner.js";
 let modStore = null;
 let cardStore = null;
 let cache = null;
+let feed = async () => {};
 let health = async () => {};
 async function firestoreStore() {
   const { initializeApp, cert } = await import("firebase-admin/app");
@@ -28,6 +30,7 @@ async function firestoreStore() {
   const db = getFirestore();
   const touched = trackWrites(db); // before anything else uses it
   cache = createReportCache({ db, Timestamp, touched });
+  feed = () => feedOnce({ db, FieldValue, Timestamp, cache });
   modStore = firestoreModStore({ db, Timestamp });
   cardStore = firestoreCardStore({ db, FieldValue, Timestamp });
   const { getMessaging } = await import("firebase-admin/messaging");
@@ -58,6 +61,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         await cardsOnce({ store: cardStore });
       } catch (err) {
         console.error("Link pictures failed:", err);
+      }
+      // The ready-made lists the app reads.
+      try {
+        await feed();
+      } catch (err) {
+        console.error("Ready-made lists failed:", err);
       }
       try {
         await cache.save();
