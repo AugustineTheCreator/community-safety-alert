@@ -10,12 +10,14 @@ import { firestoreStoreFrom, memoryStore, runOnce } from "./runner.js";
 import { autoCloseOnce } from "./autoclose.js";
 import { healthOnce } from "./health.js";
 import { cardsOnce, firestoreCardStore } from "./card.js";
+import { createReportCache, trackWrites } from "./reportCache.js";
 import { firestoreModStore, moderateOnce } from "./moderate.js";
 
 export * from "./runner.js";
 
 let modStore = null;
 let cardStore = null;
+let cache = null;
 let health = async () => {};
 async function firestoreStore() {
   const { initializeApp, cert } = await import("firebase-admin/app");
@@ -24,11 +26,13 @@ async function firestoreStore() {
   if (!raw) throw new Error("FIREBASE_SERVICE_ACCOUNT is not set. Add it under Settings → Secrets and variables → Actions.");
   initializeApp({ credential: cert(JSON.parse(raw)) });
   const db = getFirestore();
+  const touched = trackWrites(db); // before anything else uses it
+  cache = createReportCache({ db, Timestamp, touched });
   modStore = firestoreModStore({ db, Timestamp });
   cardStore = firestoreCardStore({ db, FieldValue, Timestamp });
   const { getMessaging } = await import("firebase-admin/messaging");
   health = (error) => healthOnce({ db, sendEach: (m) => getMessaging().sendEach(m), error }).catch((err) => console.error("Health check failed:", err));
-  return firestoreStoreFrom({ db, FieldValue, Timestamp });
+  return firestoreStoreFrom({ db, FieldValue, Timestamp, cache });
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -55,12 +59,20 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       } catch (err) {
         console.error("Link pictures failed:", err);
       }
+      try {
+        await cache.save();
+      } catch (err) {
+        console.error("Saving the copy of recent reports failed:", err);
+      }
       await health(null);
     }
     process.exit(0);
   } catch (err) {
     console.error(err);
-    if (!dry) await health(err?.message || err);
+    if (!dry) {
+      await cache?.forget().catch(() => {});
+      await health(err?.message || err);
+    }
     process.exit(1);
   }
 }
