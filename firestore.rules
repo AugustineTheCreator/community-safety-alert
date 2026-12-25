@@ -407,6 +407,17 @@ service cloud.firestore {
       allow list, write: if false;
     }
 
+    // Ready-made lists of public reports, written by the news runner so the app needs far fewer reads.
+    // changes: which reports admins and moderators changed since the last run.
+    match /feed/{id} {
+      allow get: if true;
+      allow list, delete: if false;
+      allow create, update: if id == 'changes' && isStaff()
+        && request.resource.data.keys().hasOnly(['ids'])
+        && request.resource.data.ids is map
+        && request.resource.data.ids.size() <= 2000;
+    }
+
     match /settings/{id} {
       allow read: if true;
       allow write: if isAdmin()

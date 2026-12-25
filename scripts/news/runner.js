@@ -893,6 +893,7 @@ export function firestoreStoreFrom({ db, FieldValue, Timestamp, cache = null }) 
     },
     async openReports() {
       const snap = await db.collection("incidents").where("status", "in", ["unverified", "verified"]).get();
+      cache?.saw(snap.docs);
       return snap.docs.map((d) => {
         const r = { id: d.id, ...d.data() };
         return { ...r, createdMs: ms(r.createdAt), updatedMs: ms(r.updatedAt), editedMs: ms(r.editedAt) };

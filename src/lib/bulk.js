@@ -6,12 +6,14 @@ import { db } from "../firebase";
 import { getCategory, getSeverity, getStatus } from "../constants/categories";
 import { addLogEntry } from "./adminLog";
 import { addStatusUpdate } from "./updates";
+import { staffChanged } from "./feedChanges";
 import { MAX_BIN_REASON } from "./bin";
 
 const CHUNK = 200;
 const plural = (n) => `${n} report${n === 1 ? "" : "s"}`;
 
-async function inBatches(reports, writeOne, logFor) {
+// hiddenAfter(r): whether it ends up off the public lists.
+async function inBatches(reports, writeOne, logFor, hiddenAfter) {
   let done = 0;
   for (let i = 0; i < reports.length; i += CHUNK) {
     const part = reports.slice(i, i + CHUNK);
@@ -19,6 +21,7 @@ async function inBatches(reports, writeOne, logFor) {
     part.forEach((r) => writeOne(batch, r));
     logFor(batch, part);
     await batch.commit();
+    for (const h of [true, false]) staffChanged(part.filter((r) => Boolean(hiddenAfter(r)) === h).map((r) => r.id), { hidden: h });
     done += part.length;
   }
   return done;
@@ -44,7 +47,8 @@ export async function bulkModerate(user, reports, { status, hidden }) {
         action,
         summary: `Bulk: ${plural(part.length)}`,
         details: [status !== undefined && `Status → ${getStatus(status).label}`, hidden !== undefined && (hidden ? "Hidden" : "Unhidden")].filter(Boolean).join(" · "),
-      })
+      }),
+    (r) => (hidden !== undefined ? hidden : r.hidden)
   );
 }
 
@@ -66,7 +70,8 @@ export async function bulkEdit(user, reports, { typeValue, severity }) {
         action: "edit",
         summary: `Bulk: ${plural(part.length)}`,
         details: [cat && `Kind → ${cat.label}`, sev && `Seriousness → ${getSeverity(sev).label}`].filter(Boolean).join(" · "),
-      })
+      }),
+    (r) => r.hidden
   );
 }
 
@@ -80,7 +85,8 @@ export async function bulkBin(user, reports, reason = "") {
       if (why) f.binReason = why;
       batch.update(doc(db, "incidents", r.id), f);
     },
-    (batch, part) => addLogEntry(batch, user, { action: "bin", summary: `Bulk: ${plural(part.length)}`, details: why ? `Moved to the Bin · ${why}` : "Moved to the Bin" })
+    (batch, part) => addLogEntry(batch, user, { action: "bin", summary: `Bulk: ${plural(part.length)}`, details: why ? `Moved to the Bin · ${why}` : "Moved to the Bin" }),
+    () => true
   );
 }
 
@@ -97,7 +103,8 @@ export async function bulkRestore(user, reports) {
         binHiddenBefore: deleteField(),
         updatedAt: serverTimestamp(),
       }),
-    (batch, part) => addLogEntry(batch, user, { action: "restore", summary: `Bulk: ${plural(part.length)}`, details: "Restored from the Bin" })
+    (batch, part) => addLogEntry(batch, user, { action: "restore", summary: `Bulk: ${plural(part.length)}`, details: "Restored from the Bin" }),
+    (r) => r.binHiddenBefore
   );
 }
 
@@ -105,6 +112,7 @@ export async function bulkDeleteForever(user, reports) {
   return inBatches(
     reports,
     (batch, r) => batch.delete(doc(db, "incidents", r.id)),
-    (batch, part) => addLogEntry(batch, user, { action: "delete", summary: `Bulk: ${plural(part.length)}`, details: "Deleted forever from the Bin" })
+    (batch, part) => addLogEntry(batch, user, { action: "delete", summary: `Bulk: ${plural(part.length)}`, details: "Deleted forever from the Bin" }),
+    () => true
   );
 }

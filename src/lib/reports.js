@@ -4,6 +4,7 @@ import { Timestamp, doc, serverTimestamp, updateDoc, writeBatch } from "firebase
 import { db } from "../firebase";
 import { getCategory, getSeverity, getStatus } from "../constants/categories";
 import { addLogEntry } from "./adminLog";
+import { reportChanged, staffChanged } from "./feedChanges";
 import { addStatusUpdate } from "./updates";
 
 export const MAX_DESCRIPTION = 1000; // matches firestore.rules
@@ -27,16 +28,18 @@ function contentFields({ typeValue, severity, description, location, locationNam
 }
 
 // Owner edits the content of their own report.
-export function editReportContent(id, fields) {
-  return updateDoc(doc(db, "incidents", id), contentFields(fields));
+export async function editReportContent(id, fields) {
+  await updateDoc(doc(db, "incidents", id), contentFields(fields));
+  reportChanged(id);
 }
 
 // Admin-only moderation fields.
-export function moderateReport(id, changes) {
+export async function moderateReport(id, changes) {
   const update = { updatedAt: serverTimestamp() };
   if ("status" in changes) update.status = changes.status;
   if ("hidden" in changes) update.hidden = Boolean(changes.hidden);
-  return updateDoc(doc(db, "incidents", id), update);
+  await updateDoc(doc(db, "incidents", id), update);
+  staffChanged([id], { hidden: update.hidden });
 }
 
 // ---- Admin actions: each one is written together with an activity-log entry. ----
@@ -62,6 +65,7 @@ export async function adminModerate(user, report, { status, hidden }) {
   addLogEntry(batch, user, { action, report, details: notes.join(" · ") });
   if (statusChanged) addStatusUpdate(batch, user, report.id, status);
   await batch.commit();
+  staffChanged([report.id], { hidden });
 }
 
 export const adminSetStatus = (user, report, status) =>
@@ -92,6 +96,7 @@ export async function adminEditReport(user, report, fields, moderation = null) {
   addLogEntry(batch, user, { action: "edit", report: { ...report, ...update }, details: notes.join(" · ") });
   if (moderation && moderation.status !== getStatus(report.status).value) addStatusUpdate(batch, user, report.id, moderation.status);
   await batch.commit();
+  staffChanged([report.id], { hidden: moderation ? moderation.hidden : report.hidden });
 }
 
 // Reports created before moderation existed have no status/hidden fields,
@@ -114,6 +119,7 @@ export function sortNewestFirst(list) {
 }
 
 // The reporter says their incident has ended (their own report; can't be undone by others).
-export function markMyReportOver(id) {
-  return updateDoc(doc(db, "incidents", id), { endedAt: serverTimestamp(), updatedAt: serverTimestamp() });
+export async function markMyReportOver(id) {
+  await updateDoc(doc(db, "incidents", id), { endedAt: serverTimestamp(), updatedAt: serverTimestamp() });
+  reportChanged(id);
 }

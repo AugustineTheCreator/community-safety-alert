@@ -6,6 +6,7 @@
 import { collection, deleteField, doc, onSnapshot, orderBy, query, serverTimestamp, updateDoc, writeBatch } from "firebase/firestore";
 import { db } from "../firebase";
 import { addLogEntry } from "./adminLog";
+import { reportChanged, staffChanged } from "./feedChanges";
 
 export const MAX_BIN_REASON = 200; // matches firestore.rules
 export const isBinned = (r) => Boolean(r?.binnedAt);
@@ -25,8 +26,9 @@ export function binFields(user, report, role, reason) {
 }
 
 // A reporter removes their own report: it disappears for them and the public, admins keep it.
-export function binOwnReport(user, report) {
-  return updateDoc(doc(db, "incidents", report.id), binFields(user, report, "reporter", ""));
+export async function binOwnReport(user, report) {
+  await updateDoc(doc(db, "incidents", report.id), binFields(user, report, "reporter", ""));
+  reportChanged(report.id);
 }
 
 export async function adminBinReport(user, report, reason = "") {
@@ -34,6 +36,7 @@ export async function adminBinReport(user, report, reason = "") {
   batch.update(doc(db, "incidents", report.id), binFields(user, report, "admin", reason));
   addLogEntry(batch, user, { action: "bin", report, details: reason ? `Moved to the Bin · ${reason}` : "Moved to the Bin" });
   await batch.commit();
+  staffChanged([report.id], { hidden: true });
 }
 
 export async function restoreReport(user, report) {
@@ -49,6 +52,7 @@ export async function restoreReport(user, report) {
   });
   addLogEntry(batch, user, { action: "restore", report, details: "Restored from the Bin" });
   await batch.commit();
+  staffChanged([report.id], { hidden: report.binHiddenBefore });
 }
 
 export async function deleteForever(user, report) {
@@ -56,6 +60,7 @@ export async function deleteForever(user, report) {
   batch.delete(doc(db, "incidents", report.id));
   addLogEntry(batch, user, { action: "delete", report, details: "Deleted forever from the Bin" });
   await batch.commit();
+  staffChanged([report.id], { hidden: true });
 }
 
 // Admins: everything in the Bin, newest first (reports without binnedAt are left out by the ordering).
