@@ -755,8 +755,12 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
 
 // ---- Firestore store ----
 
+// A copy the run can change freely without changing the saved one (dates stay as they are).
+const copyOf = (v) => (Array.isArray(v) ? v.map(copyOf) : v && Object.getPrototypeOf(v) === Object.prototype ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, copyOf(x)])) : v);
+
 // The Firestore store, given a Firestore handle (run.mjs starts the app).
-export function firestoreStoreFrom({ db, FieldValue, Timestamp }) {
+// cache: its own copy of recent reports (reportCache.js), to save database reads.
+export function firestoreStoreFrom({ db, FieldValue, Timestamp, cache = null }) {
   const ms = (v) => (v instanceof Timestamp ? v.toMillis() : v?.toMillis ? v.toMillis() : typeof v === "number" ? v : 0);
   return {
     ...firestoreVerifyStore({ db, FieldValue }),
@@ -770,8 +774,9 @@ export function firestoreStoreFrom({ db, FieldValue, Timestamp }) {
       return (await db.doc("aiTuning/settings").get()).data() || null;
     },
     async getAiFeedback() {
-      const snap = await db.collection("aiFeedback").orderBy("at", "desc").limit(60).get();
-      return snap.docs.map((d) => d.data());
+      const q = db.collection("aiFeedback").orderBy("at", "desc").limit(60);
+      if (cache) return cache.marks("ai", q);
+      return (await q.get()).docs.map((d) => d.data());
     },
     async getAiUsage() {
       return (await db.doc("meta/aiUsage").get()).data() || null;
@@ -809,9 +814,9 @@ export function firestoreStoreFrom({ db, FieldValue, Timestamp }) {
     },
     async recentNewsReports(sinceMs) {
       // One range filter only, so no extra index is needed; news reports are picked out here.
-      const snap = await db.collection("incidents").where("createdAt", ">=", Timestamp.fromMillis(sinceMs)).get();
-      return snap.docs
-        .map((d) => ({ id: d.id, ...d.data() }))
+      const list = cache ? await cache.since(sinceMs) : (await db.collection("incidents").where("createdAt", ">=", Timestamp.fromMillis(sinceMs)).get()).docs.map((d) => ({ id: d.id, data: d.data() }));
+      return list
+        .map((d) => ({ id: d.id, ...copyOf(d.data) }))
         .filter((r) => r.reporterKind === "news")
         .map((r) => ({ ...r, at: ms(r.incidentAt) || ms(r.createdAt), createdMs: ms(r.createdAt), pubAt: ms(r.source?.publishedAt) || ms(r.createdAt) }));
     },
@@ -871,8 +876,9 @@ export function firestoreStoreFrom({ db, FieldValue, Timestamp }) {
       await b.commit();
     },
     async getFeedback(sinceMs) {
-      const snap = await db.collection("newsFeedback").where("at", ">=", Timestamp.fromMillis(sinceMs)).get();
-      return snap.docs.map((d) => d.data());
+      const q = db.collection("newsFeedback").where("at", ">=", Timestamp.fromMillis(sinceMs));
+      if (cache) return cache.marks("news", q);
+      return (await q.get()).docs.map((d) => d.data());
     },
     async pendingRequests() {
       const snap = await db.collection("newsRequests").where("status", "==", "pending").limit(20).get();
