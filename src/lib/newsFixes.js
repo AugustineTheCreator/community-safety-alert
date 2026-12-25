@@ -10,6 +10,7 @@ import { getCategory } from "../constants/categories";
 import { addLogEntry } from "./adminLog";
 import { adminBinReport, binFields } from "./bin";
 import { adminSetStatus } from "./reports";
+import { staffChanged } from "./feedChanges";
 
 const cut = (s, n) => String(s || "").slice(0, n);
 
@@ -34,6 +35,7 @@ export async function markNotIncident(user, report) {
   batch.set(doc(collection(db, "newsFeedback")), feedbackDoc(user, report, "not-incident"));
   addLogEntry(batch, user, { action: "bin", report, details: "News report marked not an incident · moved to the Bin" });
   await batch.commit();
+  staffChanged([report.id], { hidden: true });
 }
 
 export async function fixKind(user, report, toType) {
@@ -43,6 +45,7 @@ export async function fixKind(user, report, toType) {
   batch.set(doc(collection(db, "newsFeedback")), feedbackDoc(user, report, "wrong-kind", { toType: cat.value }));
   addLogEntry(batch, user, { action: "edit", report, details: `News report kind: ${getCategory(report.typeValue).label} → ${cat.label}` });
   await batch.commit();
+  staffChanged([report.id], { hidden: report.hidden });
 }
 
 // The place itself is changed in the edit window; this records that it was wrong.

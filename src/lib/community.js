@@ -4,6 +4,7 @@
 // so a person can vote once per report and counts can't be inflated.
 import { doc, increment, onSnapshot, serverTimestamp, writeBatch } from "firebase/firestore";
 import { db } from "../firebase";
+import { reportChanged } from "./feedChanges";
 import { stillHeld } from "./heldRule";
 
 export const VOTES = {
@@ -22,6 +23,7 @@ export async function setVote(type, reportId, uid, on) {
   else batch.delete(marker);
   batch.update(report, { [field]: increment(on ? 1 : -1) });
   await batch.commit();
+  reportChanged(reportId);
 }
 
 // Calls cb(true/false) whenever this user's vote of this type changes.
