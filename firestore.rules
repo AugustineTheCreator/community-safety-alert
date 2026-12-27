@@ -426,6 +426,40 @@ service cloud.firestore {
         && request.resource.data.ids.size() <= 2000;
     }
 
+    // Deleting an account: the person asks, and the news runner does it (scripts/news/leave.js). They can
+    // change their mind until it starts.
+    match /deletions/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list: if isAdmin();
+      allow create: if isMember() && request.auth.uid == uid && !isAdmin()
+        && request.resource.data.keys().hasOnly(['reports','status','at'])
+        && request.resource.data.reports in ['keep','delete']
+        && request.resource.data.status == 'waiting'
+        && request.resource.data.at == request.time;
+      allow delete: if signedIn() && request.auth.uid == uid && resource.data.status == 'waiting';
+      allow update: if false;
+    }
+
+    // The nightly safety copies (scripts/nightly/backup.js), and an admin asking for lost records back.
+    match /backups/{day} {
+      allow read: if isAdmin();
+      allow write: if false;
+      match /parts/{n} {
+        allow read: if isAdmin();
+        allow write: if false;
+      }
+    }
+    match /restores/{id} {
+      allow read: if isAdmin();
+      allow create, update: if isAdmin() && id == 'latest'
+        && request.resource.data.keys().hasOnly(['day','status','by','at'])
+        && request.resource.data.day.matches('^20[0-9][0-9]-[01][0-9]-[0-3][0-9]$')
+        && request.resource.data.status == 'waiting'
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.at == request.time;
+      allow delete: if false;
+    }
+
     match /settings/{id} {
       allow read: if true;
       allow write: if isAdmin()
@@ -450,6 +484,10 @@ service cloud.firestore {
              && request.resource.data.keys().hasOnly(['enabled','off','updatedAt'])
              && request.resource.data.enabled is bool
              && request.resource.data.off is list && request.resource.data.off.size() <= 4)
+          // Where people can write to about their information (the Privacy page).
+          || (id == 'contact'
+             && request.resource.data.keys().hasOnly(['email','updatedAt'])
+             && request.resource.data.email.matches('^([^@ ]{1,64}@[^@ ]{1,64})?$'))
           || (id == 'geocoding'
              && request.resource.data.keys().hasOnly(['provider','updatedAt'])
              && request.resource.data.provider in ['osm','google','off'])
