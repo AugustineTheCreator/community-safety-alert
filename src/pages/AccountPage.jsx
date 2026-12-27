@@ -26,6 +26,7 @@ import { Message } from "../components/ui";
 import { HowLink } from "../components/Explainer";
 import { availableLanguages, languageInfo, tr } from "../i18n";
 import LanguageSheet from "../components/LanguageSheet";
+import DeleteAccount, { LeavingNote } from "../components/DeleteAccount";
 import { useLangSheetState } from "../lib/useLangSheet";
 import { ListSkeleton, PageSkeleton } from "../components/Skeleton";
 
@@ -154,6 +155,7 @@ export default function AccountPage() {
   const suspension = useSuspension(user?.uid);
   const { area, openAreaPicker } = useAppState();
   const { myReports, watched } = useAlerts();
+  const [left, setLeft] = useState(false); // just asked to delete the account
   const [groups, setGroups] = useState(null); // started or joined
   const [showReports, setShowReports] = useState(false);
   const [install, setInstall] = useState(false);
@@ -185,6 +187,13 @@ export default function AccountPage() {
   }, [uid, areas]);
 
   if (!ready) return <PageSkeleton />;
+  if (left)
+    return (
+      <div className="max-w-lg mx-auto px-4 pt-[calc(20px+env(safe-area-inset-top))] lg:pt-8 pb-10 space-y-3.5">
+        <PageHeader title={tr("Your account")} back="/" />
+        <Message kind="success">{tr("Your account is being deleted. It's usually finished within an hour. You can still use the app as a guest.")}</Message>
+      </div>
+    );
   if (!user || isGuest) return <Navigate to="/signin?next=%2Faccount" replace />;
 
   const reports = myReports.list;
@@ -194,6 +203,7 @@ export default function AccountPage() {
   return (
     <div className="max-w-lg md:max-w-2xl lg:max-w-page mx-auto px-4 lg:px-8 pt-[calc(20px+env(safe-area-inset-top))] lg:pt-8 pb-10 space-y-3.5">
       <PageHeader title={tr("Your account")} top />
+      <LeavingNote uid={user.uid} />
       <div className="space-y-3.5 xl:space-y-0 xl:grid xl:grid-cols-2 xl:gap-6 xl:items-start">
       <div className="space-y-3.5">
       <section className="bg-white border border-slate-200 rounded-[20px] p-4 space-y-3.5">
@@ -289,16 +299,11 @@ export default function AccountPage() {
         <LogOut size={18} aria-hidden="true" />
         {tr("Sign out")}
       </button>
-      <details className="bg-white border border-slate-200 rounded-[20px] px-4 py-3 text-[13px] text-slate-600">
-        <summary className="font-semibold text-slate-800 cursor-pointer">{tr("What the app keeps about you")}</summary>
-        <ul className="mt-2 space-y-1.5 list-disc pl-5 leading-relaxed">
-          <li>{tr("Your reports, updates and votes, and your name and email from signing in.")}</li>
-          <li>{tr("Groups you start or join, and missing persons you post.")}</li>
-          <li>{tr("Once a day: that you opened the app, the kind of device (phone or computer, Android or iPhone), whether you use the installed app, and the state of the area you chose.")}</li>
-          <li>{tr("Which app you shared a report to, if you share one.")}</li>
-          <li>{tr("Never your exact location, contacts or browsing. Only the app's admins can see these, to run the app and plan for growth.")}</li>
-        </ul>
-      </details>
+      <Link to="/privacy" className="bg-white border border-slate-200 rounded-[20px] px-4 h-12 flex items-center text-sm font-semibold text-slate-800">
+        <span className="flex-1">{tr("What the app keeps about you")}</span>
+        <ChevronRight size={18} className="text-slate-400 shrink-0" aria-hidden="true" />
+      </Link>
+      <DeleteAccount onDone={() => setLeft(true)} />
       </div>
       </div>
       <p className="text-center text-[11px] text-slate-400 break-all">{tr("User ID (an admin may ask for it): {0}", <span className="select-all font-mono">{user.uid}</span>)}</p>
