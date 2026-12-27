@@ -354,7 +354,12 @@ export default function AlertsPage() {
           <div className="space-y-6">
             <section aria-label={tr("Watching")} className="space-y-2.5">
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold">{tr("Watching")}</h3>
+                <h3 className="text-sm font-bold">
+                  {tr("Watching")}{" "}
+                  <HowLink id="watch" className="ml-1.5 text-[13px] text-slate-600">
+                    {tr("How this works")}
+                  </HowLink>
+                </h3>
                 {watched.length > 0 && (
                   <button type="button" onClick={() => setEditing((e) => !e)} className="text-[13px] font-semibold text-blue-700">
                     {editing ? tr("Done") : tr("Edit")}

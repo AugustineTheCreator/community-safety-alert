@@ -12,6 +12,7 @@ import { pushStatus } from "../lib/push";
 import { nativeShare, shareOrCopy } from "../lib/share";
 import { useVisibleReports } from "../lib/useVisibleReports";
 import { weekNumbers } from "../lib/weekRule";
+import { HowLink } from "../components/Explainer";
 import QrCode from "../components/QrCode";
 import { ReportList } from "../components/ReportRow";
 import PageHeader from "../components/shell/PageHeader";
@@ -172,7 +173,7 @@ export default function GroupPage() {
                   {busy === "join" && <Loader2 size={18} className="animate-spin" aria-hidden="true" />}
                   {tr("Join")}
                 </button>
-                <p className="text-[13px] text-slate-600">{tr("You'll see what happens in this area in Alerts. The group never sees your name or number.")}</p>
+                <p className="text-[13px] text-slate-600">{tr("You'll see what happens in this area in Alerts. The group never sees your name or number.")} <HowLink id="groups">{tr("How this works")}</HowLink></p>
               </>
             )}
             {live && joined && (
