@@ -7,6 +7,7 @@
 // the Bin with a note, so an admin can restore it; a restored one is never joined again. Links to
 // it open the report that stayed.
 import { MAYBE, SAME } from "./match.js";
+import { aboutSeveral } from "./numbers.js";
 import { compareReports } from "./pipeline.js";
 
 const HOUR = 3600e3;
@@ -33,7 +34,8 @@ export function joined(main, other) {
   const seen = new Set((main.source?.outlets || []).map((o) => o.name));
   const outlets = (other.source?.outlets || []).filter((o) => o?.name && !seen.has(o.name) && seen.add(o.name));
   const fields = { outlets };
-  for (const [k, v] of Object.entries(other.source?.casualties || {})) if (Number(v) > (Number(main.source?.casualties?.[k]) || 0)) fields[`source.casualties.${k}`] = v;
+  const several = aboutSeveral(other.source?.headline) && outletsOf(other) === 1;
+  for (const [k, v] of Object.entries(other.source?.casualties || {})) if (!(several && Number(main.source?.casualties?.[k])) && Number(v) > (Number(main.source?.casualties?.[k]) || 0)) fields[`source.casualties.${k}`] = v;
   if (other.source?.exactPlace && !main.source?.exactPlace) fields["source.exactPlace"] = other.source.exactPlace;
   const people = [...new Set([...(main.peopleLinks || []), ...(other.peopleLinks || [])])].slice(0, 5);
   if (people.length > (main.peopleLinks || []).length) fields.peopleLinks = people;

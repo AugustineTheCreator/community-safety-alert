@@ -14,6 +14,9 @@ export const MAYBE = 1.5;
 
 const RELATED = new Set(["violence|kidnapping", "fire|hazard", "accident|disaster", "crime|violence", "crime|kidnapping"].flatMap((x) => [x, x.split("|").reverse().join("|")]));
 export const sameKind = (a, b) => a === b || RELATED.has(`${a}|${b}`);
+// Things outlets file under different kinds: the same rare word in both headlines says more than the kind.
+const EVENTS = [/\bstampede\b|\bcrowd (?:crush|surge)\b/i, /\bexplo(?:sion|des?|ded)\b|\bblast\b/i, /\bcollapse[sd]?\b/i, /\bboat\b|\bcanoe\b|\bcapsize[sd]?\b/i, /\btrain\b/i, /\bpoison\w*/i];
+export const alike = (a, b) => sameKind(a.typeValue, b.typeValue) || EVENTS.some((re) => [a, b].every((x) => [x.headlines].flat().some((h) => re.test(h || ""))));
 
 // Words that mean the same person or thing in headlines.
 const GROUPS = {
@@ -81,7 +84,7 @@ const spots = (s) => String(s || "").split(/,|\band\b|\//).map(norm).filter((x) 
 // a, b: { typeValue, headlines, state, placeName, precision, coords, exactPlace, counts, at, atKnown, pubAt }
 //   exactPlace: the place in the AI's words ("Ilu-Abo community"), which our map may not know.
 export function likeness(a, b) {
-  if (!sameKind(a.typeValue, b.typeValue)) return { score: -9, why: "different kinds" };
+  if (!alike(a, b)) return { score: -9, why: "different kinds" };
   const why = [];
   let score = 0;
   const add = (n, w) => {
@@ -92,7 +95,8 @@ export function likeness(a, b) {
   const names = [a.placeName, b.placeName, a.state, b.state, a.exactPlace, b.exactPlace];
   const [da, db] = [details(a.headlines, names), details(b.headlines, names)];
   const shared = [...da].filter((w) => db.has(w));
-  if (a.typeValue !== b.typeValue) add(-1, "not quite the same kind");
+  if (!sameKind(a.typeValue, b.typeValue)) add(-0.5, "filed under different kinds");
+  else if (a.typeValue !== b.typeValue) add(-1, "not quite the same kind");
   if (shared.length) add(Math.min(4.5, shared.length * 1.5), `both mention ${shared.slice(0, 4).join(", ")}`);
 
   // How many people. Tolls rise as news comes in, so only a clear difference counts against.

@@ -1,7 +1,8 @@
 // The checks a news story goes through, as plain functions (no network, no database),
 // so they can be tested on sample stories:
 //   clean → skip sections → classify → severity → place → time → duplicate → confidence
-import { MAYBE, SAME, likeness, sameKind } from "./match.js";
+import { MAYBE, SAME, alike, likeness } from "./match.js";
+import { aboutSeveral, settleNumbers } from "./numbers.js";
 import { CATEGORIES, SKIP_SECTIONS, SKIP_TAGS, STALE } from "./lexicon.js";
 import { MAX_AGE_HOURS, MERGE_HOURS, NEAR_MISS_SCORE, PUBLISH_SCORE } from "./config.js";
 import { understand } from "./understand.js";
@@ -127,7 +128,7 @@ export function casualties(text) {
   const out = { killed: 0, injured: 0, abducted: 0, missing: 0 };
   // Ages, money and dates aren't counts of people: "injured 50-year-old man", "N5bn", "2026".
   text = String(text)
-    .replace(/\b\d+[- ](?:years?|months?)[- ]old\b/gi, "aged")
+    .replace(/\b(?:\d+|[a-z]+)[- ](?:years?|months?)[- ]old\b/gi, "aged")
     .replace(/\b(?:N|₦)\d[\d.,]*\s*(?:bn|billion|m|million|k)?\b/gi, "money")
     .replace(/\b(?:19|20)\d\d\b/g, "year");
   const re = /\b(\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|several|many|scores|dozens|hundreds|some)\b(?:\s+(?:other|more|persons?|people|passengers|residents|villagers|students|pupils|worshippers|travellers|farmers|soldiers|policemen|officers|women|children|men|family members|occupants|traders|others))?(?:\s+(?:were|have been|are|was|reportedly|allegedly))?\s+(killed|dead|died|die|feared dead|burnt to death|murdered|slaughtered|abducted|kidnapped|injured|wounded|hospitali[sz]ed)\b/gi;
@@ -554,6 +555,7 @@ export const RECORD_MAX_DAYS = 45;
 export const RECORD_SCORE = 35;
 
 const SEV_RANK = { low: 1, medium: 2, high: 3, critical: 4 };
+const STAMPEDE = /\bstampede\b|\bcrowd (?:crush|surge)\b/i;
 // What a follow-up story changes: higher counts, higher seriousness, or an outcome.
 export function followUp(prev, next) {
   const before = prev.casualties || {};
@@ -563,7 +565,7 @@ export function followUp(prev, next) {
   const adds = /\b(?:remaining|other|another|additional|more|last|rest of the)\b/i.test(next.title || "");
   for (const k of ["killed", "injured", "abducted", "missing", "rescued", "released", "escaped", "displaced"]) {
     const was = before[k] || 0;
-    const now = next.casualties?.[k] || 0;
+    const now = was && aboutSeveral(next.title) ? was : next.casualties?.[k] || 0;
     after[k] = adds && ["rescued", "released", "escaped"].includes(k) && now && was ? was + now : Math.max(was, now);
     if (k !== "abducted" && after.abducted && ["rescued", "released", "escaped"].includes(k)) after[k] = Math.min(after[k], after.abducted);
     if (after[k] > was) changed.push(`${after[k]} ${k}`);
@@ -646,6 +648,7 @@ export function assess(raw, outlet, ctx) {
   const doubted = hint?.notIncident && !hint.abroad && hint.raw?.incident === false && clearHarm(story.title);
   if (hint?.notIncident && !doubted) return { ...base, decision: "drop", reason: `AI: not an incident (${hint.why || "not a report of one"})`, ai: hint, ...(cls.value ? { category: cls.value } : {}) };
   if (hint?.phase) u.phase = hint.phase;
+  const ruleCounts = { ...u.counts };
   if (hint?.counts) for (const [k, v] of Object.entries(hint.counts)) if (Number.isFinite(v) && v > (u.counts[k] || 0)) u.counts[k] = v;
   if (!ctx.force && u.not && !(hint?.incident && !hint.noAdd) && !(cls.value && cls.strongHit && !/sport|politics|life event/.test(u.not))) {
     return { ...base, decision: "drop", reason: `not an incident (${u.not})`, ...(cls.value ? { category: cls.value } : {}) };
@@ -662,6 +665,8 @@ export function assess(raw, outlet, ctx) {
   if (hint?.incident && hint.kind && !hint.keepKind && cls.value && cls.value !== hint.kind && hint.sure >= 0.85) cls = { ...cls, value: hint.kind, label: hint.kind, relabelled: true };
   // "Truck kills military officer": a crash, not an attack.
   if (cls.value === "violence" && /\b(?:trucks?|trailers?|tankers?|lorry|bus|car|vehicle|train|reckless driver)\b(?:\s+\w+){0,2}\s+(?:kills?|crush(?:es)?|knocks?|hits?|runs? over)\b/i.test(story.title) && !/\b(?:bomb|gunm[ae]n|terror|bandit)/i.test(story.title)) cls = { ...cls, value: "accident", label: "accident", relabelled: true };
+  // A crowd crush: outlets and the AI call it violence, medical or an accident; one type keeps them together.
+  if (cls.value && STAMPEDE.test(story.title) && !/\b(?:gunm[ae]n|bandits|terrorists|shoot\w*|shot)\b/i.test(story.title)) cls = { ...cls, value: "disaster", label: "disaster", relabelled: true };
   if (!cls.value && ctx.force && ctx.forceCategory) cls = { value: ctx.forceCategory, label: ctx.forceCategory, score: 3, matched: [] };
   if (!cls.value) {
     return { ...base, decision: "drop", reason: cls.cancelled?.length ? `not an incident (${cls.cancelled[0]})` : "not about an incident" };
@@ -738,9 +743,9 @@ export function assess(raw, outlet, ctx) {
   // …unless it could be news about people still held.
   if (tooOld && !(cls.value === "kidnapping" && (ctx.existing || []).some((e) => e.held))) return { ...base, decision: "drop", reason: `old: ${stale}`, category: cls.value };
   const c0 = casualties(article ? `${text} ${article}` : text);
-  const uc = u.counts;
-  const c = { ...c0 };
-  for (const k of Object.keys(uc)) if (uc[k] > (c[k] || 0)) c[k] = uc[k];
+  const found = { ...c0 };
+  for (const k of Object.keys(ruleCounts)) if (ruleCounts[k] > (found[k] || 0)) found[k] = ruleCounts[k];
+  const c = settleNumbers({ title: story.title, found, ai: hint?.incident ? hint.counts || {} : null });
   const severity = severityOf(cls.value, article ? `${text} ${firstPara}` : text, c);
   const outcome = hint?.phase === "live" && hint.sure >= 0.75 ? null : detectOutcome(article ? `${text} ${article.slice(0, 700)}` : text, cls.value);
   const placeKey = `${place.state}|${place.name}`.toLowerCase();
@@ -752,7 +757,7 @@ export function assess(raw, outlet, ctx) {
   if (!ctx.force && hint?.same && dup?.report.id !== hint.same && !(dup?.score >= 6)) {
     const r = (ctx.existing || []).find((e) => e.id === hint.same);
     // The AI's word is enough unless the details clearly disagree.
-    if (r && sameKind(r.typeValue, cls.value) && (isHeldMatch(candidate, r) ? compareLater(candidate, r) : compareReports(candidate, r)).score >= 0) dup = { report: r, why: "AI: the same incident", score: SAME };
+    if (r && alike(facts(r), facts(candidate)) && (isHeldMatch(candidate, r) ? compareLater(candidate, r) : compareReports(candidate, r)).score >= 0) dup = { report: r, why: "AI: the same incident", score: SAME };
   }
   // Only a "maybe": without the AI it needs a bit more; the AI not recognising it keeps them apart
   // (consolidate.js looks at the pair again).

@@ -42,7 +42,7 @@ const alt = (list) => list.map((x) => x.replace(/\s+/g, "\\s+")).join("|");
 
 // ---- Words ----
 
-const NUMBER = "(?:\\d[\\d,]*|a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|hundreds?|dozens?|scores?|several|many|some|over \\d+|at least \\d+|about \\d+|nearly \\d+|more than \\d+)";
+const NUMBER = "(?:\\d{1,3}(?:,\\d{3})+|\\d+|a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|hundreds?|dozens?|scores?|several|many|some|over \\d+|at least \\d+|about \\d+|nearly \\d+|more than \\d+)";
 const PEOPLE =
   "(?:people|persons?|residents?|villagers?|farmers?|worshipp?ers?|students?|pupils?|schoolchildren|school ?children|children|kids|babies|toddlers?|women|wom[ae]n|men|man|boys?|girls?|teen(?:ager)?s?|youths?|passengers?|travell?ers?|motorists?|commuters?|drivers?|riders?|okada riders?|soldiers?|troops|policem[ae]n|police officers?|officers?|operatives?|vigilantes?|hunters?|herders?|traders?|family|families|members?|supporters?|teachers?|corps members?|guests?|miners?|fishermen|labourers?|workers?|civilians?|christians?|muslims?|clerics?|priests?|pastors?|imams?|monarchs?|chiefs?|chairman|councillors?|lawmakers?|doctors?|nurses?|journalists?|husband|wife|son|daughter|father|mother|couple|brothers?|sisters?|siblings?|neighbou?rs?|tenants?|landlords?|victims?|bodies|persons)";
 const ACTORS =
@@ -151,7 +151,10 @@ function toNum(s) {
 // Ages, money and years aren't people: "50-year-old man", "N1.24bn", "2026".
 export function cleanForCounting(text) {
   return String(text)
-    .replace(/\b\d+[- ](?:years?|months?|weeks?|days?)[- ]old\b/gi, "aged")
+    .replace(/\b(?:\d+|[a-z]+)[- ](?:years?|months?|weeks?|days?)[- ]old\b/gi, "aged")
+    // "Months after kidnappers killed man, …", "… days after husband was shot dead": an earlier incident.
+    .replace(/^(?:days|weeks|months|years?) after [^,]*,/i, " ")
+    .replace(/\b(?:days|weeks|months|a year|years) after (?:\w+ ){0,4}(?:kill\w*|shot|murder\w*|death)\b.*$/i, " ")
     .replace(/\b(?:N|₦|\$|£|€)\s?\d[\d.,]*\s*(?:bn|billion|m|million|k|thousand)?\b/gi, "money")
     .replace(/\b\d[\d.,]*\s*(?:naira|dollars|bn|billion|million)\b/gi, "money")
     .replace(/\b(?:19|20)\d\d\b/g, "year")
@@ -169,6 +172,11 @@ const COUNTS = {
   displaced: ["displace[sd]?", "homeless", "rendered homeless"],
 };
 
+// After a number only the passive counts: "3 killed", not "3 kill".
+const DONE = { "kill(?:s|ed|ing)?": "killed", "murder(?:s|ed)?": "murdered", "slaughter(?:s|ed)?": "slaughtered", "massacre[sd]?": "massacred", "behead(?:s|ed)?": "beheaded", "injur(?:e|es|ed|ing)": "injured", "wound(?:s|ed)?": "wounded", "abduct(?:s|ed|ing)?": "abducted", "kidnap(?:s|ped|ping)?": "kidnapped" };
+// Words that end the group the number belongs to: "64 escape as three killed", "6 arrested over killed trader".
+const NOT_THEM = "(?:as|after|while|when|who|whose|and(?!\\s+(?:a|an|his|her|their)\\b)|but|over|for|by|arrest(?:s|ed)?|nab(?:s|bed)?|held|jailed|remanded|charged|arraigned|convicted|sentenced|escape[sd]?|survive[sd]?|injured|wounded|killed|dead|die[sd]?|missing|rescued|freed|released|suspects?)";
+
 export function countPeople(raw) {
   // "after three weeks", "20 days in captivity": time, not people. "Two of five": as figures.
   const NUMS = Object.entries(NUM_WORDS).filter(([w]) => !["a", "an", "some", "many"].includes(w));
@@ -181,11 +189,13 @@ export function countPeople(raw) {
   const out = { killed: 0, injured: 0, abducted: 0, rescued: 0, released: 0, escaped: 0, missing: 0, displaced: 0 };
   for (const [key, list] of Object.entries(COUNTS)) {
     const v = alt(list);
+    // "3 vigilantes kill man", "7 held over murder of trader": those are the ones who did it.
+    const done = alt(list.map((x) => DONE[x] || x));
     const patterns = [
       // "gunmen kill 5", "rescue 12 abducted villagers", "abduct 25 students"
-      rx(`\\b(?:${v})\\s+(?:at least |over |about |nearly |more than |another |\\w+ )?(${NUMBER})\\b(?!\\s*(?:years?|months?|days?|km|vehicles?|cars?|houses?|shops?|buildings?))`, "gi"),
+      rx(`\\b(?:${v})\\s+(?:at least |over |about |nearly |more than |another |(?!(?:as|after|in|on|at|and|by|for|with|to|from|while|when|near|along|within|since|until)\\b)\\w+ )?(${NUMBER})\\b(?!-)(?!\\s*(?:years?|months?|days?|km|vehicles?|cars?|houses?|shops?|buildings?))`, "gi"),
       // "5 killed", "seven abducted Osun victims", "18 kidnap victims rescued"
-      rx(`\\b(${NUMBER})\\s+(?:[\\w’'-]+\\s+){0,4}(?:${v})\\b`, "gi"),
+      rx(`\\b(${NUMBER})\\s+(?:(?!${NOT_THEM}\\b)[\\w’'-]+\\s+){0,4}(?:${done})\\b`, "gi"),
     ];
     for (const re of patterns) {
       for (const m of text.matchAll(re)) {
