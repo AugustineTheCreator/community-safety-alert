@@ -62,6 +62,12 @@ service cloud.firestore {
       return isMember() && exists(/databases/$(database)/documents/moderators/$(request.auth.uid));
     }
 
+    // Quiet hours for notifications: { on, from, to }, hours 0–23.
+    function quietShape(q) {
+      return q is map && q.keys().hasOnly(['on','from','to']) && q.on is bool
+        && q.from is int && q.from >= 0 && q.from <= 23 && q.to is int && q.to >= 0 && q.to <= 23;
+    }
+
     // Admins and moderators.
     function isStaff() {
       return isAdmin() || isModerator();
@@ -149,13 +155,15 @@ service cloud.firestore {
     match /prefs/{uid} {
       allow get: if isMember() && request.auth.uid == uid;
       allow create, update: if isMember() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['myPeople', 'area', 'watched', 'alertsSeen', 'dailySummary', 'tipsOff', 'seasonsOff', 'language', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['myPeople', 'area', 'watched', 'alertsSeen', 'dailySummary', 'weeklySummary', 'quietHours', 'tipsOff', 'seasonsOff', 'language', 'updatedAt'])
         && request.resource.data.updatedAt == request.time
         && (!('myPeople' in request.resource.data) || (request.resource.data.myPeople is list && request.resource.data.myPeople.size() <= 8))
         && (!('watched' in request.resource.data) || request.resource.data.watched == null || (request.resource.data.watched is list && request.resource.data.watched.size() <= 4))
         && (!('area' in request.resource.data) || request.resource.data.area == null || request.resource.data.area is map)
         && (!('alertsSeen' in request.resource.data) || request.resource.data.alertsSeen == null || (request.resource.data.alertsSeen is map && request.resource.data.alertsSeen.get('ids', []).size() <= 200))
         && (!('dailySummary' in request.resource.data) || request.resource.data.dailySummary == null || request.resource.data.dailySummary is bool)
+        && (!('weeklySummary' in request.resource.data) || request.resource.data.weeklySummary == null || request.resource.data.weeklySummary is bool)
+        && (!('quietHours' in request.resource.data) || request.resource.data.quietHours == null || quietShape(request.resource.data.quietHours))
         && (!('tipsOff' in request.resource.data) || request.resource.data.tipsOff == null || request.resource.data.tipsOff is bool)
         && (!('seasonsOff' in request.resource.data) || request.resource.data.seasonsOff == null || request.resource.data.seasonsOff is bool)
         && (!('language' in request.resource.data) || request.resource.data.language == null || (request.resource.data.language is string && request.resource.data.language.size() <= 10));
@@ -473,7 +481,9 @@ service cloud.firestore {
     // runner (Admin SDK) reads them and sends the pushes. People see and change only their own.
     match /pushSubs/{id} {
       function validSub(d) {
-        return d.keys().hasOnly(['uid','token','areas','daily','updatedAt'])
+        return d.keys().hasOnly(['uid','token','areas','daily','weekly','quiet','updatedAt'])
+          && (!('weekly' in d) || d.weekly is bool)
+          && (!('quiet' in d) || quietShape(d.quiet))
           && (!('daily' in d) || d.daily is bool)
           && d.uid == request.auth.uid
           && id.matches(request.auth.uid + '_[0-9a-f]{32}')
