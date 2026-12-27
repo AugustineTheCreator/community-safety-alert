@@ -42,6 +42,18 @@ export function weekOf(ms) {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - ((d.getUTCDay() + 6) % 7) * DAY).toISOString().slice(0, 10);
 }
 
+// The Monday the next check opens, in ms.
+export const nextCheck = (now = Date.now()) => Date.parse(`${weekOf(now)}T00:00:00+01:00`) + 7 * DAY;
+
+// Reports from this week when there are enough of them, so a score shows how the runner did that week and
+// not before its latest fixes; early in the week, from the last 7 days.
+function pool(reports, now) {
+  const at = (r) => r.createdAt?.toMillis?.() || 0;
+  const good = reports.filter((r) => at(r) > now - 7 * DAY && !r.mergedInto && r.binnedByRole !== "reporter");
+  const fresh = good.filter((r) => at(r) >= nextCheck(now) - 7 * DAY);
+  return fresh.length >= SAMPLE.posted ? fresh : good;
+}
+
 // reports: news reports; stories: skipped and near-miss stories; reviews: { id: review }.
 // The same items come up each time you open it, until they're rated.
 export function pickSample({ reports, stories, reviews, now = Date.now() }) {
@@ -49,8 +61,7 @@ export function pickSample({ reports, stories, reviews, now = Date.now() }) {
   const done = Object.values(reviews).filter((r) => r.week === week);
   const left = (kind) => Math.max(0, SAMPLE[kind] - done.filter((r) => r.kind === kind).length);
   const order = (list) => list.map((x) => [hash(`${week}|${reviewId(x)}`), x]).sort((a, b) => a[0] - b[0]).map(([, x]) => x);
-  const at = (r) => r.createdAt?.toMillis?.() || 0;
-  const posted = order(reports.filter((r) => at(r) > now - 7 * DAY && !r.mergedInto && r.binnedByRole !== "reporter").map((report) => ({ kind: "posted", report, title: report.source?.headline || report.description }))).filter((x) => !reviews[reviewId(x)]).slice(0, left("posted"));
+  const posted = order(pool(reports, now).map((report) => ({ kind: "posted", report, title: report.source?.headline || report.description }))).filter((x) => !reviews[reviewId(x)]).slice(0, left("posted"));
   const skipped = order(stories.map((s) => ({ kind: "skipped", ...s }))).filter((x) => x.url && !reviews[reviewId(x)]).slice(0, left("skipped"));
   return [...posted, ...skipped];
 }

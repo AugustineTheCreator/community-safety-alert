@@ -5,7 +5,7 @@ import { collection, getDocs, limit, orderBy, query } from "firebase/firestore";
 import { ClipboardCheck, Download, ExternalLink } from "lucide-react";
 import { db } from "../firebase";
 import { useAuth } from "../auth/authContext";
-import { SAMPLE, VERDICTS, WEEK_COLUMNS, pickSample, readText, saveReview, scores, verdictOf, watchReviews, weekOf, weekRows } from "../lib/newsReview";
+import { SAMPLE, VERDICTS, WEEK_COLUMNS, nextCheck, pickSample, readText, saveReview, scores, verdictOf, watchReviews, weekOf, weekRows } from "../lib/newsReview";
 import { loadRuns } from "../lib/newsRunner";
 import { applyCorrection } from "../lib/newsFixes";
 import { isBinned } from "../lib/bin";
@@ -17,6 +17,7 @@ import { getCategory } from "../constants/categories";
 import Sheet from "./shell/Sheet";
 import { Section, card } from "./StatsParts";
 
+const nextDay = () => new Date(nextCheck()).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Africa/Lagos" });
 const FIXES = { not: "It moves to the Bin.", duplicate: "It moves to the Bin.", past: "It's marked Resolved." };
 
 function RateSheet({ first, user, onClose, onNotice }) {
@@ -46,7 +47,7 @@ function RateSheet({ first, user, onClose, onNotice }) {
         <div className="py-6 text-center space-y-2">
           <ClipboardCheck size={36} className="mx-auto text-green-600" aria-hidden="true" />
           <h2 className="text-lg font-bold">Done for this week</h2>
-          <p className="text-sm text-slate-600">The score is updated. New ones to rate come on Monday.</p>
+          <p className="text-sm text-slate-600">The score is updated. New ones to rate come on {nextDay()}.</p>
           <button type="button" onClick={() => { onClose(); onNotice({ kind: "success", text: "Thanks. This week's check is saved." }); }} className="mt-2 h-11 px-6 rounded-xl bg-blue-600 text-white text-sm font-semibold">
             Close
           </button>
@@ -155,6 +156,7 @@ export default function WeeklyCheck({ reports, stories, health, onNotice }) {
             {busy ? "Making the file…" : "Download the week"}
           </button>
         </div>
+        {sample && <p className="text-[13px] text-slate-600">{sample.length ? "Best done at the weekend, when the week's stories are in." : `Next check opens on ${nextDay()}.`}</p>}
         <p className="text-xs text-slate-500">The file has everything from the last 7 days in one place: reports, AI decisions, near misses, skipped stories, joined duplicates, your marks and the sources.</p>
       </div>
       {open && sample && <RateSheet first={sample} user={user} onClose={() => setOpen(false)} onNotice={onNotice} />}
