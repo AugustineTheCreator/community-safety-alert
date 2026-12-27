@@ -79,7 +79,7 @@ export default function SafetyPage() {
   const [langOpen, setLangOpen] = useLangSheetState();
 
   return (
-    <div className="max-w-lg lg:max-w-page mx-auto px-4 lg:px-8 pt-[calc(20px+env(safe-area-inset-top))] lg:pt-8 pb-nav space-y-3.5">
+    <div className="max-w-lg md:max-w-2xl lg:max-w-page mx-auto px-4 lg:px-8 pt-[calc(20px+env(safe-area-inset-top))] lg:pt-8 pb-nav space-y-3.5">
       <TabHeader title={tr("Safety")} subtitle={tr("Tips, how reporting works, and your account")} />
       <div role="tablist" aria-label={tr("Sections")} className="grid grid-cols-3 bg-slate-200 rounded-full p-[3px] lg:max-w-md">
         {TABS.map((t) => (
@@ -96,7 +96,7 @@ export default function SafetyPage() {
         ))}
       </div>
       <EmergencyNumbers />
-      <div className="space-y-3.5 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-3">
+      <div className="space-y-3.5 md:space-y-0 md:grid md:grid-cols-2 md:gap-3">
         <Link to="/missing" className="bg-white border border-slate-200 rounded-[20px] px-3.5 py-3 flex items-center gap-3 hover:bg-slate-50">
           <span className="h-10 w-10 shrink-0 rounded-xl bg-red-50 text-red-700 flex items-center justify-center">
             <UserRoundSearch size={20} aria-hidden="true" />
