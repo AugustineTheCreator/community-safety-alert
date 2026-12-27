@@ -60,11 +60,6 @@ function appIcons() {
 // address, safetyalert.pages.dev, where the helper on Cloudflare serves that copy (scripts/preview/worker.js).
 const WEB = Boolean(process.env.WEB)
 const BASE = WEB ? '/' : '/community-safety-alert/'
-const GITHUB = 'https://augustinethecreator.github.io/community-safety-alert/'
-const webAddress = {
-  name: 'web-address',
-  transformIndexHtml: (html) => (WEB ? html.replaceAll(GITHUB, 'https://safetyalert.pages.dev/') : html),
-}
 
 // Tells the link previewer (scripts/preview/worker.js) which database to read. Not a secret: the app
 // itself has the same name in its code, and the rules decide what anyone can read.
@@ -144,7 +139,7 @@ const APP_VERSION = `${new Date().toISOString().slice(0, 10)}-${(process.env.GIT
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), appIcons(), previewConfig(), webAddress, pwa, spaFallback()],
+  plugins: [react(), appIcons(), previewConfig(), pwa, spaFallback()],
   base: BASE,
   build: { outDir: WEB ? 'dist/web' : 'dist' },
   define: { __APP_VERSION__: JSON.stringify(APP_VERSION) },

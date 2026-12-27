@@ -20,8 +20,8 @@
     <meta property="og:site_name" content="Community Safety Alert" />
     <meta property="og:title" content="Community Safety Alert" />
     <meta property="og:description" content="See and report fires, accidents, crime and other emergencies near you, in real time. Free." />
-    <meta property="og:url" content="https://augustinethecreator.github.io/community-safety-alert/" />
-    <meta property="og:image" content="https://augustinethecreator.github.io/community-safety-alert/og-image.png" />
+    <meta property="og:url" content="https://safetyalert.pages.dev/" />
+    <meta property="og:image" content="https://safetyalert.pages.dev/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Community Safety Alert: see and report emergencies near you" />
@@ -29,8 +29,24 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Community Safety Alert" />
     <meta name="twitter:description" content="See and report fires, accidents, crime and other emergencies near you, in real time." />
-    <meta name="twitter:image" content="https://augustinethecreator.github.io/community-safety-alert/og-image.png" />
+    <meta name="twitter:image" content="https://safetyalert.pages.dev/og-image.png" />
     <title>Community Safety Alert</title>
+    <script>
+      // The app's address is safetyalert.pages.dev. Someone new on the older GitHub address is sent there, to
+      // the same page. A phone that already uses the older one stays, so nobody loses their sign-in or
+      // notifications. ?stay=1 comes from the short address when it can't open the app itself.
+      (function () {
+        var base = "/community-safety-alert/";
+        if (location.hostname !== "augustinethecreator.github.io" || location.pathname.indexOf(base) !== 0) return;
+        if (/[?&](stay=1|source=(app|shortcut|push))/.test(location.search)) return;
+        try {
+          for (var i = 0; i < localStorage.length; i++) if (/^csa[.:]/.test(localStorage.key(i))) return;
+        } catch (e) {
+          return;
+        }
+        location.replace("https://safetyalert.pages.dev/" + location.pathname.slice(base.length) + location.search + location.hash);
+      })();
+    </script>
   </head>
   <body>
     <div id="root">
