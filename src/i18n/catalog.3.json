@@ -325,5 +325,29 @@
   "where": [
    "pages/GroupsPage"
   ]
+ },
+ {
+  "en": "Is someone missing?",
+  "where": [
+   "components/report/CategoryGrid"
+  ]
+ },
+ {
+  "en": "There's a form for that. You add a photo and where they were last seen. We check it quickly, then tell people nearby.",
+  "where": [
+   "components/report/CategoryGrid"
+  ]
+ },
+ {
+  "en": "Did you see someone being taken by force? Choose Kidnapping, so people are told at once.",
+  "where": [
+   "components/report/CategoryGrid"
+  ]
+ },
+ {
+  "en": "Someone taken by force, or an attempt to take them.",
+  "where": [
+   "constants/categories"
+  ]
  }
 ]

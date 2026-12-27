@@ -71,7 +71,7 @@ export const CardsSkeleton = ({ cards = 3, className = "" }) => (
 
 // One report: the map, then its badges, title and cards. Same places as the real page.
 export const ReportSkeleton = () => (
-  <div className="max-w-lg mx-auto lg:max-w-page lg:px-8 lg:pt-8 lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-8 lg:items-start">
+  <div className="max-w-lg md:max-w-2xl mx-auto lg:max-w-page lg:px-8 lg:pt-8 lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-8 lg:items-start">
     <div aria-hidden="true" data-skeleton="report" className="skeleton h-[250px] bg-slate-200 lg:order-2 lg:h-[360px] lg:rounded-[20px]" />
     <div className="px-4 pt-4 space-y-4 lg:px-0 lg:pt-0">
       <LoadingNote text={tr("Loading report…")} />
@@ -104,7 +104,7 @@ export function PageSkeleton() {
     );
   const list = /^\/(reports|alerts|admin)/.test(pathname);
   return (
-    <div className="max-w-lg lg:max-w-page mx-auto px-4 lg:px-8 pt-[calc(20px+env(safe-area-inset-top))] lg:pt-8 pb-nav space-y-4">
+    <div className="max-w-lg md:max-w-2xl lg:max-w-page mx-auto px-4 lg:px-8 pt-[calc(20px+env(safe-area-inset-top))] lg:pt-8 pb-nav space-y-4">
       <div aria-hidden="true" className="skeleton space-y-2">
         <Bone className="h-7 w-40" />
         <Bone className="h-3.5 w-56" />

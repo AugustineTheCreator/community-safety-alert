@@ -84,7 +84,7 @@ function AddressLookupSettings({ onNotice }) {
                 selected ? "border-blue-600 bg-blue-50" : "border-gray-200 hover:border-gray-300"
               }`}
             >
-              <span className="flex items-center justify-between gap-2">
+              <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                 <span className="text-sm font-bold text-gray-800">{o.label}</span>
                 <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">{o.tag}</span>
               </span>

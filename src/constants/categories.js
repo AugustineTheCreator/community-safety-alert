@@ -58,15 +58,16 @@ export const CATEGORIES = [
   },
   {
     value: "kidnapping",
-    help: "Abduction, attempted abduction, someone missing.",
+    help: "Someone taken by force, or an attempt to take them.",
     short: "Kidnapping / missing",
+    tile: "Kidnapping", // in the report form, where a missing person has a form of their own
     defaultSeverity: "critical", // used by Quick report and preselected in the full report
     label: "Kidnapping/Missing person",
     icon: UserSearch,
     colorHex: "#db2777", // Pink
-    example: "Abduction, or someone who hasn't returned home",
-    includes: ["Someone forced into a vehicle", "A child or adult missing and unreachable", "Attempted abduction"],
-    excludes: ["Always also contact the police or emergency services"],
+    example: "Someone taken by force, or an attempt",
+    includes: ["Someone forced into a vehicle", "Attempted abduction"],
+    excludes: ["Someone who hasn't come home → Missing person", "Always also contact the police or emergency services"],
   },
   {
     value: "accident",
