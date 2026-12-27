@@ -6,6 +6,7 @@ import { useAuth } from "../auth/authContext";
 import { useAppState } from "../state/appState";
 import { listMissing, myMissing } from "../lib/missing";
 import { kmApart } from "../lib/missingRule";
+import { HowLink } from "../components/Explainer";
 import MissingRow from "../components/MissingRow";
 import PageHeader from "../components/shell/PageHeader";
 import { ListSkeleton } from "../components/Skeleton";
@@ -54,6 +55,9 @@ export default function MissingPage() {
         <Plus size={18} aria-hidden="true" />
         {tr("Post a missing person")}
       </button>
+      <p className="text-[13px] text-slate-600">
+        {tr("Every post is checked before it shows here.")} <HowLink id="missing">{tr("How this works")}</HowLink>
+      </p>
       {error && <Message kind="error">{tr("This can't be loaded right now. Check your connection.")}</Message>}
       {mine.length > 0 && (
         <section aria-labelledby="mine-title" className="space-y-2">

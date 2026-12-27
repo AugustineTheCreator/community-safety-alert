@@ -7,6 +7,7 @@ import { useAppState } from "../state/appState";
 import { LIMITS, postMissing } from "../lib/missing";
 import { photoUrl, preparePhoto } from "../lib/photo";
 import { normalizePhone } from "../lib/myPeople";
+import { HowLink } from "../components/Explainer";
 import LocationPicker from "../components/report/LocationPicker";
 import { SignInOptions } from "../components/shell/SignInSheet";
 import PageHeader from "../components/shell/PageHeader";
@@ -100,7 +101,7 @@ export default function MissingFormPage() {
     <form onSubmit={send} noValidate className="max-w-lg md:max-w-2xl mx-auto px-4 pt-[calc(16px+env(safe-area-inset-top))] lg:pt-8 pb-12 space-y-4">
       <PageHeader title={tr("Post a missing person")} />
       <div className="rounded-[20px] bg-red-50 border border-red-200 p-4 space-y-3">
-        <p className="text-sm font-semibold text-red-900">{tr("Tell the police first. You don't have to wait 24 hours.")}</p>
+        <p className="text-sm font-semibold text-red-900">{tr("Tell the police first. You don't have to wait 24 hours.")} <HowLink id="missing">{tr("How this works")}</HowLink></p>
         <a href="tel:112" className="h-11 rounded-xl bg-red-600 text-white font-semibold flex items-center justify-center gap-2">
           <Phone size={17} aria-hidden="true" />
           {tr("Call 112")}

@@ -625,7 +625,562 @@
   ]
  },
  {
-  "en": "What counts here",
+  "en": "What does this mean?",
+  "where": [
+   "pages/ReportDetailPage"
+  ]
+ },
+ {
+  "en": "How this works",
+  "where": [
+   "pages/AlertsPage",
+   "components/TripSheet",
+   "pages/GroupPage"
+  ]
+ },
+ {
+  "en": "Roads, missing persons and groups",
+  "where": [
+   "pages/SafetyPage"
+  ]
+ },
+ {
+  "en": "3 or more incidents",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "People attacked 2 or more times",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "Fewer than that",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "Picture: the three colours on the Roads page",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "Picture: pick a road, get its alerts, arrive",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "Pick a road",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "Get its alerts",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "Say you've arrived",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "Picture: post, check, people nearby are told",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "Family posts",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "We check it",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "People nearby are told",
+  "where": [
+   "components/Explainer",
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Picture: approved, shared, people join",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "We approve it",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "Share the code",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "People join",
+  "where": [
+   "components/Explainer"
+  ]
+ },
+ {
+  "en": "How the Roads page works",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "It counts serious things that happened on major roads, so you can prepare before you travel.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "The past 30 days",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "On that road",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Serious things only",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "From the news, or checked",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Each incident once",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "What the colours mean",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Amber: 3 or more incidents. Red: people were kidnapped, robbed or attacked 2 or more times. Grey: fewer than that.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "A quiet road isn't proof it's safe",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Not everything gets reported. Stay careful on every road.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "How “I'm travelling” works",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "The app watches your road until you arrive.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Pick your road and when you'll arrive",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "You see what happened on it in the past 30 days before you leave.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Alerts while you're on it",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "High and Critical reports on that road reach you until you arrive. Turn on phone notifications to get them outside the app.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Tell your people",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Tap “Tell my people” to send a message that you're on the way, and “I've arrived” when you get there. You press send yourself.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "It ends by itself",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "If you forget to say you've arrived, the trip ends after the day you chose. The app doesn't track where you are.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "How missing persons posts work",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "The family posts, we check it, and people nearby help look.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Tell the police first",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "You don't have to wait 24 hours. Then post here with a clear photo, and where and when they were last seen.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "We check every post",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Nothing shows until our admin approves it. We may call you, to be sure nobody is being looked for by someone who wants to harm them.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Once it's approved, phones watching an area within about 40 km of the last place get a notification, and it shows on their Home page.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "What people know comes to you",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Anyone can tap “I have information”. Only the family and our admin can read it. Your number stays hidden unless you choose to show it.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Never pay anyone",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Some people lie to families for money. Ask for proof, meet with the police, and don't go alone.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "When they're found",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Tap “They've been found”. The photo is deleted at once, and the post goes after 7 days.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Posts don't stay forever",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "After 60 days we ask if they're still missing. Without an answer, the post and photo are deleted after 90 days.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "How groups work",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "One link or QR code brings everyone in your place onto the app.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Someone starts it",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "A member adds the name, the place and how far around it to cover. Our admin checks that it's real before anyone can join.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Share the link or print the poster",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Send the link on WhatsApp, let people scan the QR code from your phone, or put the poster on the gate or notice board.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "People join in one tap",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "No account needed. The group's area is added to the places they watch, so they get its urgent reports.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "The group can't see who joined",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "The page shows only how many people joined. Your name and number are never shown to the group.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "It isn't a chat",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "A group is for alerts. To tell everyone about something, send a report and people watching the area will see it.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Leave any time",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Open the group and tap “Leave the group”. Its area is removed from your alerts.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Watching other places",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Get alerts for places you care about, not only where you are.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Up to 4 places",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Your home, your child's school, your parents' town. Major roads and groups you joined count too.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "How far it reaches",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "The app sets a distance around each place and shows it next to the name. For a group, whoever started it chose the distance.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "What you get",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "High and Critical reports there show in Alerts. If phone notifications are on, they reach your phone too.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "They follow your account",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "When you're signed in, your places are on every phone you sign in on.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "What “Still held” means",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Some kidnappings last weeks. The report stays open until people are back.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "The first 3 days",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "A kidnapping is an urgent report like any other.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "After that",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "If people are still held, the report shows the day and how many, like “Day 12 · 3 still held”. It stays on the map without sending urgent alerts.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "The number follows the news",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "When the news says some were rescued, released or escaped, the number goes down.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "When it closes",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "When everyone is back, or an admin closes it. It also closes after 90 days without news, or 30 days if the news never said how many were taken.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Every post is checked before it shows here.",
+  "where": [
+   "pages/MissingPage"
+  ]
+ },
+ {
+  "en": "This counts what the news and checked reports said happened on this road in the past 30 days.",
+  "where": [
+   "pages/RoadsPage"
+  ]
+ },
+ {
+  "en": "What you're seeing",
+  "where": [
+   "pages/RoadsPage"
+  ]
+ },
+ {
+  "en": "These numbers are crashes, kidnappings, robberies, attacks, tanker fires and floods that happened on each road in the past 30 days. Tap a road to see each one.",
   "where": [
    "pages/RoadsPage"
   ]

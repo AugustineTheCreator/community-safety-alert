@@ -10,6 +10,7 @@ import { ROADS, areaFromRoad } from "../lib/roadRule";
 import { canTravel, startTrip, untilFor } from "../lib/trip";
 import { dangerOn, isDangerous, rankRoads } from "../lib/dangerRule";
 import { countText } from "../lib/dangerText";
+import { HowLink } from "./Explainer";
 import RoadDanger from "./RoadDanger";
 import { useAlerts } from "../lib/alertsContext";
 import { useVisibleReports } from "../lib/useVisibleReports";
@@ -41,7 +42,7 @@ export default function TripSheet({ onClose, start = null }) {
       <h2 id="trip-title" className="text-xl font-bold pr-8">{tr("I'm travelling")}</h2>
       {!road ? (
         <>
-          <p className="mt-1 mb-3 text-sm text-slate-600">{tr("Which road will you use? You'll get urgent reports on it until you arrive.")}</p>
+          <p className="mt-1 mb-3 text-sm text-slate-600">{tr("Which road will you use? You'll get urgent reports on it until you arrive.")} <HowLink id="trip">{tr("How this works")}</HowLink></p>
           <input
             type="search"
             value={q}

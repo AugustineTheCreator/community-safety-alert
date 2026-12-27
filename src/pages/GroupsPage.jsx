@@ -6,6 +6,7 @@ import { useAuth } from "../auth/authContext";
 import { useAlerts } from "../lib/alertsContext";
 import { useAppState } from "../state/appState";
 import { myGroups } from "../lib/groups";
+import { HowLink } from "../components/Explainer";
 import GroupRow from "../components/GroupRow";
 import PageHeader from "../components/shell/PageHeader";
 import { ListSkeleton } from "../components/Skeleton";
@@ -39,7 +40,7 @@ export default function GroupsPage() {
       <section className="bg-blue-600 text-white rounded-[20px] p-4 space-y-3">
         <div className="flex gap-3">
           <QrIcon size={26} className="shrink-0" aria-hidden="true" />
-          <p className="text-[15px] leading-snug">{tr("Get everyone in your place on the app at once. You get a link and a QR code to share or print. People join in one tap and get alerts for that area.")}</p>
+          <p className="text-[15px] leading-snug">{tr("Get everyone in your place on the app at once. You get a link and a QR code to share or print. People join in one tap and get alerts for that area.")} <HowLink id="groups">{tr("How this works")}</HowLink></p>
         </div>
         <button type="button" onClick={add} className="w-full sm:w-auto h-12 px-5 rounded-2xl bg-white text-blue-700 text-[15px] font-semibold inline-flex items-center justify-center gap-2">
           <Plus size={18} aria-hidden="true" />

@@ -10,6 +10,7 @@ import { ROADS, roadById } from "../lib/roadRule";
 import { logShare, shareOrCopy } from "../lib/share";
 import { tripOf } from "../lib/trip";
 import { useVisibleReports } from "../lib/useVisibleReports";
+import { HowLink, RoadColours } from "../components/Explainer";
 import RoadDanger from "../components/RoadDanger";
 import { ReportList } from "../components/ReportRow";
 import TripSheet from "../components/TripSheet";
@@ -40,26 +41,6 @@ function Row({ road, d, onOpen }) {
       </span>
       <ChevronRight size={18} className="text-slate-400 shrink-0" aria-hidden="true" />
     </button>
-  );
-}
-
-const RULES = [
-  { text: "It happened in the past 30 days. If the news didn't give a day, we use the day it was published, and only for fresh news." },
-  { text: "It names this road, or it was in a town on the road and involved traffic or travellers." },
-  { text: "It's a crash, kidnapping, robbery, attack, tanker fire or flood." },
-  { text: "It came from the news, or someone checked or confirmed it. Reports marked false don't count." },
-  { text: "The same incident told twice counts once. Old cases, arrests and court stories don't count." },
-];
-function HowCounted() {
-  return (
-    <details className="bg-white border border-slate-200 rounded-[20px] px-4 py-3 text-[13px] text-slate-600">
-      <summary className="font-semibold text-slate-800 cursor-pointer">{tr("What counts here")}</summary>
-      <ul className="mt-2 space-y-1.5 list-disc pl-5 leading-relaxed">
-        {RULES.map((r) => (
-          <li key={r.text}>{tr(r.text)}</li>
-        ))}
-      </ul>
-    </details>
   );
 }
 
@@ -108,7 +89,9 @@ function OneRoad({ road, reports, status, now }) {
           <ReportList reports={d.reports.slice(0, 20)} area={null} when={dayText} />
         </section>
       )}
-      <HowCounted />
+      <p className="text-[13px] text-slate-600">
+        {tr("This counts what the news and checked reports said happened on this road in the past 30 days.")} <HowLink id="roads">{tr("How this works")}</HowLink>
+      </p>
       {travel && <TripSheet start={road} onClose={() => setTravel(false)} />}
     </div>
   );
@@ -138,6 +121,12 @@ export default function RoadsPage() {
   return (
     <div className={shell}>
       <PageHeader title={tr("Roads")} subtitle={tr("What happened in the past 30 days")} />
+      <section aria-label={tr("What you're seeing")} className="bg-white border border-slate-200 rounded-[20px] p-3.5 space-y-2.5">
+        <p className="text-[13px] text-slate-700 leading-snug">
+          {tr("These numbers are crashes, kidnappings, robberies, attacks, tanker fires and floods that happened on each road in the past 30 days. Tap a road to see each one.")} <HowLink id="roads">{tr("How this works")}</HowLink>
+        </p>
+        <RoadColours />
+      </section>
       <input
         type="search"
         value={q}
@@ -163,7 +152,6 @@ export default function RoadsPage() {
             ) : null
           )}
           {!care.length && !rest.length && <p className="py-4 text-sm text-slate-600">{tr("No major road matches. Try a town on it.")}</p>}
-          <HowCounted />
           <p className="text-xs text-slate-500">{tr("Reports don't show everything, so stay careful on every road.")}</p>
         </>
       )}

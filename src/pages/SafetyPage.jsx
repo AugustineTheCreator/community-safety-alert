@@ -162,6 +162,12 @@ export default function SafetyPage() {
           <h2 className="pt-1 px-1 text-[13px] font-semibold uppercase tracking-wide text-slate-500">{tr("Alerts and your area")}</h2>
           <ExplainerSection id="push" />
           <ExplainerSection id="level" />
+          <ExplainerSection id="watch" />
+          <h2 className="pt-1 px-1 text-[13px] font-semibold uppercase tracking-wide text-slate-500">{tr("Roads, missing persons and groups")}</h2>
+          <ExplainerSection id="roads" />
+          <ExplainerSection id="trip" />
+          <ExplainerSection id="missing" />
+          <ExplainerSection id="groups" />
         </>
       )}
       {tab === "reporting" && (
@@ -211,6 +217,7 @@ export default function SafetyPage() {
           <ExplainerSection id="hideName" />
           <ExplainerSection id="verified" />
           <ExplainerSection id="badges" />
+          <ExplainerSection id="held" />
         </>
       )}
       {tab === "account" && (
