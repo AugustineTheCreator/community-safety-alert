@@ -27,7 +27,13 @@
   "The person who reported it took it back. You can ignore the earlier alert.": "The person wey report am don take am back. No mind the alert wey come before.",
   "This report was checked and removed as wrong or a mistake. You can ignore the earlier alert.": "We don check this report and remove am because e no correct. No mind the alert wey come before.",
   "It's over, says the person who reported it.": "E don finish, na so the person wey report am talk.",
-  "It's over. Marked resolved by moderators.": "E don finish. Moderators mark am as resolved."
+  "It's over. Marked resolved by moderators.": "E don finish. Moderators mark am as resolved.",
+  "Found: {0}": "Dem don see: {0}",
+  "They're no longer missing. Thank you for looking out.": "E no dey miss again. Thank you say you look out.",
+  "Someone sent information about {0}": "Person send information about {0}",
+  "Open the page to read it. Never pay anyone who says they've found them.": "Open the page read am. No ever pay anybody wey talk say dem don see am.",
+  "Your post about {0} is live": "Your post about {0} don dey show",
+  "People nearby are being told. Share it too, so more people see it.": "We dey tell people wey dey near. Share am too, make more people see am."
  },
  "yo": {
   "{0}: {1} near {2}": "{0}: {1} nítòsí {2}",
@@ -57,7 +63,13 @@
   "The person who reported it took it back. You can ignore the earlier alert.": "Ẹni tó ròyìn rẹ̀ ti yọ ọ́ kúrò. O lè gbójú fo ìkìlọ̀ àkọ́kọ́.",
   "This report was checked and removed as wrong or a mistake. You can ignore the earlier alert.": "A ti yẹ ìròyìn yìí wò, a sì yọ ọ́ kúrò nítorí kò tọ̀nà. O lè gbójú fo ìkìlọ̀ àkọ́kọ́.",
   "It's over, says the person who reported it.": "Ó ti parí, ẹni tó ròyìn rẹ̀ ló sọ bẹ́ẹ̀.",
-  "It's over. Marked resolved by moderators.": "Ó ti parí. Àwọn alábòójútó ló fi àmì sí i pé ó ti yanjú."
+  "It's over. Marked resolved by moderators.": "Ó ti parí. Àwọn alábòójútó ló fi àmì sí i pé ó ti yanjú.",
+  "Found: {0}": "A ti rí: {0}",
+  "They're no longer missing. Thank you for looking out.": "Wọn kò sọnù mọ́. O ṣeun tí o wò káàkiri.",
+  "Someone sent information about {0}": "Ẹnìkan fi ìròyìn ránṣẹ́ nípa {0}",
+  "Open the page to read it. Never pay anyone who says they've found them.": "Ṣí ojú ìwé náà láti kà á. Má san owó fún ẹni tó bá sọ pé òun ti rí wọn.",
+  "Your post about {0} is live": "Ìfiránṣẹ́ rẹ nípa {0} ti wà ní gbangba",
+  "People nearby are being told. Share it too, so more people see it.": "À ń sọ fún àwọn tó wà nítòsí. Pín in pẹ̀lú, kí ènìyàn púpọ̀ lè rí i."
  },
  "ha": {
   "{0}: {1} near {2}": "{0}: {1} kusa da {2}",
@@ -87,7 +99,13 @@
   "The person who reported it took it back. You can ignore the earlier alert.": "Wanda ya kai rahoton ya janye shi. Za ka iya watsi da faɗakarwar farko.",
   "This report was checked and removed as wrong or a mistake. You can ignore the earlier alert.": "An duba wannan rahoto kuma an cire shi domin ba daidai ba ne. Za ka iya watsi da faɗakarwar farko.",
   "It's over, says the person who reported it.": "Ya ƙare, in ji wanda ya kai rahoton.",
-  "It's over. Marked resolved by moderators.": "Ya ƙare. Masu kula sun sa alamar an warware."
+  "It's over. Marked resolved by moderators.": "Ya ƙare. Masu kula sun sa alamar an warware.",
+  "Found: {0}": "An samu: {0}",
+  "They're no longer missing. Thank you for looking out.": "Ba ya ɓace yanzu. Na gode da ka taimaka.",
+  "Someone sent information about {0}": "Wani ya aiko bayani game da {0}",
+  "Open the page to read it. Never pay anyone who says they've found them.": "Buɗe shafin don karantawa. Kar ka biya wanda ya ce ya same shi.",
+  "Your post about {0} is live": "Saƙonka game da {0} ya fito",
+  "People nearby are being told. Share it too, so more people see it.": "Ana sanar da mutanen kusa. Kai ma ka raba shi don mutane da yawa su gani."
  },
  "ig": {
   "{0}: {1} near {2}": "{0}: {1} nso {2}",
@@ -117,6 +135,12 @@
   "The person who reported it took it back. You can ignore the earlier alert.": "Onye kọrọ ya ewepụla ya. Ị nwere ike ileghara ọkwa mbụ anya.",
   "This report was checked and removed as wrong or a mistake. You can ignore the earlier alert.": "E nyochara akụkọ a ma wepụ ya n'ihi na ọ bụghị eziokwu. Ị nwere ike ileghara ọkwa mbụ anya.",
   "It's over, says the person who reported it.": "Ọ gwụla, ka onye kọrọ ya kwuru.",
-  "It's over. Marked resolved by moderators.": "Ọ gwụla. Ndị nlekọta kara ya dị ka nke edozila."
+  "It's over. Marked resolved by moderators.": "Ọ gwụla. Ndị nlekọta kara ya dị ka nke edozila.",
+  "Found: {0}": "Achọtala: {0}",
+  "They're no longer missing. Thank you for looking out.": "Ọ furughịzi efu. Daalụ maka ile anya.",
+  "Someone sent information about {0}": "Mmadụ zitere ozi banyere {0}",
+  "Open the page to read it. Never pay anyone who says they've found them.": "Mepee ibe ahụ gụọ ya. Akwụla onye sị na ọ hụrụ ya ụgwọ.",
+  "Your post about {0} is live": "Ozi gị banyere {0} apụtala",
+  "People nearby are being told. Share it too, so more people see it.": "A na-agwa ndị nọ nso. Kekọrịtakwa ya ka ọtụtụ mmadụ hụ ya."
  }
 }

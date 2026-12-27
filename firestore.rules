@@ -289,7 +289,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['action','reportId','summary','details','adminUid','adminName','at','targetUid'])
         && request.resource.data.keys().hasAll(['action','adminUid','at'])
         && request.resource.data.action in ['status','hide','unhide','edit','delete','geocoding',
-                                            'badge','moderator','suspend','unsuspend','move','bin','restore','news','push','languages','moderation','ai','seasons']
+                                            'badge','moderator','suspend','unsuspend','move','bin','restore','news','push','languages','moderation','ai','seasons','missing']
         // Moderators can only log the report reviews they're allowed to do.
         && (isAdmin() || request.resource.data.action in ['status','hide','unhide'])
         && (request.resource.data.get('targetUid', null) == null || request.resource.data.targetUid is string)
@@ -479,6 +479,92 @@ service cloud.firestore {
 
     // Phone notifications: one entry per phone and account, id "<uid>_<32 hex>". The news
     // runner (Admin SDK) reads them and sends the pushes. People see and change only their own.
+    // Missing persons (src/lib/missing.js): posted by a member, one a day; nobody else sees it until an
+    // admin approves it. Who posted it and what people know about the person stay private.
+    function missingDoc(id) {
+      return get(/databases/$(database)/documents/missing/$(id)).data;
+    }
+    match /missing/{id} {
+      function own(d) { return signedIn() && d.uid == request.auth.uid; }
+      function validMissing(d) {
+        return d.keys().hasOnly(['uid','status','public','name','age','sex','lastSeenAt','timeKnown','place','coords','text','police','phone','hasPhoto','thumb','tips','createdAt','updatedAt'])
+          && d.uid == request.auth.uid
+          && d.status == 'waiting' && d.public == false && d.tips == 0
+          && d.name is string && d.name.size() >= 2 && d.name.size() <= 60
+          && d.age is int && d.age >= 0 && d.age <= 120
+          && d.sex in ['','f','m']
+          && d.lastSeenAt is timestamp && d.lastSeenAt <= request.time + duration.value(10, 'm')
+          && d.timeKnown is bool
+          && d.place is string && d.place.size() > 0 && d.place.size() <= 200
+          && validCoords(d.coords)
+          && d.text is string && d.text.size() >= 10 && d.text.size() <= 600
+          && d.police is string && d.police.size() <= 120
+          && d.phone is string && d.phone.matches('^([0-9]{8,15})?$')
+          && d.hasPhoto is bool
+          && (!('thumb' in d) || (d.thumb is bytes && d.thumb.size() <= 10000))
+          && d.createdAt == request.time && d.updatedAt == request.time;
+      }
+      allow get: if resource == null || resource.data.public == true || own(resource.data) || isAdmin();
+      allow list: if resource.data.public == true || own(resource.data) || isAdmin();
+      allow create: if isMember() && notSuspended()
+        && id == request.auth.uid + '_' + string(int(request.time.toMillis() / 86400000))
+        && validMissing(request.resource.data)
+        && getAfter(/databases/$(database)/documents/missing/$(id)/private/post).data.uid == request.auth.uid;
+      // The family: found, or still missing.
+      allow update: if own(resource.data) && resource.data.status == 'open'
+        && ((changed().hasOnly(['status','foundAt','hasPhoto','thumb','phone','updatedAt'])
+              && request.resource.data.status == 'found' && request.resource.data.foundAt == request.time
+              && request.resource.data.hasPhoto == false && request.resource.data.get('thumb', null) == null
+              && request.resource.data.phone == '')
+            || (changed().hasOnly(['renewedAt','updatedAt']) && request.resource.data.renewedAt == request.time))
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isAdmin()
+        && changed().hasOnly(['status','public','approvedAt','approvedBy','why','foundAt','hasPhoto','thumb','phone','updatedAt'])
+        && request.resource.data.status in ['open','found','refused']
+        && request.resource.data.updatedAt == request.time;
+      // Somebody sent information: counted together with it, once each.
+      allow update: if signedIn() && notSuspended() && resource.data.status == 'open'
+        && changed().hasOnly(['tips','tipAt'])
+        && request.resource.data.tips == resource.data.tips + 1
+        && request.resource.data.tipAt == request.time
+        && !exists(/databases/$(database)/documents/missing/$(id)/tips/$(request.auth.uid))
+        && existsAfter(/databases/$(database)/documents/missing/$(id)/tips/$(request.auth.uid));
+      allow delete: if own(resource.data) || isAdmin();
+
+      match /private/post {
+        allow get, delete: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+        allow create: if isMember()
+          && request.resource.data.keys().hasOnly(['uid','relation','phone'])
+          && request.resource.data.uid == request.auth.uid
+          && getAfter(/databases/$(database)/documents/missing/$(id)).data.uid == request.auth.uid
+          && request.resource.data.relation is string && request.resource.data.relation.size() >= 2 && request.resource.data.relation.size() <= 60
+          && request.resource.data.phone is string && request.resource.data.phone.matches('^[0-9]{8,15}$');
+      }
+      match /tips/{uid} {
+        allow read: if signedIn() && (missingDoc(id).uid == request.auth.uid || isAdmin());
+        allow create: if signedIn() && uid == request.auth.uid && notSuspended()
+          && request.resource.data.keys().hasOnly(['uid','text','phone','createdAt'])
+          && request.resource.data.uid == uid
+          && request.resource.data.text is string && request.resource.data.text.size() >= 5 && request.resource.data.text.size() <= 500
+          && request.resource.data.phone is string && request.resource.data.phone.matches('^([0-9]{8,15})?$')
+          && request.resource.data.createdAt == request.time
+          && missingDoc(id).status == 'open'
+          && getAfter(/databases/$(database)/documents/missing/$(id)).data.tips == missingDoc(id).tips + 1;
+        allow delete: if isAdmin();
+      }
+    }
+    match /missingPhotos/{id} {
+      allow get: if resource != null && (missingDoc(id).public == true || (signedIn() && resource.data.uid == request.auth.uid) || isAdmin());
+      allow create: if isMember()
+        && request.resource.data.keys().hasOnly(['uid','photo'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.photo is bytes && request.resource.data.photo.size() <= 100000
+        && !exists(/databases/$(database)/documents/missing/$(id))
+        && getAfter(/databases/$(database)/documents/missing/$(id)).data.uid == request.auth.uid;
+      allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow list, update: if false;
+    }
+
     match /pushSubs/{id} {
       function validSub(d) {
         return d.keys().hasOnly(['uid','token','areas','daily','weekly','quiet','lang','updatedAt'])
