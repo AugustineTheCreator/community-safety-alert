@@ -37,7 +37,7 @@ async function firestoreStore() {
   // Accounts people asked to delete, and records an admin asked to have back.
   people = async () => {
     await leaveOnce({ db, auth: getAuth(), FieldValue, Timestamp });
-    await restoreOnce({ db, Timestamp, GeoPoint });
+    await restoreOnce({ db, auth: getAuth(), Timestamp, GeoPoint });
   };
   feed = () => feedOnce({ db, FieldValue, Timestamp, cache });
   modStore = firestoreModStore({ db, Timestamp });

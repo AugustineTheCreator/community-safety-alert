@@ -1,7 +1,7 @@
 // Admin → Settings: the nightly safety copies, and the email people can write to about their information.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../auth/authContext";
-import { askRestore, downloadBackup, watchBackups } from "../lib/backups";
+import { askRestore, downloadBackup, readBackupFile, sendFile, watchBackups } from "../lib/backups";
 import { getContact, isEmail, saveContact } from "../lib/contact";
 import { timeAgo } from "../lib/format";
 
@@ -9,6 +9,68 @@ const card = "bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-5";
 const btn = "h-10 px-3 rounded-lg border border-gray-300 bg-white text-xs font-semibold hover:bg-gray-50 disabled:opacity-50";
 const day = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 const size = (b) => (b > 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1000))} KB`);
+
+// A copy saved earlier (computer or Google Drive), for when it's no longer in the list above, or when the app
+// has moved to a new Firebase project.
+function FromFile({ user, waiting, onNotice }) {
+  const [x, setX] = useState(null); // what's in the chosen file
+  const [error, setError] = useState("");
+  const [sending, setSending] = useState("");
+  const input = useRef(null);
+  async function choose(e) {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    setX(null);
+    setError("");
+    if (!f) return;
+    try {
+      setX(await readBackupFile(f));
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+  async function go() {
+    setError("");
+    setSending("Sending…");
+    try {
+      const file = await sendFile(x.bytes, (n, all) => setSending(`Sending ${n} of ${all}…`));
+      await askRestore(user, x.day, file);
+      setX(null);
+      onNotice({ kind: "success", text: "Sent. The records come back within about 30 minutes." });
+    } catch (err) {
+      console.error(err);
+      setError("Couldn't send the file. Check your connection, and that the latest Firestore rules are published.");
+    } finally {
+      setSending("");
+    }
+  }
+  return (
+    <div className="mt-3 border-t border-gray-100 pt-3">
+      <h4 className="text-sm font-semibold text-gray-800">Restore from a saved file</h4>
+      <p className="text-xs text-gray-600 mt-0.5">For a copy on your computer or Google Drive. It also works in a new Firebase project: there, everything comes back, and people can sign in as before.</p>
+      <input ref={input} type="file" accept=".gz,application/gzip" onChange={choose} className="sr-only" aria-label="Backup file" tabIndex={-1} />
+      <button type="button" className={`${btn} mt-2`} disabled={Boolean(sending) || waiting} onClick={() => input.current.click()}>
+        Choose a backup file
+      </button>
+      {x && (
+        <div className="mt-2 rounded-lg bg-amber-50 border border-amber-200 p-3 text-xs text-amber-950 space-y-2">
+          <p>
+            <b>{day(x.day)}</b>: {x.records.toLocaleString()} records, {x.reports.toLocaleString()} of them reports, and {x.people.toLocaleString()} {x.people === 1 ? "person" : "people"} with an account.
+          </p>
+          <p>Only what's missing from the app is put back. Nothing that exists now is changed.</p>
+          <button type="button" className={`${btn} !bg-amber-700 !border-amber-700 text-white`} disabled={Boolean(sending)} onClick={go}>
+            {sending || "Restore from this file"}
+          </button>
+        </div>
+      )}
+      {error && (
+        <p role="alert" className="mt-2 text-xs text-rose-700">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
 
 export function AdminBackups({ onNotice }) {
   const { user } = useAuth();
@@ -78,9 +140,10 @@ export function AdminBackups({ onNotice }) {
       )}
       {r && (
         <p className="mt-2 text-xs text-gray-600">
-          {r.status === "waiting" ? `Putting back lost records from ${day(r.day)}: waiting for the next run.` : r.status === "done" ? `Last time: ${r.back} lost record${r.back === 1 ? "" : "s"} put back from ${day(r.day)}, ${timeAgo(r.doneAt)}.` : `Putting records back failed: ${r.error}`}
+          {r.status === "waiting" ? `Putting back lost records from ${day(r.day)}: waiting for the next run.` : r.status === "done" ? `Last time: ${r.back} lost record${r.back === 1 ? "" : "s"}${r.people ? ` and ${r.people} sign-ins` : ""} put back from ${day(r.day)}, ${timeAgo(r.doneAt)}.` : `Putting records back failed: ${r.error}`}
         </p>
       )}
+      {!s.error && <FromFile user={user} waiting={r?.status === "waiting"} onNotice={onNotice} />}
     </section>
   );
 }

@@ -236,6 +236,18 @@ Other commands: `npm run build`, `npm run preview`, `npm run lint`. Try the news
 
 ---
 
+## Backups, and moving to a new Firebase project
+
+The nightly job keeps checked copies in `backups/` (Admin → Settings → Backups). Save one outside Firebase now and then, and keep it private.
+
+If the Firebase project is ever lost:
+
+1. Make a new project and follow **Firebase setup** above: sign-in methods, authorized domains, Firestore, rules, App Check and the web push key.
+2. Replace the repository secrets (`VITE_…` and `FIREBASE_SERVICE_ACCOUNT`) with the new project's, and run the deploy again.
+3. Sign in to the app, and add your new user ID under `admins` in Firestore by hand.
+4. Admin → Settings → Backups → **Restore from a saved file**. Within about 30 minutes the news runner puts everything back, sign-ins included. People with an email account tap "Forgot password?" once.
+5. Save the AI keys again (they are never in a backup). Everyone turns phone notifications on again.
+
 ## Roadmap
 
 - Android app on Google Play and iPhone app on the App Store

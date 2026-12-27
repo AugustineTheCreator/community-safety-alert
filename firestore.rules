@@ -452,12 +452,24 @@ service cloud.firestore {
     match /restores/{id} {
       allow read: if isAdmin();
       allow create, update: if isAdmin() && id == 'latest'
-        && request.resource.data.keys().hasOnly(['day','status','by','at'])
+        && request.resource.data.keys().hasOnly(['day','status','by','at','file'])
+        && (!('file' in request.resource.data)
+            || (request.resource.data.file.keys().hasOnly(['parts','sha'])
+                && request.resource.data.file.parts is int && request.resource.data.file.parts > 0 && request.resource.data.file.parts <= 200
+                && request.resource.data.file.sha is string && request.resource.data.file.sha.size() == 64))
         && request.resource.data.day.matches('^20[0-9][0-9]-[01][0-9]-[0-3][0-9]$')
         && request.resource.data.status == 'waiting'
         && request.resource.data.by == request.auth.uid
         && request.resource.data.at == request.time;
       allow delete: if false;
+    }
+
+    // A backup file an admin sends to be put back, in parts. The runner deletes them when it's done.
+    match /restoreFiles/{n} {
+      allow read, delete: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['data'])
+        && request.resource.data.data is bytes && request.resource.data.data.size() <= 900000;
     }
 
     match /settings/{id} {
