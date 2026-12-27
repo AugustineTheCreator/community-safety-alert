@@ -13,7 +13,7 @@ import { db } from "../firebase";
 import { readJson, writeJson } from "./storage";
 import { savePref } from "./cloudPrefs";
 import { cleanQuiet } from "./quietRule";
-import { tr } from "../i18n";
+import { currentLanguage, tr } from "../i18n";
 
 const KEY = "csa.push.v1"; // { on, id, uid } on this phone
 const SW_WAIT_MS = 10000;
@@ -95,7 +95,8 @@ export function areasForPush(watched) {
 
 async function save(user, token, watched, { daily = dailyOn(), weekly = weeklyOn(), quiet = quietHours() } = {}) {
   const id = `${user.uid}_${await hash32(token)}`;
-  await setDoc(doc(db, "pushSubs", id), {
+  const lang = currentLanguage(); // notifications come in the app's language
+  const entry = {
     uid: user.uid,
     token,
     areas: areasForPush(watched),
@@ -103,7 +104,16 @@ async function save(user, token, watched, { daily = dailyOn(), weekly = weeklyOn
     ...(weekly ? { weekly } : {}),
     ...(quiet.on ? { quiet } : {}),
     updatedAt: serverTimestamp(),
-  });
+  };
+  const ref = doc(db, "pushSubs", id);
+  if (lang === "en") await setDoc(ref, entry);
+  else {
+    // Database rules from before languages refuse the extra field: then without it, in English.
+    await setDoc(ref, { ...entry, lang }).catch((err) => {
+      if (err?.code !== "permission-denied") throw err;
+      return setDoc(ref, entry);
+    });
+  }
   return id;
 }
 

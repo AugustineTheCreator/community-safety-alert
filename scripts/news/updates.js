@@ -6,6 +6,7 @@
 //   over        an admin resolved it, or the reporter says it's over
 // Not sent: another outlet with the same story, or a report closed only because it went quiet.
 import { whatOf } from "../../src/lib/whatRule.js";
+import { wordsIn } from "./pushWords.js";
 const ms = (t) => (t?.toMillis ? t.toMillis() : t instanceof Date ? t.getTime() : typeof t === "number" ? t : 0);
 const DUPLICATE = /same incident|duplicate|already (?:have|reported)/i;
 export const MAX_UPDATES_PER_PHONE = 3;
@@ -47,29 +48,30 @@ export function planUpdates({ changed, sent, subs, follows, confirmers = new Map
     told.push({ id: r.id, change, r, to: rec?.to || [], seen: [...(rec?.seen || []), change.key, ...(change.alsoSeen ? [change.alsoSeen] : [])].slice(-20) });
     const kind = whatOf(r) || short[r.typeValue] || "Incident";
     const place = r.locationName || r.location || "";
-    const data = {
-      title: change.kind === "correction" ? `Correction: ${kind}` : `Update: ${kind}`,
-      body: `${change.text}${place ? ` · ${place}` : ""}`.slice(0, 180),
+    const dataFor = (t) => ({
+      title: t(change.kind === "correction" ? "Correction: {0}" : "Update: {0}", t(kind)),
+      body: `${t(change.text)}${place ? ` · ${place}` : ""}`.slice(0, 180),
       // A removed report can't be opened, so a correction leads to Alerts.
       url: change.kind === "correction" ? `${base}alerts?source=push` : `${base}report/${r.id}?source=push`,
       tag: `r-${r.id}`,
       renotify: "1",
-    };
+    });
     for (const s of list) {
-      const p = phones.get(s.token) || { ids: [], hits: [] };
+      const t = wordsIn(s.lang);
+      const p = phones.get(s.token) || { ids: [], hits: [], t };
       if (!p.ids.includes(s.id)) p.ids.push(s.id);
-      if (!p.hits.some((h) => h.id === r.id)) p.hits.push({ id: r.id, kind: change.kind, data });
+      if (!p.hits.some((h) => h.id === r.id)) p.hits.push({ id: r.id, kind: change.kind, what: t(kind), data: dataFor(t) });
       phones.set(s.token, p);
     }
   }
   const messages = [];
-  for (const [token, { ids, hits }] of phones) {
+  for (const [token, { ids, hits, t }] of phones) {
     // Corrections are always sent one by one; the rest is summed up when there are many.
     const fixes = hits.filter((h) => h.kind === "correction");
     const rest = hits.filter((h) => h.kind !== "correction");
     for (const h of fixes) messages.push({ token, ids, data: h.data });
     if (rest.length <= MAX_UPDATES_PER_PHONE) for (const h of rest) messages.push({ token, ids, data: h.data });
-    else messages.push({ token, ids, data: { title: `${rest.length} reports you were told about have updates`, body: rest.slice(0, 3).map((h) => h.data.title.replace("Update: ", "")).join(", "), url: `${base}alerts?source=push`, tag: "updates", renotify: "1" } });
+    else messages.push({ token, ids, data: { title: t("{0} reports you were told about have updates", rest.length), body: rest.slice(0, 3).map((h) => h.what).join(", "), url: `${base}alerts?source=push`, tag: "updates", renotify: "1" } });
   }
   return { messages, told };
 }
