@@ -1,5 +1,4 @@
 {
-"Get to safety first": "First go where you go dey safe",
 "Report when you're out of danger. Call 112 first if a life is at risk.": "Report when you don comot from danger. Call 112 first if life dey danger.",
 "Location matters most": "Location na the most important thing",
 "A report without the right place can't help anyone. Use your GPS, search, or drop the pin.": "Report wey no get correct place no fit help anybody. Use your GPS, search, or drop the pin.",
@@ -473,5 +472,10 @@
 "Quiet hours (optional)": "Quiet hours (if you want)",
 "Choose the hours, like 10 pm to 6 am. Only critical reports near you come through; the rest waits for one message when quiet hours end.": "Choose the hours, like 10 pm to 6 am. Na only critical reports near you go enter; the rest go wait come inside one message when quiet hours end.",
 "Sunday summary (optional)": "Sunday summary (if you want)",
-"One message on Sunday evening: how many reports your areas had this week, next to last week.": "One message for Sunday evening: how many reports your areas get this week, compared to last week."
+"One message on Sunday evening: how many reports your areas had this week, next to last week.": "One message for Sunday evening: how many reports your areas get this week, compared to last week.",
+"Only critical reports near you come through.": "Na only critical reports near you go enter.",
+"Alert settings": "Alert settings",
+"Add an area": "Add area",
+"Phone notifications are off": "Phone notifications dey off",
+"Near any of these?": "You dey near any of these?"
 }
