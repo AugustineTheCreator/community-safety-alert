@@ -3,7 +3,7 @@
 //   <ExplainerSection id="badges" />                       the same, as a card (Safety tab)
 // Text lives in constants/explainers.js.
 import { useState } from "react";
-import { Award, BadgeCheck, Bell, Camera, Car, ChevronDown, ChevronRight, EyeOff, Flag, Hourglass, Info, MapPin, MapPinned, Minus, QrCode, Route, ShieldCheck, TrendingDown, TrendingUp, TriangleAlert, UserRound, UserRoundSearch, UsersRound } from "lucide-react";
+import { House, Award, BadgeCheck, Bell, Camera, Car, ChevronDown, ChevronRight, EyeOff, Flag, Hourglass, Info, MapPin, MapPinned, Minus, QrCode, Route, ShieldCheck, TrendingDown, TrendingUp, TriangleAlert, UserRound, UserRoundSearch, UsersRound } from "lucide-react";
 import { EXPLAINERS } from "../constants/explainers";
 import Sheet from "./shell/Sheet";
 import { tr } from "../i18n";
@@ -16,7 +16,7 @@ const DOT = {
   green: "bg-green-100 text-green-700",
   red: "bg-red-100 text-red-700",
 };
-const ICON = { level: TrendingUp, badges: Award, verified: BadgeCheck, push: Bell, buttons: Flag, approx: MapPin, hideName: EyeOff, roads: Route, trip: Car, missing: UserRoundSearch, groups: UsersRound, watch: MapPinned, held: Hourglass };
+const ICON = { place: House, level: TrendingUp, badges: Award, verified: BadgeCheck, push: Bell, buttons: Flag, approx: MapPin, hideName: EyeOff, roads: Route, trip: Car, missing: UserRoundSearch, groups: UsersRound, watch: MapPinned, held: Hourglass };
 
 function Frame({ label, children, caption }) {
   return (

@@ -106,6 +106,18 @@ export const EXPLAINERS = {
       { title: "A quiet road isn't proof it's safe", text: "Not everything gets reported. Stay careful on every road." },
     ],
   },
+  // src/lib/placeRule.js, scripts/nightly/history.js
+  place: {
+    title: "How “Check a place” works",
+    summary: "It counts what was reported in a place over the past year, to help you decide where to live or stay.",
+    tone: "blue",
+    steps: [
+      { title: "Up to 12 months", text: "It counts everything reported in and around the place, by the day it happened. Reports marked false don't count." },
+      { title: "From the news and from people", text: "Places the news writes about more, like Lagos and Abuja, will show more. That doesn't mean they're worse." },
+      { title: "We don't score places", text: "No place gets a mark or a colour, and we don't compare places. The number of reports alone can't tell you which one is safer." },
+      { title: "Go and see", text: "Use it to know what to ask about. Then visit, and talk to people who live there." },
+    ],
+  },
   // src/lib/trip.js, components/TripSheet.jsx, components/home/TripCard.jsx
   trip: {
     title: "How “I'm travelling” works",
