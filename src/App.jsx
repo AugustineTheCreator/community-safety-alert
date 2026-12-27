@@ -38,6 +38,7 @@ const SignInPage = lazy(() => import("./pages/SignInPage"));
 const MissingPage = lazy(() => import("./pages/MissingPage"));
 const MissingFormPage = lazy(() => import("./pages/MissingFormPage"));
 const MissingPersonPage = lazy(() => import("./pages/MissingPersonPage"));
+const RoadsPage = lazy(() => import("./pages/RoadsPage"));
 const GroupsPage = lazy(() => import("./pages/GroupsPage"));
 const GroupFormPage = lazy(() => import("./pages/GroupFormPage"));
 const GroupPage = lazy(() => import("./pages/GroupPage"));
@@ -97,6 +98,8 @@ function Shell() {
             <Route path="/missing" element={<MissingPage />} />
             <Route path="/missing/new" element={<MissingFormPage />} />
             <Route path="/missing/:id" element={<MissingPersonPage />} />
+            <Route path="/roads" element={<RoadsPage />} />
+            <Route path="/roads/:id" element={<RoadsPage />} />
             <Route path="/groups" element={<GroupsPage />} />
             <Route path="/groups/new" element={<GroupFormPage />} />
             <Route path="/group/:id" element={<GroupPage />} />

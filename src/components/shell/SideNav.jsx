@@ -1,6 +1,6 @@
 // Desktop sidebar (1024 px and up): replaces the bottom tab bar. The app's name, the main
 // sections, your area and account, and the report buttons always in view.
-import { Bell, ChevronDown, House, LayoutList, MapPin, Phone, Plus, Shield, ShieldCheck, UserRound, Zap, UserRoundSearch, UsersRound } from "lucide-react";
+import { Bell, ChevronDown, House, LayoutList, MapPin, Phone, Plus, Route as RoadIcon, Shield, ShieldCheck, UserRound, Zap, UserRoundSearch, UsersRound } from "lucide-react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../../auth/authContext";
 import { firstName, useAppState } from "../../state/appState";
@@ -17,6 +17,7 @@ const LINKS = [
   { to: "/reports", label: "All reports", icon: LayoutList },
   { to: "/alerts", label: "Alerts", icon: Bell, badge: true },
   { to: "/safety", label: "Safety", icon: Shield },
+  { to: "/roads", label: "Roads", icon: RoadIcon },
   { to: "/missing", label: "Missing persons", icon: UserRoundSearch },
   { to: "/groups", label: "Groups", icon: UsersRound },
 ];
@@ -56,7 +57,7 @@ export default function SideNav() {
         {tr("Report an incident")}
       </button>
 
-      <nav className="mt-5 space-y-1 [@media(max-height:900px)]:mt-3 [@media(max-height:900px)]:space-y-0 [@media(max-height:900px)]:[&>a]:h-10">
+      <nav className="mt-5 space-y-1 [@media(max-height:900px)]:mt-3 [@media(max-height:900px)]:space-y-0 [@media(min-height:801px)_and_(max-height:900px)]:[&>a]:h-10 [@media(max-height:800px)]:[&>a]:h-9">
         {LINKS.map(({ to, label, icon: Icon, end, badge }) => (
           <NavLink key={to} to={to} end={end} className={linkClass}>
             <Icon size={20} className={badge && unread > 0 ? "ring-now" : ""} aria-hidden="true" />

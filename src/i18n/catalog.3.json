@@ -349,5 +349,243 @@
   "where": [
    "constants/categories"
   ]
+ },
+ {
+  "en": "Roads",
+  "where": [
+   "components/shell/SideNav",
+   "pages/SafetyPage",
+   "pages/RoadsPage"
+  ]
+ },
+ {
+  "en": "Check a road before you travel",
+  "where": [
+   "pages/SafetyPage"
+  ]
+ },
+ {
+  "en": "My groups",
+  "where": [
+   "pages/AccountPage"
+  ]
+ },
+ {
+  "en": "Start or join one",
+  "where": [
+   "pages/AccountPage"
+  ]
+ },
+ {
+  "en": "Groups you start or join, and missing persons you post.",
+  "where": [
+   "pages/AccountPage"
+  ]
+ },
+ {
+  "en": "Past 30 days: {0}.",
+  "where": [
+   "components/RoadDanger",
+   "components/TripSheet",
+   "pages/RoadsPage"
+  ]
+ },
+ {
+  "en": "Nothing serious was reported on it in the past 30 days.",
+  "where": [
+   "components/RoadDanger"
+  ]
+ },
+ {
+  "en": "Reports don't show everything, so stay careful.",
+  "where": [
+   "components/RoadDanger"
+  ]
+ },
+ {
+  "en": "Take care: past 30 days",
+  "where": [
+   "components/RoadDanger"
+  ]
+ },
+ {
+  "en": "See what happened",
+  "where": [
+   "components/RoadDanger"
+  ]
+ },
+ {
+  "en": "{0} crash",
+  "where": [
+   "lib/dangerText"
+  ]
+ },
+ {
+  "en": "{0} crashes",
+  "where": [
+   "lib/dangerText"
+  ]
+ },
+ {
+  "en": "{0} kidnapping",
+  "where": [
+   "lib/dangerText"
+  ]
+ },
+ {
+  "en": "{0} kidnappings",
+  "where": [
+   "lib/dangerText"
+  ]
+ },
+ {
+  "en": "{0} robbery",
+  "where": [
+   "lib/dangerText"
+  ]
+ },
+ {
+  "en": "{0} robberies",
+  "where": [
+   "lib/dangerText"
+  ]
+ },
+ {
+  "en": "{0} attack",
+  "where": [
+   "lib/dangerText"
+  ]
+ },
+ {
+  "en": "{0} attacks",
+  "where": [
+   "lib/dangerText"
+  ]
+ },
+ {
+  "en": "{0} tanker fire",
+  "where": [
+   "lib/dangerText"
+  ]
+ },
+ {
+  "en": "{0} tanker fires",
+  "where": [
+   "lib/dangerText"
+  ]
+ },
+ {
+  "en": "{0} flood",
+  "where": [
+   "lib/dangerText"
+  ]
+ },
+ {
+  "en": "{0} floods",
+  "where": [
+   "lib/dangerText"
+  ]
+ },
+ {
+  "en": "{0} of them around {1}",
+  "where": [
+   "lib/dangerText"
+  ]
+ },
+ {
+  "en": "Travel in daylight, don't stop in quiet places, and tell someone your route.",
+  "where": [
+   "lib/dangerText"
+  ]
+ },
+ {
+  "en": "Don't drive through moving water. Turn back and wait.",
+  "where": [
+   "lib/dangerText"
+  ]
+ },
+ {
+  "en": "Slow down, keep your distance, and avoid travelling at night if you can.",
+  "where": [
+   "lib/dangerText"
+  ]
+ },
+ {
+  "en": "Group",
+  "where": [
+   "pages/GroupPage"
+  ]
+ },
+ {
+  "en": "For estates, schools, churches and markets",
+  "where": [
+   "pages/GroupsPage"
+  ]
+ },
+ {
+  "en": "Look at the faces. You may have seen someone.",
+  "where": [
+   "pages/MissingPage"
+  ]
+ },
+ {
+  "en": "Nothing serious reported",
+  "where": [
+   "pages/RoadsPage"
+  ]
+ },
+ {
+  "en": "Check a road before you travel, free:",
+  "where": [
+   "pages/RoadsPage"
+  ]
+ },
+ {
+  "en": "Road",
+  "where": [
+   "pages/RoadsPage"
+  ]
+ },
+ {
+  "en": "Couldn't load reports. Check your connection.",
+  "where": [
+   "pages/RoadsPage"
+  ]
+ },
+ {
+  "en": "You're on it",
+  "where": [
+   "pages/RoadsPage"
+  ]
+ },
+ {
+  "en": "Counted from news and checked reports. The same incident told twice counts once.",
+  "where": [
+   "pages/RoadsPage"
+  ]
+ },
+ {
+  "en": "What happened in the past 30 days",
+  "where": [
+   "pages/RoadsPage"
+  ]
+ },
+ {
+  "en": "Take care on these",
+  "where": [
+   "pages/RoadsPage"
+  ]
+ },
+ {
+  "en": "Other major roads",
+  "where": [
+   "pages/RoadsPage"
+  ]
+ },
+ {
+  "en": "Reports don't show everything, so stay careful on every road.",
+  "where": [
+   "pages/RoadsPage"
+  ]
  }
 ]
