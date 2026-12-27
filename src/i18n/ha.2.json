@@ -1,5 +1,4 @@
 {
-"It's set per report. Your other reports keep their own setting.": "Ana saita shi ga kowane rahoto. Sauran rahotanninka suna riƙe saitinsu.",
 "Emergency, nationwide": "Gaggawa, a duk ƙasar",
 "Lagos emergency line": "Layin gaggawa na Legas",
 "Get out, stay out, then call 112. Never go back in for belongings.": "Fita, ka tsaya a waje, sannan ka kira 112. Kada ka koma ciki don kayanka.",
@@ -552,5 +551,10 @@
 "Quiet hours (optional)": "Lokutan shiru (na zaɓi)",
 "Choose the hours, like 10 pm to 6 am. Only critical reports near you come through; the rest waits for one message when quiet hours end.": "Zaɓi lokutan, kamar 10 na dare zuwa 6 na safe. Rahotanni masu tsanani kusa da kai ne kaɗai za su shigo; sauran za su jira saƙo ɗaya idan lokutan shiru suka ƙare.",
 "Sunday summary (optional)": "Taƙaitawar Lahadi (na zaɓi)",
-"One message on Sunday evening: how many reports your areas had this week, next to last week.": "Saƙo ɗaya a yammacin Lahadi: yawan rahotannin yankunanka a wannan mako, idan aka kwatanta da makon da ya gabata."
+"One message on Sunday evening: how many reports your areas had this week, next to last week.": "Saƙo ɗaya a yammacin Lahadi: yawan rahotannin yankunanka a wannan mako, idan aka kwatanta da makon da ya gabata.",
+"Only critical reports near you come through.": "Rahotanni masu tsanani kusa da kai ne kaɗai za su shigo.",
+"Alert settings": "Saitunan faɗakarwa",
+"Add an area": "Ƙara yanki",
+"Phone notifications are off": "Sanarwar waya a kashe take",
+"Near any of these?": "Kana kusa da ɗaya daga cikin waɗannan?"
 }
