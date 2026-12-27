@@ -17,7 +17,7 @@ export function weekCardDay(now) {
 // reports: already only this area's. Past incidents the news just told about count only when we know
 // they happened in the week.
 export function weekNumbers(reports, now) {
-  const list = reports.filter((r) => !r.hidden && !r.binnedAt && r.status !== "false" && !(r.source?.record && !ms(r.incidentAt)));
+  const list = reports.filter((r) => !r.hidden && !r.binnedAt && r.status !== "false" && !(r.source?.record && (!ms(r.incidentAt) || r.incidentPrecision === "unknown")));
   const at = (r) => ms(r.incidentAt) || ms(r.createdAt) || now;
   const week = list.filter((r) => at(r) > now - 7 * DAY);
   const before = list.filter((r) => at(r) <= now - 7 * DAY && at(r) > now - 14 * DAY);

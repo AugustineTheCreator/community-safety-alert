@@ -5,7 +5,7 @@ import { Car, ChevronRight, Route as RoadIcon, Share2, TriangleAlert } from "luc
 import { useAlerts } from "../lib/alertsContext";
 import { useAuth } from "../auth/authContext";
 import { dangerOn, isDangerous, rankRoads } from "../lib/dangerRule";
-import { adviceText, countText, roadUrl, spotText } from "../lib/dangerText";
+import { adviceText, countText, dayText, roadUrl, spotText } from "../lib/dangerText";
 import { ROADS, roadById } from "../lib/roadRule";
 import { logShare, shareOrCopy } from "../lib/share";
 import { tripOf } from "../lib/trip";
@@ -21,7 +21,7 @@ import { tr } from "../i18n";
 const shell = "max-w-lg md:max-w-2xl lg:max-w-4xl mx-auto px-4 lg:px-8 pt-[calc(16px+env(safe-area-inset-top))] lg:pt-8 pb-12 space-y-4";
 const btn = "h-12 px-5 rounded-2xl text-[15px] font-semibold inline-flex items-center justify-center gap-2";
 const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ");
-const none = { total: 0, kinds: [], spot: null, reports: [], serious: false };
+const none = { total: 0, week: 0, kinds: [], spot: null, reports: [], serious: false };
 
 function Row({ road, d, onOpen }) {
   const warn = isDangerous(d);
@@ -40,6 +40,26 @@ function Row({ road, d, onOpen }) {
       </span>
       <ChevronRight size={18} className="text-slate-400 shrink-0" aria-hidden="true" />
     </button>
+  );
+}
+
+const RULES = [
+  { text: "It happened in the past 30 days. If the news didn't give a day, we use the day it was published, and only for fresh news." },
+  { text: "It names this road, or it was in a town on the road and involved traffic or travellers." },
+  { text: "It's a crash, kidnapping, robbery, attack, tanker fire or flood." },
+  { text: "It came from the news, or someone checked or confirmed it. Reports marked false don't count." },
+  { text: "The same incident told twice counts once. Old cases, arrests and court stories don't count." },
+];
+function HowCounted() {
+  return (
+    <details className="bg-white border border-slate-200 rounded-[20px] px-4 py-3 text-[13px] text-slate-600">
+      <summary className="font-semibold text-slate-800 cursor-pointer">{tr("What counts here")}</summary>
+      <ul className="mt-2 space-y-1.5 list-disc pl-5 leading-relaxed">
+        {RULES.map((r) => (
+          <li key={r.text}>{tr(r.text)}</li>
+        ))}
+      </ul>
+    </details>
   );
 }
 
@@ -85,10 +105,10 @@ function OneRoad({ road, reports, status, now }) {
           <h3 id="road-list" className="text-base font-bold">
             {tr("What happened")}
           </h3>
-          <ReportList reports={d.reports.slice(0, 20)} area={null} />
+          <ReportList reports={d.reports.slice(0, 20)} area={null} when={dayText} />
         </section>
       )}
-      <p className="text-xs text-slate-500">{tr("Counted from news and checked reports. The same incident told twice counts once.")}</p>
+      <HowCounted />
       {travel && <TripSheet start={road} onClose={() => setTravel(false)} />}
     </div>
   );
@@ -143,6 +163,7 @@ export default function RoadsPage() {
             ) : null
           )}
           {!care.length && !rest.length && <p className="py-4 text-sm text-slate-600">{tr("No major road matches. Try a town on it.")}</p>}
+          <HowCounted />
           <p className="text-xs text-slate-500">{tr("Reports don't show everything, so stay careful on every road.")}</p>
         </>
       )}

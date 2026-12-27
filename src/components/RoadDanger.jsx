@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { TriangleAlert } from "lucide-react";
 import { isDangerous } from "../lib/dangerRule";
-import { adviceText, countText, spotText } from "../lib/dangerText";
+import { adviceText, countText, spotText, weekText } from "../lib/dangerText";
 import { tr } from "../i18n";
 
 // What the past 30 days say about a road. Amber when there's enough to be careful about, red when people
@@ -20,7 +20,10 @@ export default function RoadDanger({ road, d, link = false, className = "" }) {
       <div className="min-w-0 space-y-1">
         <p className="text-xs font-semibold">{tr("Take care: past 30 days")}</p>
         <p className="text-[15px] font-bold leading-snug">{countText(d)}</p>
-        {d.spot && <p className="text-[13px] font-semibold">{spotText(d)}</p>}
+        <p className="text-[13px] font-semibold">
+          {weekText(d)}
+          {d.spot ? ` · ${spotText(d)}` : ""}
+        </p>
         <p className="text-[13px]">{adviceText(d)}</p>
         {link && (
           <Link to={`/roads/${road.id}`} className="inline-block pt-0.5 text-[13px] font-semibold underline underline-offset-2">
