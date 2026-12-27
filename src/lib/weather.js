@@ -77,7 +77,7 @@ export async function getWeather(lat, lng) {
   if (hit && Date.now() - hit.t < TTL_MS) return summarise(hit.v);
 
   const url =
-    `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lng.toFixed(3)}` +
+    `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(2)}&longitude=${lng.toFixed(2)}` +
     "&current=temperature_2m,weather_code&hourly=weather_code,precipitation_probability" +
     "&forecast_hours=24&timezone=auto";
   const controller = new AbortController();

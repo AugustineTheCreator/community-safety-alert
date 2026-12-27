@@ -19,6 +19,7 @@ import WeatherCard from "../components/home/WeatherCard";
 import SeasonCard from "../components/home/SeasonCard";
 import TripCard from "../components/home/TripCard";
 import MissingCard from "../components/home/MissingCard";
+import MovedNote from "../components/home/MovedNote";
 import WeekCard from "../components/home/WeekCard";
 import { weekCardDay } from "../lib/weekRule";
 import { SeasonStrip } from "../components/shell/SeasonArt";
@@ -217,6 +218,11 @@ function Onboarding({ onDone }) {
               <button type="button" onClick={finish} className="text-sm font-semibold text-slate-600">
                 {tr("Just looking? Continue as a guest")}
               </button>
+              <p className="text-xs text-slate-500">
+                <Link to="/privacy" onClick={() => markWelcomed()} className="font-semibold underline underline-offset-2">
+                  {tr("What we keep about you, and why")}
+                </Link>
+              </p>
               <p className="text-xs text-slate-500">{tr("Guests can view reports and call for help. Emergency quick reports are marked unverified.")}</p>
             </div>
           </>
@@ -322,6 +328,7 @@ function Home() {
       {season && <SeasonStrip look={season.id} className="-mx-4" />}
       {!searching && <TipBanner />}
       {searching ? <HomeSearch onClose={closeSearch} /> : <TopPills onSearch={() => setSearching(true)} />}
+      <MovedNote />
       <InstallStrip />
       <EmergencyCard area={area} />
       <TripCard />
@@ -376,6 +383,7 @@ function DesktopHome({ season, area, local, active, urgent, status, searching, s
     <div className="relative max-w-page mx-auto px-8 pt-8 pb-nav">
       {season && <SeasonStrip look={season.id} className="absolute inset-x-0 top-0" />}
       <TipBanner />
+      <MovedNote />
       <header className={`flex items-center gap-4 mb-6 ${season ? "pt-11" : ""}`}>
         <div className="flex-1 min-w-0">
           <h1 className="text-[28px] font-bold leading-tight truncate">{area ? tr("What's happening in {0}", place) : tr("What's happening right now")}</h1>
