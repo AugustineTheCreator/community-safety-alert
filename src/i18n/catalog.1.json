@@ -198,7 +198,8 @@
  {
   "en": "This week in {0}",
   "where": [
-   "pages/HomePage"
+   "pages/HomePage",
+   "components/home/WeekCard"
   ]
  },
  {
@@ -217,6 +218,7 @@
   "en": " · {0} urgent",
   "where": [
    "pages/HomePage",
+   "components/home/WeekCard",
    "pages/AreaPage"
   ]
  },
@@ -613,6 +615,106 @@
   "en": "Open-Meteo",
   "where": [
    "components/home/WeatherCard"
+  ]
+ },
+ {
+  "en": "Quiet two weeks running.",
+  "where": [
+   "components/home/WeekCard"
+  ]
+ },
+ {
+  "en": "The same as last week.",
+  "where": [
+   "components/home/WeekCard"
+  ]
+ },
+ {
+  "en": "{0} more than last week.",
+  "where": [
+   "components/home/WeekCard"
+  ]
+ },
+ {
+  "en": "{0} fewer than last week.",
+  "where": [
+   "components/home/WeekCard"
+  ]
+ },
+ {
+  "en": "{0} report",
+  "where": [
+   "components/home/WeekCard"
+  ]
+ },
+ {
+  "en": "{0} reports",
+  "where": [
+   "components/home/WeekCard"
+  ]
+ },
+ {
+  "en": "No reports",
+  "where": [
+   "components/home/WeekCard"
+  ]
+ },
+ {
+  "en": "See what's happening near you, free:",
+  "where": [
+   "components/home/WeekCard"
+  ]
+ },
+ {
+  "en": "Copied. Paste it anywhere.",
+  "where": [
+   "components/home/WeekCard"
+  ]
+ },
+ {
+  "en": "Couldn't share. Please try again.",
+  "where": [
+   "components/home/WeekCard"
+  ]
+ },
+ {
+  "en": "Done. You'll get it every Sunday evening.",
+  "where": [
+   "components/home/WeekCard"
+  ]
+ },
+ {
+  "en": "Something went wrong. Please try again.",
+  "where": [
+   "components/home/WeekCard",
+   "pages/AlertsPage"
+  ]
+ },
+ {
+  "en": "Share",
+  "where": [
+   "components/home/WeekCard",
+   "pages/ReportDetailPage",
+   "components/InstallPrompt"
+  ]
+ },
+ {
+  "en": "Sent to you every Sunday",
+  "where": [
+   "components/home/WeekCard"
+  ]
+ },
+ {
+  "en": "Get this every Sunday",
+  "where": [
+   "components/home/WeekCard"
+  ]
+ },
+ {
+  "en": "Turn on notifications",
+  "where": [
+   "components/home/WeekCard",
+   "components/report/FollowCard"
   ]
  },
  {
@@ -1137,13 +1239,6 @@
   "en": "I can confirm",
   "where": [
    "pages/ReportDetailPage"
-  ]
- },
- {
-  "en": "Share",
-  "where": [
-   "pages/ReportDetailPage",
-   "components/InstallPrompt"
   ]
  },
  {
@@ -2010,12 +2105,6 @@
   ]
  },
  {
-  "en": "Turn on notifications",
-  "where": [
-   "components/report/FollowCard"
-  ]
- },
- {
   "en": "We tell you only when something changes, or if it turns out false.",
   "where": [
    "components/report/FollowCard"
@@ -2358,12 +2447,6 @@
   ]
  },
  {
-  "en": "Something went wrong. Please try again.",
-  "where": [
-   "pages/AlertsPage"
-  ]
- },
- {
   "en": "What you'll get",
   "where": [
    "pages/AlertsPage"
@@ -2401,6 +2484,42 @@
  },
  {
   "en": "The day's reports in the areas you watch, in one notification.",
+  "where": [
+   "pages/AlertsPage"
+  ]
+ },
+ {
+  "en": "Weekly summary on Sundays",
+  "where": [
+   "pages/AlertsPage"
+  ]
+ },
+ {
+  "en": "How the week was in the areas you watch, on Sunday evening.",
+  "where": [
+   "pages/AlertsPage"
+  ]
+ },
+ {
+  "en": "Quiet hours",
+  "where": [
+   "pages/AlertsPage"
+  ]
+ },
+ {
+  "en": "Nothing at night except critical reports near you. The rest comes in one message in the morning.",
+  "where": [
+   "pages/AlertsPage"
+  ]
+ },
+ {
+  "en": "From",
+  "where": [
+   "pages/AlertsPage"
+  ]
+ },
+ {
+  "en": "To",
   "where": [
    "pages/AlertsPage"
   ]
@@ -3689,49 +3808,6 @@
  },
  {
   "en": "Add someone",
-  "where": [
-   "components/ImSafeSheet"
-  ]
- },
- {
-  "en": "Add the people you'd tell",
-  "where": [
-   "components/ImSafeSheet"
-  ]
- },
- {
-  "en": "Other apps",
-  "where": [
-   "components/ImSafeSheet"
-  ]
- },
- {
-  "en": "Copied",
-  "where": [
-   "components/ImSafeSheet",
-   "components/ShareSheet"
-  ]
- },
- {
-  "en": "Copy message",
-  "where": [
-   "components/ImSafeSheet"
-  ]
- },
- {
-  "en": "{0} The app never sends anything for you; your WhatsApp or SMS app opens with the message ready.",
-  "where": [
-   "components/ImSafeSheet"
-  ]
- },
- {
-  "en": "As a guest, names and numbers stay on this phone only. Sign in to have them on every phone you use.",
-  "where": [
-   "components/ImSafeSheet"
-  ]
- },
- {
-  "en": "Saved privately to your account, so they're on every phone you sign in on. Only you can see them.",
   "where": [
    "components/ImSafeSheet"
   ]
