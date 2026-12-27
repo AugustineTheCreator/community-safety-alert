@@ -137,7 +137,7 @@ export default function MissingPersonPage() {
   if (!m)
     return (
       <div className={shell}>
-        <PageHeader title="Missing persons" back="/missing" />
+        <PageHeader title={tr("Missing persons")} back="/missing" />
         <div className={`${card} text-center`}>
           <p className="font-semibold">{tr("This post has been taken down")}</p>
           <p className="mt-1 text-sm text-slate-600">{tr("The person may have been found, or the family removed it.")}</p>
@@ -184,7 +184,7 @@ export default function MissingPersonPage() {
 
   return (
     <div className={shell}>
-      <PageHeader title="Missing person" back="/missing" />
+      <PageHeader title={tr("Missing person")} back="/missing" />
       {m.status === "waiting" && <Message kind="info">{tr("Waiting for approval. Only you and our admin can see this. We'll notify you when it's live.")}</Message>}
       {m.status === "refused" && <Message kind="error">{m.why ? tr("This post wasn't approved: {0}", m.why) : tr("This post wasn't approved.")}</Message>}
       {note && (
