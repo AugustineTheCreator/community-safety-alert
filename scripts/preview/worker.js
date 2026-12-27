@@ -1,10 +1,13 @@
-// The link previewer: a small free helper on Cloudflare Workers. A shared report link points here.
+// The app's short links: a small free helper on Cloudflare (Pages, or a Worker). Shared links point here.
+//   /            the app        /r/<id>  a report      /g/<id>  a group
+//   /m/<id>      a missing person               /road/<id>  a road
 //   WhatsApp, Facebook, X… get the report's title, words and picture, read live from the database.
 //   People go straight on to the report in the app.
 // Hidden, binned and deleted reports can't be read here (the database rules decide), so they only show
 // the app's own card. It holds no keys and saves nothing.
 //
-// Cloudflare runs the bundled copy: npm run build:preview → scripts/preview/dist/worker.txt
+// Cloudflare runs the bundled copy: npm run build:preview → scripts/preview/dist/worker.txt (on Pages it's
+// uploaded as _worker.js).
 import { cardFacts, cardSig, cut, kindOf } from "../../src/lib/cardRule.js";
 
 const APP = "https://augustinethecreator.github.io/community-safety-alert/";
@@ -43,6 +46,29 @@ async function report(id) {
   return r && r.hidden === false ? { id, ...r } : null;
 }
 
+// Groups, missing persons and roads: what the preview says. Only what anyone can already see in the app
+// (the rules refuse the rest); a missing person's photo is never put in a preview.
+const LINKS = {
+  g: {
+    param: "g",
+    async card(id) {
+      const g = await read(`groups/${id}`, ["name", "place", "status"]).catch(() => null);
+      return g?.name && g.status === "open" ? { title: `Join ${cut(g.name, 60)}`, text: `Get safety alerts for ${cut(g.place || "your area", 80)}. Free, and you join in one tap.` } : null;
+    },
+  },
+  m: {
+    param: "m",
+    async card(id) {
+      const m = await read(`missing/${id}`, ["name", "age", "place", "status", "public"]).catch(() => null);
+      if (!m?.name || !m.public) return null;
+      if (m.status === "found") return { title: `${cut(m.name, 60)} has been found`, text: "Thank you for looking out." };
+      return { title: `Missing: ${cut(m.name, 60)}${Number.isFinite(m.age) ? `, ${m.age}` : ""}`, text: `Last seen: ${cut(m.place || "", 80)}. Open to see the photo, or to send information.` };
+    },
+  },
+  road: { param: "road", card: async () => ({ title: "Check this road before you travel", text: "Crashes, kidnappings and attacks reported on it in the past 30 days." }) },
+};
+const HOME = { title: "Community Safety Alert", text: "See and report fires, accidents, crime and other emergencies near you, in real time. Free." };
+
 function page({ url, go, title, text, image }) {
   return `<!doctype html><html lang="en" prefix="og: https://ogp.me/ns#"><head><meta charset="utf-8"><title>${esc(title)}</title>
 <meta name="robots" content="noindex"><meta name="description" content="${esc(text)}">
@@ -79,11 +105,13 @@ export default {
     const img = url.pathname.match(/^\/i\/([\w-]{1,64})\/(\w{1,12})\.png$/);
     if (img) return picture(img[1], img[2]);
     const id = url.pathname.match(/^\/r\/([\w-]{1,64})\/?$/)?.[1];
-    // /app: the link that invites people to the app.
-    const invite = /^\/app\/?$/.test(url.pathname);
-    if (!id && !invite) return Response.redirect(APP, 302);
-    const go = invite ? `${APP}?s=invite` : `${APP}?r=${encodeURIComponent(id)}`;
+    const [, kind, key] = url.pathname.match(/^\/(g|m|road)\/([\w-]{1,64})\/?$/) || [];
+    // The address itself, or /app: the link that invites people to the app.
+    const invite = /^\/(app\/?)?$/.test(url.pathname);
+    if (!id && !kind && !invite) return Response.redirect(APP, 302);
+    const go = invite ? `${APP}?s=invite` : id ? `${APP}?r=${encodeURIComponent(id)}` : `${APP}?${LINKS[kind].param}=${encodeURIComponent(key)}`;
     if (!BOTS.test(request.headers.get("user-agent") || "")) return new Response(null, { status: 302, headers: { location: go, "cache-control": "no-store" } });
+    const other = kind ? await LINKS[kind].card(key) : null;
     const r = id ? await report(id).catch(() => null) : null;
     const f = r && cardFacts(r);
     const html = page(
@@ -95,7 +123,7 @@ export default {
             text: `${[!["false", "resolved", "record"].includes(f.state) && f.severity, f.stateText, f.day, f.from].filter(Boolean).join(" · ")}. ${cut(f.text, 200)}`,
             image: `${url.origin}/i/${id}/${cardSig(f)}.png`,
           }
-        : { url: `${url.origin}${url.pathname}`, go, title: "Community Safety Alert", text: "See and report fires, accidents, crime and other emergencies near you, in real time. Free.", image: `${APP}og-image.png` },
+        : { url: `${url.origin}${url.pathname}`, go, ...(other || HOME), image: `${APP}og-image.png` },
     );
     return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=60", "content-security-policy": "default-src 'none'" } });
   },
