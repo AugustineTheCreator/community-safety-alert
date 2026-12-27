@@ -130,7 +130,7 @@ export default function ReportDetailPage() {
   // Reports in the Bin are only shown to admins.
   if (state === "missing" || (isBinned(report) && !isAdmin))
     return (
-      <div className="max-w-lg mx-auto px-4 text-center py-16 space-y-3">
+      <div className="max-w-lg md:max-w-2xl mx-auto px-4 text-center py-16 space-y-3">
         <SearchX size={48} strokeWidth={1.75} className="mx-auto text-slate-400" aria-hidden="true" />
         <h1 className="text-xl font-bold">{tr("This report isn't available")}</h1>
         <p className="text-sm text-slate-600">{tr("It may have been removed or hidden by moderators.")}</p>
@@ -209,7 +209,7 @@ export default function ReportDetailPage() {
 
   return (
     // Desktop: the details on the left; the map and the main buttons stay in view on the right.
-    <div className="max-w-lg mx-auto pb-[calc(100px+env(safe-area-inset-bottom))] lg:max-w-page lg:px-8 lg:pt-8 lg:pb-12 lg:grid xl:grid-cols-[minmax(0,1fr)_400px] lg:gap-6 xl:gap-8 lg:items-start">
+    <div className="max-w-lg md:max-w-2xl mx-auto pb-[calc(100px+env(safe-area-inset-bottom))] lg:max-w-page lg:px-8 lg:pt-8 lg:pb-12 lg:grid xl:grid-cols-[minmax(0,1fr)_400px] lg:gap-6 xl:gap-8 lg:items-start">
       <aside className="contents lg:block xl:col-start-2 xl:row-start-1 xl:sticky xl:top-6">
       <div className="relative isolate h-[200px] bg-slate-200 overflow-hidden lg:h-[300px] xl:h-[360px] lg:rounded-[22px] lg:border lg:border-slate-200">
         {coords ? (
@@ -241,8 +241,8 @@ export default function ReportDetailPage() {
           </a>
         )}
       </div>
-      <div className="fixed-layer fixed inset-x-0 bottom-0 z-[800] mx-auto max-w-lg glass border-x-0 sm:border-x border-b-0 sm:rounded-t-[22px] px-4 pt-3 pb-[calc(18px+env(safe-area-inset-bottom))] lg:static lg:max-w-none lg:mx-0 lg:mt-3 lg:transform-none lg:bg-white lg:border lg:rounded-[20px] lg:p-3">
-        <div className={`max-w-lg mx-auto grid gap-2.5 lg:max-w-none ${isRecord(report) ? "grid-cols-1" : "grid-cols-2"}`}>
+      <div className="fixed-layer fixed inset-x-0 bottom-0 z-[800] mx-auto max-w-lg md:max-w-2xl glass border-x-0 sm:border-x border-b-0 sm:rounded-t-[22px] px-4 pt-3 pb-[calc(18px+env(safe-area-inset-bottom))] lg:static lg:max-w-none lg:mx-0 lg:mt-3 lg:transform-none lg:bg-white lg:border lg:rounded-[20px] lg:p-3">
+        <div className={`max-w-lg md:max-w-2xl mx-auto grid gap-2.5 lg:max-w-none ${isRecord(report) ? "grid-cols-1" : "grid-cols-2"}`}>
           {isRecord(report) ? null : mine ? (
             <button
               type="button"
