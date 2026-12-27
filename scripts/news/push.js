@@ -4,6 +4,7 @@
 import { BASE, HOUR, SEV, SHORT, dailyDue, lagosDay, lagosDayStart, ms, planDaily, planPushes, planSeason, planWeekly, seasonDue, sortQuiet, weeklyDue } from "./pushPlans.js";
 import { planUpdates, updatesStore } from "./updates.js";
 import { missingStore, planMissing } from "./missing.js";
+import { groupStore, planGroups } from "./groups.js";
 
 export * from "./pushPlans.js";
 
@@ -20,6 +21,7 @@ export async function firestorePusher() {
   return {
     ...updatesStore({ db, Timestamp, FieldValue }),
     ...missingStore({ db, Timestamp }),
+    ...groupStore({ db, Timestamp }),
     async getPushState() {
       return (await db.doc("meta/push").get()).data() || null;
     },
@@ -104,6 +106,8 @@ export async function pushOnce({ open, pusher, recent = null, now = Date.now(), 
     others.push(...plan.area);
     if (daily) await p.cleanMissing(now).catch((err) => console.error("Clearing old missing persons failed:", err));
   }
+  const groups = p.getGroups ? await p.getGroups(lastAt).catch((err) => (console.error("Groups failed:", err), null)) : null;
+  if (groups) others.push(...planGroups({ ...groups, subs: live, base: BASE }));
   const quiet = sortQuiet({ messages: others, waiting: state.waiting || [], subs: live, now });
   messages.push(...quiet.send);
   const results = messages.length ? await p.send(messages) : [];

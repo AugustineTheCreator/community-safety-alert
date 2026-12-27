@@ -9,7 +9,7 @@ function words(lang) {
   if (!LANGS.includes(lang)) return {};
   if (!loaded[lang]) {
     try {
-      loaded[lang] = Object.assign({}, ...[1, 2, 3].map((n) => read(`../../src/i18n/${lang}.${n}.json`)), read("./pushWords.json")[lang]);
+      loaded[lang] = Object.assign({}, ...[1, 2, 3, 4].map((n) => read(`../../src/i18n/${lang}.${n}.json`)), read("./pushWords.json")[lang]);
     } catch (err) {
       console.error(`Words for ${lang} couldn't be read:`, err?.message || err);
       loaded[lang] = {}; // English is better than no notification

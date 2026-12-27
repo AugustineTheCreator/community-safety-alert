@@ -1,5 +1,5 @@
 // How this visit started, read once when the app opens (for the admin stats), and the
-// shared-link redirect: ?r=<id> opens that report, ?m=<id> a missing person.
+// shared-link redirect: ?r=<id> opens that report, ?m=<id> a missing person, ?g=<id> a group.
 //   share    opened from a shared report link (?r=)
 //   invite   opened from an "Invite people" link (?s=invite)
 //   app      opened from the installed app's icon (?source=app)
@@ -10,10 +10,9 @@ const IDS = /^[A-Za-z0-9_-]{1,64}$/;
 
 export function readLaunch() {
   const params = new URLSearchParams(window.location.search);
-  const m = params.get("m");
-  const r = params.get("r") || m;
+  const [page, r] = [["report", "r"], ["missing", "m"], ["group", "g"]].map(([to, key]) => [to, params.get(key)]).find((x) => x[1]) || [];
   let source = "direct";
-  if (r) source = "share";
+  if (r) source = page === "group" ? "invite" : "share";
   else if (params.get("s") === "invite") source = "invite";
   else if (["app", "shortcut"].includes(params.get("source"))) source = params.get("source");
   try {
@@ -23,10 +22,11 @@ export function readLaunch() {
   }
   // Open the shared report directly (before the app draws, so the welcome screen is skipped).
   if (r && IDS.test(r)) {
-    window.history.replaceState(null, "", `${import.meta.env.BASE_URL}${m === r ? "missing" : "report"}/${r}`);
+    window.history.replaceState(null, "", `${import.meta.env.BASE_URL}${page}/${r}`);
   } else if (r || params.get("s")) {
     params.delete("r");
     params.delete("m");
+    params.delete("g");
     params.delete("s");
     const q = params.toString();
     window.history.replaceState(null, "", `${window.location.pathname}${q ? `?${q}` : ""}`);

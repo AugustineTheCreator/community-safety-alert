@@ -1,6 +1,6 @@
 // Safety tab: safety tips, how reporting works, and why to have an account.
 import { Link, useLocation, useSearchParams } from "react-router-dom";
-import { BadgeCheck, ChevronRight, HeartHandshake, Languages, Newspaper, UserRound, UserRoundSearch, UserRoundX } from "lucide-react";
+import { BadgeCheck, ChevronRight, HeartHandshake, Languages, Newspaper, UserRound, UserRoundSearch, UserRoundX, UsersRound } from "lucide-react";
 import { ACCOUNT_REASONS, REPORTING_GUIDE, REPORT_SOURCES, SAFETY_TIPS } from "../constants/safety";
 import { NewsExplainerList } from "../components/NewsExplainer";
 import { SafeExplainerList, SafeFlowPicture } from "../components/SafeExplainer";
@@ -96,16 +96,28 @@ export default function SafetyPage() {
         ))}
       </div>
       <EmergencyNumbers />
-      <Link to="/missing" className="bg-white border border-slate-200 rounded-[20px] px-3.5 py-3 flex items-center gap-3 hover:bg-slate-50">
-        <span className="h-10 w-10 shrink-0 rounded-xl bg-red-50 text-red-700 flex items-center justify-center">
-          <UserRoundSearch size={20} aria-hidden="true" />
-        </span>
-        <span className="flex-1 min-w-0">
-          <span className="block text-sm font-semibold">{tr("Missing persons")}</span>
-          <span className="block text-xs text-slate-500">{tr("See who is missing, or post someone")}</span>
-        </span>
-        <ChevronRight size={18} className="text-slate-400" aria-hidden="true" />
-      </Link>
+      <div className="space-y-3.5 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-3">
+        <Link to="/missing" className="bg-white border border-slate-200 rounded-[20px] px-3.5 py-3 flex items-center gap-3 hover:bg-slate-50">
+          <span className="h-10 w-10 shrink-0 rounded-xl bg-red-50 text-red-700 flex items-center justify-center">
+            <UserRoundSearch size={20} aria-hidden="true" />
+          </span>
+          <span className="flex-1 min-w-0">
+            <span className="block text-sm font-semibold">{tr("Missing persons")}</span>
+            <span className="block text-xs text-slate-500">{tr("See who is missing, or post someone")}</span>
+          </span>
+          <ChevronRight size={18} className="text-slate-400" aria-hidden="true" />
+        </Link>
+        <Link to="/groups" className="bg-white border border-slate-200 rounded-[20px] px-3.5 py-3 flex items-center gap-3 hover:bg-slate-50">
+          <span className="h-10 w-10 shrink-0 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center">
+            <UsersRound size={20} aria-hidden="true" />
+          </span>
+          <span className="flex-1 min-w-0">
+            <span className="block text-sm font-semibold">{tr("Groups")}</span>
+            <span className="block text-xs text-slate-500">{tr("For your estate, school, church or market")}</span>
+          </span>
+          <ChevronRight size={18} className="text-slate-400" aria-hidden="true" />
+        </Link>
+      </div>
       {tab === "tips" && (
         <>
           <div className="rounded-[20px] p-4 text-white" style={{ background: today.color }}>
