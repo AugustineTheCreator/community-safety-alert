@@ -642,5 +642,11 @@
 "When only a street, area, town or state is known (often with news reports), the map shows a dashed circle over the whole area, and the report says \"Approximate area\".": "Idan titi, yanki, gari ko jiha kawai aka sani (sau da yawa a rahotannin labarai), taswirar za ta nuna da'ira mai layi-layi a kan dukan yankin, kuma rahoton zai ce \"Yanki ba daidai ba\".",
 "Help make it exact": "Taimaka a daidaita shi",
 "If you're there and you know the spot, add an update saying exactly where. Moderators can move the pin.": "Idan kana wurin kuma ka san ainihin wurin, ƙara sabon bayani da ke faɗin inda yake daidai. Masu sa ido za su iya matsar da alamar.",
-"Who can see your name": "Wa zai iya ganin sunanka"
+"Who can see your name": "Wa zai iya ganin sunanka",
+"Hide your name on any report when you need to.": "Ɓoye sunanka a kowane rahoto idan kana buƙata.",
+"What everyone else sees": "Abin da kowa zai gani",
+"With \"Hide my name\" on, the report shows \"Verified member\" instead of your name. It still counts as a trusted member's report, and your reporter badge still shows.": "Idan \"Ɓoye sunana\" yana kunne, rahoton zai nuna \"Membar da aka tabbatar\" maimakon sunanka. Har yanzu ana ƙirga shi a matsayin rahoton membar da aka amince da shi, kuma lambar yabonka tana nuna.",
+"Who can still see it's you": "Wa har yanzu zai iya ganin kai ne",
+"Only the app's moderators and admins, so they can deal with false reports. Your name is never shown publicly on that report.": "Masu sa ido da masu gudanarwar manhajar kawai, don su iya magance rahotannin ƙarya. Ba za a taɓa nuna sunanka a fili a wannan rahoton ba.",
+"Your choice each time": "Zaɓinka ne kowane lokaci"
 }
