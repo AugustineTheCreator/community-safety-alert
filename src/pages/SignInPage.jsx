@@ -1,6 +1,6 @@
 // Full sign-in / create-account page (email + Google). ?mode=signup|signin, ?next=/path
 import { useState } from "react";
-import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { authErrorMessage, useAuth } from "../auth/authContext";
 import PageHeader from "../components/shell/PageHeader";
 import GoogleButton from "../components/shell/GoogleButton";
@@ -118,6 +118,9 @@ export default function SignInPage() {
           </button>
         )}
       </div>
+      <Link to="/privacy" className="block text-center text-xs font-semibold text-slate-600 underline underline-offset-2">
+        {tr("What we keep about you, and why")}
+      </Link>
       {isGuest && <p className="text-xs text-slate-500 text-center">{tr("Anything you reported as a guest on this phone moves to your new account when you sign up here or continue with Google.")}</p>}
     </div>
   );
