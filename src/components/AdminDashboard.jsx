@@ -13,6 +13,7 @@ import { CategoryBadge, ConfirmDeleteButton, IconText, Message, SeverityBadge, S
 import EditReportModal from "./EditReportModal";
 import AdminActivity from "./AdminActivity";
 import AdminQueue from "./AdminQueue";
+import AdminMissing from "./AdminMissing";
 import AdminStats from "./AdminStats";
 import AdminPeople from "./AdminPeople";
 import AdminBin from "./AdminBin";
@@ -424,7 +425,10 @@ export default function AdminDashboard() {
       {view === "review" && status === "loading" && <ListSkeleton rows={6} text="Loading reports…" />}
       {view === "review" && status === "ready" && (
         <div className="max-w-lg lg:max-w-none">
+          <>
+          {isAdmin && <AdminMissing />}
           <AdminQueue reports={reports} onEdit={isAdmin ? (r) => setEditing(r) : null} />
+          </>
         </div>
       )}
 

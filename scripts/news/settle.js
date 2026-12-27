@@ -7,6 +7,7 @@
 // on the next runs, as more outlets pick it up; never confirmed → dropped. Nobody has to press anything.
 import { AI, SETTLE } from "./config.js";
 import { details } from "./match.js";
+import { exactIn } from "./numbers.js";
 import { storyText, systemPrompt, toHint, ground, allowed } from "./ai.js";
 import { tokensOf } from "./aiClient.js";
 import { isKnownOutlet, nigerianOutlet } from "./evidence.js";
@@ -65,6 +66,20 @@ export async function lookAround(s, { pool, search, open, now }) {
   const older = (past || []).filter((x) => at(x) && now - at(x) > 4 * DAY && similar(s.title, x.title)).slice(0, 4);
   // Searched, and nobody had it before: as good as a date.
   return { others: fresh, older, looksNew: Boolean(past?.length) && !older.length };
+}
+
+// Outlets whose headline tells the same incident in so many words: three details in common, or two and
+// the same number of people. Counts even when the AI doesn't say so, and when the page can't be opened.
+export function agreeing(title, others) {
+  const mine = exactIn(title);
+  const all = details([title]);
+  return others.filter((x) => {
+    const theirs = exactIn(x.title);
+    const shared = [...details([x.title])].filter((w) => all.has(w)).length;
+    const both = Object.keys(mine).filter((k) => theirs[k]);
+    if (both.some((k) => Math.max(mine[k], theirs[k]) > 1.5 * Math.min(mine[k], theirs[k]) + 1)) return false;
+    return shared >= 3 || (shared >= 2 && both.some((k) => mine[k] === theirs[k]));
+  });
 }
 
 // ---- Asking again ----
@@ -146,6 +161,7 @@ export async function settle(stories, opts) {
   // Three readings are enough: after that only a new outlet is worth asking about.
   await askAgain(list.filter((s) => s.votes.length < 3 || s.others.length > (s.had || 0)), opts);
   for (const s of list) {
+    if (!saysNo(s.votes)) for (const x of agreeing(s.title, s.others)) if (!s.backing.includes(x)) s.backing.push(x);
     const proof = proofOf({ votes: s.votes, known: isKnownOutlet(s.outletId), read: Boolean(s.article), dated: s.dated || s.looksNew, backing: s.backing, older: s.older });
     out.set(s.key, { hint: s.hint || null, votes: s.votes, proof, backing: s.backing, had: s.others.length, why: s.why, older: s.older || [], abroad: s.abroad || null });
   }
