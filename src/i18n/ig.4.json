@@ -324,5 +324,12 @@
 "Ask us": "Jụọ anyị",
 "Want to see, correct or remove something about you? Write to us.": "Ị chọrọ ịhụ, mezie ma ọ bụ wepụ ihe gbasara gị? Degara anyị akwụkwọ.",
 "If you're not happy with our answer, you can complain to the Nigeria Data Protection Commission (NDPC).": "Ọ bụrụ na azịza anyị adịghị gị mma, ị nwere ike ime mkpesa na Nigeria Data Protection Commission (NDPC).",
-"Last changed: {0}": "Agbanwere ikpeazụ: {0}"
+"Last changed: {0}": "Agbanwere ikpeazụ: {0}",
+"To make it exact:": "Ka ọ zie ezie:",
+"open Settings, then Privacy & Security, Location Services, Safari Websites (or your browser), and turn on Precise Location. Then try again.": "mepee Settings, mgbe ahụ Privacy & Security, Location Services, Safari Websites (ma ọ bụ ihe nchọgharị gị), gbanye Precise Location. Mgbe ahụ nwaa ọzọ.",
+"open your phone's Settings, then Apps, your browser, Permissions, Location, and turn on “Use precise location”. Turn on Wi-Fi too. Then try again.": "mepee Settings nke ekwentị gị, mgbe ahụ Apps, ihe nchọgharị gị, Permissions, Location, gbanye “Use precise location”. Gbanyekwa Wi-Fi. Mgbe ahụ nwaa ọzọ.",
+"Your phone only knows roughly where you are, within about {0}.": "Ekwentị gị maara naanị ihe dị nso n'ebe ị nọ, n'ime ihe dịka {0}.",
+"You're somewhere inside the circle. Drag the pin to the exact spot.": "Ị nọ ebe n'ime okirikiri ahụ. Dọga akara ahụ n'ebe kpọmkwem.",
+"Only roughly here, within about {0}": "Ihe dị nso ebe a, n'ime ihe dịka {0}",
+"Tap Change and put the pin on the exact spot, if you can.": "Pịa Gbanwee ma tinye akara ahụ n'ebe kpọmkwem, ma i nwee ike."
 }
