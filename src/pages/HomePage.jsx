@@ -18,6 +18,8 @@ import EmergencyCard from "../components/home/EmergencyCard";
 import WeatherCard from "../components/home/WeatherCard";
 import SeasonCard from "../components/home/SeasonCard";
 import TripCard from "../components/home/TripCard";
+import WeekCard from "../components/home/WeekCard";
+import { weekCardDay } from "../lib/weekRule";
 import { SeasonStrip } from "../components/shell/SeasonArt";
 import { useSeason } from "../lib/seasonSettings";
 import { ReportList } from "../components/ReportRow";
@@ -259,7 +261,9 @@ function Home() {
       </button>
     </div>
   );
-  const areaCard = area && status === "ready" && (
+  const areaCard = area && status === "ready" && weekCardDay(heldFrom + 7 * DAY_MS) ? (
+    <WeekCard area={area} />
+  ) : area && status === "ready" && (
     <Link to="/area" className="bg-white border border-slate-200 rounded-[20px] px-3.5 py-3 flex items-center gap-3 hover:bg-slate-50">
       <span className="h-10 w-10 shrink-0 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center">
         <BarChart3 size={20} aria-hidden="true" />

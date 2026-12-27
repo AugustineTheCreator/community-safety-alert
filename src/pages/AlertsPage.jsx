@@ -15,7 +15,8 @@ import TabHeader from "../components/shell/TabHeader";
 import { useAuth } from "../auth/authContext";
 import ImSafeSheet from "../components/ImSafeSheet";
 import SafeExplainerSheet from "../components/SafeExplainer";
-import { dailyOn, disablePush, enablePush, isIos, pushStatus, setDailySummary, showTestNotification } from "../lib/push";
+import { dailyOn, disablePush, enablePush, isIos, pushStatus, quietHours, setPushOptions, showTestNotification, weeklyOn } from "../lib/push";
+import { hourLabel } from "../lib/quietRule";
 import { PREFS_EVENT } from "../lib/cloudPrefs";
 import { HowLink } from "../components/Explainer";
 import { tr } from "../i18n";
@@ -97,15 +98,40 @@ const PUSH_TEXT = {
   on: { title: "Phone notifications are on", detail: "For High and Critical reports in the areas you watch. They can arrive up to 30 minutes after a report." },
 };
 
+const Option = ({ title, text, checked, disabled, onChange }) => (
+  <label className="flex items-center gap-3 px-3 py-2.5 cursor-pointer">
+    <span className="flex-1 min-w-0">
+      <span className="block text-[13px] font-semibold">{title}</span>
+      <span className="block text-xs text-slate-500">{text}</span>
+    </span>
+    <input type="checkbox" role="switch" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} className="h-5 w-5 shrink-0 accent-blue-600" aria-label={title} />
+  </label>
+);
+const HourPick = ({ label, value, not, disabled, onChange }) => (
+  <label className="flex-1 flex items-center gap-2">
+    <span className="text-slate-600">{label}</span>
+    <select aria-label={label} value={value} disabled={disabled} onChange={(e) => onChange(Number(e.target.value))} className="flex-1 h-10 rounded-lg border border-slate-300 bg-white px-2 font-semibold">
+      {Array.from({ length: 24 }, (_, h) => h)
+        .filter((h) => h !== not)
+        .map((h) => (
+          <option key={h} value={h}>
+            {hourLabel(h)}
+          </option>
+        ))}
+    </select>
+  </label>
+);
+
 function PushCard({ watched }) {
   const { user } = useAuth();
   const [status, setStatus] = useState(pushStatus);
   const [busy, setBusy] = useState("");
   const [msg, setMsg] = useState(null);
-  const [daily, setDaily] = useState(dailyOn);
+  const read = () => ({ daily: dailyOn(), weekly: weeklyOn(), quiet: quietHours() });
+  const [opts, setOpts] = useState(read);
   // Turned on or off on another phone signed in to the same account.
   useEffect(() => {
-    const on = (e) => e.detail?.field === "dailySummary" && setDaily(dailyOn());
+    const on = (e) => ["dailySummary", "weeklySummary", "quietHours"].includes(e.detail?.field) && setOpts(read());
     window.addEventListener(PREFS_EVENT, on);
     return () => window.removeEventListener(PREFS_EVENT, on);
   }, []);
@@ -123,6 +149,11 @@ function PushCard({ watched }) {
       setBusy("");
     }
   }
+  const change = (o) =>
+    run("option", async () => {
+      await setPushOptions(user, watched, o);
+      setOpts((v) => ({ ...v, ...o }));
+    });
   const btn = "h-9 px-3.5 rounded-full text-[13px] font-semibold inline-flex items-center gap-1.5 disabled:opacity-60";
   return (
     <section className="bg-white border border-slate-200 rounded-[20px] p-3.5 space-y-2.5">
@@ -163,27 +194,25 @@ function PushCard({ watched }) {
         </div>
       )}
       {status === "on" && (
-        <label className="flex items-center gap-3 rounded-xl bg-slate-50 px-3 py-2.5 cursor-pointer">
-          <span className="flex-1 min-w-0">
-            <span className="block text-[13px] font-semibold">{tr("Daily summary at 7 pm")}</span>
-            <span className="block text-xs text-slate-500">{tr("The day's reports in the areas you watch, in one notification.")}</span>
-          </span>
-          <input
-            type="checkbox"
-            role="switch"
-            checked={daily}
-            disabled={!!busy}
-            onChange={(e) => {
-              const on = e.target.checked;
-              run("daily", async () => {
-                await setDailySummary(user, watched, on);
-                setDaily(on);
-              });
-            }}
-            className="h-5 w-5 accent-blue-600"
-            aria-label={tr("Daily summary at 7 pm")}
-          />
-        </label>
+        <div className="rounded-xl bg-slate-50 divide-y divide-slate-200/70">
+          <Option title={tr("Daily summary at 7 pm")} text={tr("The day's reports in the areas you watch, in one notification.")} checked={opts.daily} disabled={!!busy} onChange={(daily) => change({ daily })} />
+          <Option title={tr("Weekly summary on Sundays")} text={tr("How the week was in the areas you watch, on Sunday evening.")} checked={opts.weekly} disabled={!!busy} onChange={(weekly) => change({ weekly })} />
+          <div>
+            <Option
+              title={tr("Quiet hours")}
+              text={tr("Nothing at night except critical reports near you. The rest comes in one message in the morning.")}
+              checked={opts.quiet.on}
+              disabled={!!busy}
+              onChange={(on) => change({ quiet: { ...opts.quiet, on } })}
+            />
+            {opts.quiet.on && (
+              <div className="flex items-center gap-2 px-3 pb-3 text-[13px]">
+                <HourPick label={tr("From")} value={opts.quiet.from} not={opts.quiet.to} disabled={!!busy} onChange={(from) => change({ quiet: { ...opts.quiet, from } })} />
+                <HourPick label={tr("To")} value={opts.quiet.to} not={opts.quiet.from} disabled={!!busy} onChange={(to) => change({ quiet: { ...opts.quiet, to } })} />
+              </div>
+            )}
+          </div>
+        </div>
       )}
       {status === "on" && watched.length === 0 && <p className="text-xs text-amber-700">{tr("Add an area above to start getting notifications.")}</p>}
       {status === "off" && isIos() && <p className="text-xs text-slate-500">{tr("Needs iOS 16.4 or newer.")}</p>}
