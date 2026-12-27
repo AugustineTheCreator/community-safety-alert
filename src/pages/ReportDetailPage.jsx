@@ -291,6 +291,11 @@ export default function ReportDetailPage() {
           </span>
           {!isRecord(report) && <SeverityPill severity={report.severity} showLow size="md" />}
           <StillHeldPill report={report} size="md" />
+          {stillHeld(report) && (
+            <HowLink id="held" className="text-xs text-slate-500 self-center">
+              {tr("What does this mean?")}
+            </HowLink>
+          )}
           {STATUS_PILL[status] && !(isRecord(report) && status === "resolved") && <span className={`h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center ${STATUS_PILL[status]}`}>{tr(getStatus(status).label)}</span>}
           {over && !isRecord(report) && status !== "resolved" && status !== "false" && (
             <span className="h-[26px] px-2.5 rounded-full text-xs font-semibold inline-flex items-center bg-slate-200 text-slate-700">{tr("Probably over")}</span>
