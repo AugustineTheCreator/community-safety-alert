@@ -3135,30 +3135,6 @@
   ]
  },
  {
-  "en": "Your reports, updates and votes, and your name and email from signing in.",
-  "where": [
-   "pages/AccountPage"
-  ]
- },
- {
-  "en": "Once a day: that you opened the app, the kind of device (phone or computer, Android or iPhone), whether you use the installed app, and the state of the area you chose.",
-  "where": [
-   "pages/AccountPage"
-  ]
- },
- {
-  "en": "Which app you shared a report to, if you share one.",
-  "where": [
-   "pages/AccountPage"
-  ]
- },
- {
-  "en": "Never your exact location, contacts or browsing. Only the app's admins can see these, to run the app and plan for growth.",
-  "where": [
-   "pages/AccountPage"
-  ]
- },
- {
   "en": "User ID (an admin may ask for it): {0}",
   "where": [
    "pages/AccountPage"
@@ -3341,12 +3317,6 @@
  },
  {
   "en": "Couldn't get your location. Pick your state instead.",
-  "where": [
-   "components/AreaPicker"
-  ]
- },
- {
-  "en": "Your location is saved only on this device.",
   "where": [
    "components/AreaPicker"
   ]
