@@ -26,4 +26,4 @@ export function adviceText(d) {
   if (d.kinds[0]?.kind === "flood") return tr("Don't drive through moving water. Turn back and wait.");
   return tr("Slow down, keep your distance, and avoid travelling at night if you can.");
 }
-export const roadUrl = (id) => `${window.location.origin}${import.meta.env.BASE_URL}?road=${id}`;
+export { roadUrl } from "./links";

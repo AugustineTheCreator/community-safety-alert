@@ -56,7 +56,15 @@ function appIcons() {
   }
 }
 
-const BASE = '/community-safety-alert/'
+// The app is built twice (npm run build): for GitHub Pages, and again (WEB=1, into dist/web) for the short
+// address, safetyalert.pages.dev, where the helper on Cloudflare serves that copy (scripts/preview/worker.js).
+const WEB = Boolean(process.env.WEB)
+const BASE = WEB ? '/' : '/community-safety-alert/'
+const GITHUB = 'https://augustinethecreator.github.io/community-safety-alert/'
+const webAddress = {
+  name: 'web-address',
+  transformIndexHtml: (html) => (WEB ? html.replaceAll(GITHUB, 'https://safetyalert.pages.dev/') : html),
+}
 
 // Tells the link previewer (scripts/preview/worker.js) which database to read. Not a secret: the app
 // itself has the same name in its code, and the rules decide what anyone can read.
@@ -115,7 +123,7 @@ const pwa = VitePWA({
     cleanupOutdatedCaches: true,
     // Phone notifications: shows pushes from the news runner (public/push-sw.js).
     // Raise the number when that file changes, so phones don't keep a cached copy.
-    importScripts: ['push-sw.js?v=3'],
+    importScripts: ['push-sw.js?v=4'],
     runtimeCaching: [
       {
         // OpenStreetMap tiles: keep the ones people have seen, for offline maps.
@@ -136,7 +144,8 @@ const APP_VERSION = `${new Date().toISOString().slice(0, 10)}-${(process.env.GIT
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), appIcons(), previewConfig(), pwa, spaFallback()],
+  plugins: [react(), appIcons(), previewConfig(), webAddress, pwa, spaFallback()],
   base: BASE,
+  build: { outDir: WEB ? 'dist/web' : 'dist' },
   define: { __APP_VERSION__: JSON.stringify(APP_VERSION) },
 })

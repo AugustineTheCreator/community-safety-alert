@@ -10,6 +10,12 @@ const IDS = /^[A-Za-z0-9_-]{1,64}$/;
 
 export function readLaunch() {
   const params = new URLSearchParams(window.location.search);
+  // A short link opened by a phone that already has the app comes straight here (/r/<id>, /app…).
+  const short = window.location.pathname.slice(import.meta.env.BASE_URL.length).match(/^(?:(r|g|m|road)\/([\w-]{1,64})|app)\/?$/);
+  if (short) {
+    params.set(...(short[1] ? [short[1], short[2]] : ["s", "invite"]));
+    window.history.replaceState(null, "", import.meta.env.BASE_URL);
+  }
   const [page, r] = [["report", "r"], ["missing", "m"], ["group", "g"], ["roads", "road"]].map(([to, key]) => [to, params.get(key)]).find((x) => x[1]) || [];
   let source = "direct";
   if (r) source = page === "group" ? "invite" : "share";
