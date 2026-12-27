@@ -142,7 +142,7 @@ export default {
             text: `${[!["false", "resolved", "record"].includes(f.state) && f.severity, f.stateText, f.day, f.from].filter(Boolean).join(" · ")}. ${cut(f.text, 200)}`,
             image: `${url.origin}/i/${id}/${cardSig(f)}.png`,
           }
-        : { url: `${url.origin}${url.pathname}`, go, ...(other || HOME), image: `${APP}og-image.png` },
+        : { url: `${url.origin}${url.pathname}`, go, ...(other || HOME), image: `${url.origin}/og-image.png` },
     );
     return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=60", "content-security-policy": "default-src 'none'" } });
   },
