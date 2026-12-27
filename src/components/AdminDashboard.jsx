@@ -12,8 +12,7 @@ import { confirmCount, flagCount } from "../lib/community";
 import { CategoryBadge, ConfirmDeleteButton, IconText, Message, SeverityBadge, StatusBadge } from "./ui";
 import EditReportModal from "./EditReportModal";
 import AdminActivity from "./AdminActivity";
-import AdminQueue from "./AdminQueue";
-import AdminMissing from "./AdminMissing";
+import AdminReview from "./AdminReview";
 import AdminStats from "./AdminStats";
 import AdminPeople from "./AdminPeople";
 import AdminBin from "./AdminBin";
@@ -23,6 +22,8 @@ import AdminSearch from "./AdminSearch";
 import PillSelect from "./PillSelect";
 import { ShowMoreButton } from "./FullList";
 import { useShowMore } from "../lib/useShowMore";
+import { useWaiting } from "../lib/useWaiting";
+import { reportsWaiting } from "../lib/reviewRule";
 import BulkBar, { SelectAllRow, SelectBox } from "./BulkBar";
 import { reportActions, useSelection } from "../lib/bulkActions";
 import * as bulk from "../lib/bulk";
@@ -272,12 +273,17 @@ export default function AdminDashboard() {
     setParams(
       (p) => {
         const next = new URLSearchParams(p);
+        next.delete("kind");
         if (v === "review") next.delete("tab");
         else next.set("tab", v);
         return next;
       },
       { replace: true }
     );
+  // Inside Review: which kind of post (?kind=missing).
+  const kind = isAdmin && ["missing", "groups"].includes(params.get("kind")) ? params.get("kind") : "reports";
+  const setKind = (k) => setParams(k === "reports" ? {} : { kind: k }, { replace: true });
+  const waiting = useWaiting(isAdmin);
   const [personUid, setPersonUid] = useState(null); // opened from Search
   const tabsRef = useRef(null);
   // Keep the chosen tab in view in the scrolling tab bar (phones).
@@ -335,6 +341,7 @@ export default function AdminDashboard() {
   const selection = useSelection(filtered);
   const page = useShowMore(filtered, 24, [filterStatus, filterCategory, filterSeverity, filterVisibility, filterCommunity, filterAge, filterReporter, filterOutlet, search, period].join("|"));
   const legacy = reports.filter(isLegacy);
+  const toDecide = reportsWaiting(reports) + waiting.missing.length + waiting.groups.length;
 
   if (!ready) return <PageSkeleton />;
 
@@ -366,7 +373,7 @@ export default function AdminDashboard() {
             subtitle={isAdmin ? "Review reports, manage people, see how the platform is growing" : "Review reports, keep the map honest"}
           />
         </div>
-        {(view === "review" || view === "reports") && (
+        {((view === "review" && kind === "reports") || view === "reports") && (
           <div className="self-start sm:self-auto">
             <PillSelect label="Time period" value={period} onChange={setPeriod} options={PERIODS.map((p) => ({ value: p.value, label: p.label }))} />
           </div>
@@ -399,6 +406,7 @@ export default function AdminDashboard() {
           >
             <t.icon size={17} aria-hidden="true" />
             {t.label}
+            {t.value === "review" && toDecide > 0 && <span className={`min-w-5 h-5 px-1.5 rounded-full text-[11px] font-bold inline-flex items-center justify-center ${view === "review" ? "bg-white text-blue-700" : "bg-rose-600 text-white"}`}>{toDecide}</span>}
           </button>
         ))}
       </div>
@@ -422,14 +430,8 @@ export default function AdminDashboard() {
       {isAdmin && view === "news" && <AdminNews />}
       {isAdmin && view === "settings" && <AdminSettings onNotice={setNotice} />}
 
-      {view === "review" && status === "loading" && <ListSkeleton rows={6} text="Loading reports…" />}
-      {view === "review" && status === "ready" && (
-        <div className="max-w-lg lg:max-w-none">
-          <>
-          {isAdmin && <AdminMissing />}
-          <AdminQueue reports={reports} onEdit={isAdmin ? (r) => setEditing(r) : null} />
-          </>
-        </div>
+      {view === "review" && (
+        <AdminReview kind={kind} onKind={setKind} isAdmin={isAdmin} reports={reports} status={status} waiting={waiting} onEdit={isAdmin ? (r) => setEditing(r) : null} />
       )}
 
       {view === "reports" && status === "error" && <Message kind="error">Couldn't load reports. Check the Firestore rules and your admin entry.</Message>}

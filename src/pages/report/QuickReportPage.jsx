@@ -10,7 +10,7 @@ import { getMyPosition } from "../../lib/geo";
 import { reverseGeocode } from "../../lib/geocode";
 import { locationReady } from "../../lib/reportDraft";
 import { MissingLocationError, RateLimitError, submitReport, waitText } from "../../lib/submitReport";
-import CategoryGrid from "../../components/report/CategoryGrid";
+import CategoryGrid, { MISSING, MissingNext } from "../../components/report/CategoryGrid";
 import SeverityChips from "../../components/report/SeverityChips";
 import LocationPicker from "../../components/report/LocationPicker";
 import StepHeader from "../../components/report/StepHeader";
@@ -67,7 +67,7 @@ export default function QuickReportPage() {
 
   const choose = (v) => {
     setTypeValue(v);
-    setSeverity(getCategory(v).defaultSeverity);
+    if (v !== MISSING) setSeverity(getCategory(v).defaultSeverity);
   };
 
   async function send() {
@@ -89,11 +89,12 @@ export default function QuickReportPage() {
     }
   }
 
+  const missing = typeValue === MISSING; // it has its own form
   const ready = typeValue && locationReady(loc) && !sending;
 
   if (suspension) {
     return (
-      <div className="max-w-lg mx-auto px-4 pt-[calc(20px+env(safe-area-inset-top))] pb-10 space-y-4">
+      <div className="max-w-lg md:max-w-2xl mx-auto px-4 pt-[calc(20px+env(safe-area-inset-top))] pb-10 space-y-4">
         <StepHeader title={tr("Quick report")} onBack={() => navigate("/")} />
         <Message kind="error">
           {tr("Your account is suspended, so you can't send reports right now.{0} If someone is in danger, call 112.", suspension.reason ? tr(" Reason: {0}", suspension.reason) : "")}
@@ -106,11 +107,12 @@ export default function QuickReportPage() {
   }
 
   return (
-    <div className="max-w-lg mx-auto px-4 pt-[calc(20px+env(safe-area-inset-top))] pb-[calc(150px+env(safe-area-inset-bottom))] space-y-4">
+    <div className="max-w-lg md:max-w-2xl mx-auto px-4 pt-[calc(20px+env(safe-area-inset-top))] pb-[calc(150px+env(safe-area-inset-bottom))] space-y-4">
       <StepHeader title={tr("Quick report")} onBack={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate("/"))} />
       <p className="-mt-2 text-sm text-slate-600">{tr("Tap what's happening. Your location is attached.")}</p>
       <CategoryGrid value={typeValue} onChange={choose} columns={3} disabled={sending} />
-      {typeValue && <SeverityChips value={severity} onChange={setSeverity} disabled={sending} />}
+      {missing && <MissingNext text={detail} />}
+      {typeValue && !missing && <SeverityChips value={severity} onChange={setSeverity} disabled={sending} />}
       {locState === "finding" && (
         <div className="bg-white border border-slate-200 rounded-2xl px-3.5 py-3 text-sm text-slate-600 inline-flex items-center gap-2 w-full">
           <Loader2 size={16} className="animate-spin" aria-hidden="true" />
@@ -164,16 +166,18 @@ export default function QuickReportPage() {
         </Message>
       )}
       <div className="fixed-layer fixed inset-x-0 lg:left-[264px] bottom-0 z-[800] glass border-x-0 border-b-0 px-4 pt-3 pb-[calc(14px+env(safe-area-inset-bottom))]">
-        <div className="max-w-lg mx-auto space-y-2">
-          <button
-            type="button"
-            disabled={!ready}
-            onClick={send}
-            className="w-full h-14 rounded-[18px] bg-red-600 text-white text-base font-bold flex items-center justify-center gap-2 hover:bg-red-700 disabled:opacity-50"
-          >
-            {sending && <Loader2 size={20} className="animate-spin" aria-hidden="true" />}
-            {sending ? tr("Sending…") : tr("Send report now")}
-          </button>
+        <div className="max-w-lg md:max-w-2xl mx-auto space-y-2">
+          {!missing && (
+            <button
+              type="button"
+              disabled={!ready}
+              onClick={send}
+              className="w-full h-14 rounded-[18px] bg-red-600 text-white text-base font-bold flex items-center justify-center gap-2 hover:bg-red-700 disabled:opacity-50"
+            >
+              {sending && <Loader2 size={20} className="animate-spin" aria-hidden="true" />}
+              {sending ? tr("Sending…") : tr("Send report now")}
+            </button>
+          )}
           <a href="tel:112" className="flex items-center justify-center gap-1.5 text-[13px] font-semibold text-red-700">
             <Phone size={14} aria-hidden="true" />
             {tr("Life in danger? Call 112 first.")}

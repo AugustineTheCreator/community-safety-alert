@@ -5,6 +5,7 @@ import AuthProvider from "./auth/AuthProvider";
 import AppStateProvider from "./state/AppStateProvider";
 import AlertsProvider from "./state/AlertsProvider";
 import AppStatus from "./components/AppStatus";
+import ErrorBoundary from "./components/ErrorBoundary";
 import BottomNav from "./components/shell/BottomNav";
 import ScrollManager from "./components/shell/ScrollManager";
 import SideNav from "./components/shell/SideNav";
@@ -37,6 +38,9 @@ const SignInPage = lazy(() => import("./pages/SignInPage"));
 const MissingPage = lazy(() => import("./pages/MissingPage"));
 const MissingFormPage = lazy(() => import("./pages/MissingFormPage"));
 const MissingPersonPage = lazy(() => import("./pages/MissingPersonPage"));
+const GroupsPage = lazy(() => import("./pages/GroupsPage"));
+const GroupFormPage = lazy(() => import("./pages/GroupFormPage"));
+const GroupPage = lazy(() => import("./pages/GroupPage"));
 const AdminDashboard = lazy(() => import("./components/AdminDashboard"));
 
 // The tab bar shows on the four tabs and the all-reports list, nowhere else.
@@ -77,29 +81,34 @@ function Shell() {
       <SideNav />
       <AppStatus />
       <ActivityRecorder />
-      <Suspense fallback={<PageSkeleton />}>
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/nearby" element={<NearbyPage />} />
-          <Route path="/reports" element={<AllReportsPage />} />
-          <Route path="/alerts" element={<AlertsPage />} />
-          <Route path="/area" element={<AreaPage />} />
-          <Route path="/safety" element={<SafetyPage />} />
-          <Route path="/new" element={<ReportFlow />} />
-          <Route path="/quick" element={<QuickReportPage />} />
-          <Route path="/sent/:id" element={<ReportSentPage />} />
-          <Route path="/report/:id" element={<ReportDetailPage />} />
-          <Route path="/missing" element={<MissingPage />} />
-          <Route path="/missing/new" element={<MissingFormPage />} />
-          <Route path="/missing/:id" element={<MissingPersonPage />} />
-          <Route path="/account" element={<AccountPage />} />
-          <Route path="/signin" element={<SignInPage />} />
-          <Route path="/admin" element={<AdminDashboard />} />
-          {/* Old addresses still work. */}
-          <Route path="/dashboard" element={<Navigate to="/reports" replace />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </Suspense>
+      <ErrorBoundary page={pathname}>
+        <Suspense fallback={<PageSkeleton />}>
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/nearby" element={<NearbyPage />} />
+            <Route path="/reports" element={<AllReportsPage />} />
+            <Route path="/alerts" element={<AlertsPage />} />
+            <Route path="/area" element={<AreaPage />} />
+            <Route path="/safety" element={<SafetyPage />} />
+            <Route path="/new" element={<ReportFlow />} />
+            <Route path="/quick" element={<QuickReportPage />} />
+            <Route path="/sent/:id" element={<ReportSentPage />} />
+            <Route path="/report/:id" element={<ReportDetailPage />} />
+            <Route path="/missing" element={<MissingPage />} />
+            <Route path="/missing/new" element={<MissingFormPage />} />
+            <Route path="/missing/:id" element={<MissingPersonPage />} />
+            <Route path="/groups" element={<GroupsPage />} />
+            <Route path="/groups/new" element={<GroupFormPage />} />
+            <Route path="/group/:id" element={<GroupPage />} />
+            <Route path="/account" element={<AccountPage />} />
+            <Route path="/signin" element={<SignInPage />} />
+            <Route path="/admin" element={<AdminDashboard />} />
+            {/* Old addresses still work. */}
+            <Route path="/dashboard" element={<Navigate to="/reports" replace />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
+      </ErrorBoundary>
       {showNav && <BottomNav />}
     </div>
   );

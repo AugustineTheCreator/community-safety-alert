@@ -10,7 +10,7 @@ import { getCategory, getSeverity } from "../../constants/categories";
 import { MAX_DESCRIPTION } from "../../lib/reports";
 import { MissingLocationError, RateLimitError, submitReport, waitText } from "../../lib/submitReport";
 import { clearDraft, getDraft, locationReady, setDraft } from "../../lib/reportDraft";
-import CategoryGrid, { CategoryHelp } from "../../components/report/CategoryGrid";
+import CategoryGrid, { CategoryHelp, MISSING, MissingNext } from "../../components/report/CategoryGrid";
 import SeverityChips from "../../components/report/SeverityChips";
 import LocationPicker from "../../components/report/LocationPicker";
 import StepHeader from "../../components/report/StepHeader";
@@ -22,12 +22,14 @@ import { tr } from "../../i18n";
 import { firstProblem } from "../../lib/moderationRules";
 import { PageSkeleton } from "../../components/Skeleton";
 
+// "My son hasn't come home since morning": that belongs in the missing person form.
+const looksMissing = (s) => /\bmissing\b|\blost (child|boy|girl)\b|\b(not|n[o']t|never|hasn'?t|haven'?t)\b.{0,20}\b(come|came|return\w*|been)\b.{0,12}\b(home|back|seen)\b/i.test(s);
 const STEPS = ["what", "where", "details"];
 
 function BottomAction({ children }) {
   return (
     <div className="fixed-layer fixed inset-x-0 lg:left-[264px] bottom-0 z-[800] glass border-x-0 border-b-0 px-4 pt-3 pb-[calc(14px+env(safe-area-inset-bottom))]">
-      <div className="max-w-lg mx-auto">{children}</div>
+      <div className="max-w-lg md:max-w-2xl mx-auto">{children}</div>
     </div>
   );
 }
@@ -56,6 +58,7 @@ export default function ReportFlow() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [draft, setLocal] = useState(getDraft);
+  const [missing, setMissing] = useState(false); // "Missing person" tapped: it has its own form
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const suspension = useSuspension(user?.uid);
@@ -78,7 +81,7 @@ export default function ReportFlow() {
 
   if (isGuest || !user) {
     return (
-      <div className="max-w-lg mx-auto px-4 pt-[calc(20px+env(safe-area-inset-top))] pb-10 space-y-5">
+      <div className="max-w-lg md:max-w-2xl mx-auto px-4 pt-[calc(20px+env(safe-area-inset-top))] pb-10 space-y-5">
         <StepHeader title={tr("Report an incident")} onBack={() => navigate("/")} />
         <div className="bg-white border border-slate-200 rounded-[24px] p-5">
           <SignInOptions reason="report" next="/new" as="h2" />
@@ -89,7 +92,7 @@ export default function ReportFlow() {
 
   if (suspension) {
     return (
-      <div className="max-w-lg mx-auto px-4 pt-[calc(20px+env(safe-area-inset-top))] pb-10 space-y-4">
+      <div className="max-w-lg md:max-w-2xl mx-auto px-4 pt-[calc(20px+env(safe-area-inset-top))] pb-10 space-y-4">
         <StepHeader title={tr("Report an incident")} onBack={() => navigate("/")} />
         <Message kind="error">
           {tr("Your account is suspended, so you can't send reports right now.{0} If someone is in danger, call 112.", suspension.reason ? tr(" Reason: {0}", suspension.reason) : "")}
@@ -141,14 +144,20 @@ export default function ReportFlow() {
   const descLen = draft.description.trim().length;
 
   return (
-    <div className="max-w-lg mx-auto px-4 pt-[calc(20px+env(safe-area-inset-top))] pb-[calc(110px+env(safe-area-inset-bottom))] space-y-4">
+    <div className="max-w-lg md:max-w-2xl mx-auto px-4 pt-[calc(20px+env(safe-area-inset-top))] pb-[calc(110px+env(safe-area-inset-bottom))] space-y-4">
       {step === "what" && (
         <>
           <StepHeader step={1} title={tr("What happened?")} onBack={back} onClose={cancel} />
-          <CategoryGrid value={draft.typeValue} onChange={(v) => update({ typeValue: v, severity: draft.typeValue === v ? draft.severity : getCategory(v).defaultSeverity })} />
-          <CategoryHelp value={draft.typeValue} />
-          {draft.typeValue && <SeverityChips value={draft.severity} onChange={(v) => update({ severity: v })} />}
-          {getSeverity(draft.severity).value === "critical" && (
+          <CategoryGrid
+            value={missing ? MISSING : draft.typeValue}
+            onChange={(v) => {
+              setMissing(v === MISSING);
+              if (v !== MISSING) update({ typeValue: v, severity: draft.typeValue === v ? draft.severity : getCategory(v).defaultSeverity });
+            }}
+          />
+          {missing ? <MissingNext text={draft.description} /> : <CategoryHelp value={draft.typeValue} />}
+          {!missing && draft.typeValue && <SeverityChips value={draft.severity} onChange={(v) => update({ severity: v })} />}
+          {!missing && draft.typeValue && getSeverity(draft.severity).value === "critical" && (
             <Message kind="error">
               {tr(
                 "Life in danger? {0} first, then report.",
@@ -158,11 +167,13 @@ export default function ReportFlow() {
               )}
             </Message>
           )}
-          <BottomAction>
-            <button type="button" disabled={!draft.typeValue} onClick={() => go("where")} className={`${primary} bg-blue-600 hover:bg-blue-700`}>
-              {tr("Next: where is it?")}
-            </button>
-          </BottomAction>
+          {!missing && (
+            <BottomAction>
+              <button type="button" disabled={!draft.typeValue} onClick={() => go("where")} className={`${primary} bg-blue-600 hover:bg-blue-700`}>
+                {tr("Next: where is it?")}
+              </button>
+            </BottomAction>
+          )}
         </>
       )}
       {step === "where" && (
@@ -228,6 +239,7 @@ export default function ReportFlow() {
               </span>
             </div>
           </div>
+          {draft.typeValue === "kidnapping" && looksMissing(draft.description) && <MissingNext text={draft.description} />}
           <WhenPicker value={draft.when} onChange={(v) => update({ when: v })} />
           <Toggle
             checked={draft.hideName}

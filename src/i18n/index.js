@@ -22,10 +22,10 @@ const KEY = "csa.lang.v1";
 // Each language's words are in a few files (kept small enough to upload); they're joined here.
 const join = (...parts) => Promise.all(parts).then((ms) => Object.assign({}, ...ms.map((m) => m.default)));
 const LOADERS = {
-  pcm: () => join(import("./pcm.1.json"), import("./pcm.2.json"), import("./pcm.3.json")),
-  yo: () => join(import("./yo.1.json"), import("./yo.2.json"), import("./yo.3.json")),
-  ha: () => join(import("./ha.1.json"), import("./ha.2.json"), import("./ha.3.json")),
-  ig: () => join(import("./ig.1.json"), import("./ig.2.json"), import("./ig.3.json")),
+  pcm: () => join(import("./pcm.1.json"), import("./pcm.2.json"), import("./pcm.3.json"), import("./pcm.4.json")),
+  yo: () => join(import("./yo.1.json"), import("./yo.2.json"), import("./yo.3.json"), import("./yo.4.json")),
+  ha: () => join(import("./ha.1.json"), import("./ha.2.json"), import("./ha.3.json"), import("./ha.4.json")),
+  ig: () => join(import("./ig.1.json"), import("./ig.2.json"), import("./ig.3.json"), import("./ig.4.json")),
 };
 
 let lang = "en";
@@ -73,7 +73,7 @@ export async function setLanguage(code, { save = true } = {}) {
 }
 
 // Every line the app can show, for the "help improve the translation" download.
-export const allWords = () => Promise.all([import("./catalog.1.json"), import("./catalog.2.json")]).then(([a, b]) => [...a.default, ...b.default]);
+export const allWords = () => Promise.all([import("./catalog.1.json"), import("./catalog.2.json"), import("./catalog.3.json")]).then((parts) => parts.flatMap((p) => p.default));
 export const wordsFor = (code) => (code === "en" ? Promise.resolve({}) : LOADERS[code]());
 
 const GAP = /\{(\d+)\}/g;

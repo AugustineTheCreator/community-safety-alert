@@ -7,24 +7,21 @@ import { confirmCount, flagCount, isOver } from "../lib/community";
 import { isAutoVerified, proofText } from "../lib/proof";
 import { adminModerate, adminSetStatus } from "../lib/reports";
 import { placeLabel, timeAgo } from "../lib/format";
+import { QUEUES } from "../lib/reviewRule";
 import { useShowMore } from "../lib/useShowMore";
 import { ShowMoreButton } from "./FullList";
 import AdminNotice from "./AdminNotice";
+import AdminTabs from "./AdminTabs";
 
-const QUEUES = [
-  { id: "review", label: "To review" },
-  { id: "flagged", label: "Flagged" },
+const TABS = [
+  { id: "review", label: "To review", hot: true },
+  { id: "flagged", label: "Flagged false", hot: true },
+  { id: "urgent", label: "Urgent" },
   { id: "auto", label: "Auto-mod" },
   { id: "verified", label: "Auto-verified" },
   { id: "guests", label: "Guests" },
   { id: "all", label: "All" },
 ];
-
-// News reports are published without review (they have their own tab); they come here only if flagged.
-const needsReview = (r) => getStatus(r.status).value === "unverified" && !r.hidden && r.reporterKind !== "news";
-const isFlagged = (r) => flagCount(r) > 0 && !r.hidden && getStatus(r.status).value !== "false";
-// Flagged or hidden by the auto-moderation job (scripts/news/moderate.js).
-const isAutoFlagged = (r) => r.mod && (r.mod.verdict === "review" || r.mod.verdict === "hide") && getStatus(r.status).value !== "false";
 const MOD_REASON = { phone: "phone number", link: "link or email", insult: "insult", hate: "hate", accuse: "names a suspect", spam: "spam", caps: "all capitals", gibberish: "not words", rude: "rude words" };
 const modText = (m) => (m.reasons || []).map((x) => MOD_REASON[x] || x).join(", ") || "breaks the reporting rules";
 
@@ -131,48 +128,14 @@ export default function AdminQueue({ reports, onEdit }) {
     return m;
   }, [reports]);
 
-  const counts = {
-    review: reports.filter(needsReview).length,
-    flagged: reports.filter(isFlagged).length,
-    auto: reports.filter(isAutoFlagged).length,
-    urgent: reports.filter((r) => getSeverity(r.severity).rank >= 3 && !isOver(r) && !r.hidden).length,
-  };
-
   const list = reports
-    .filter((r) =>
-      queue === "review" ? needsReview(r) : queue === "flagged" ? isFlagged(r) : queue === "auto" ? isAutoFlagged(r) : queue === "verified" ? isAutoVerified(r) : queue === "guests" ? r.reporterKind === "guest" : true
-    )
+    .filter(QUEUES[queue])
     .sort((a, b) => flagCount(b) - flagCount(a) || getSeverity(b.severity).rank - getSeverity(a.severity).rank);
   const page = useShowMore(list, 15, queue);
 
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-3 gap-2">
-        {[
-          [counts.review, "Need review", "text-amber-700"],
-          [counts.flagged, "Flagged false", "text-rose-700"],
-          [counts.urgent, "Urgent open", "text-red-600"],
-        ].map(([n, l, c]) => (
-          <div key={l} className="bg-white border border-slate-200 rounded-2xl p-2.5">
-            <p className={`text-[22px] font-bold ${c}`}>{n}</p>
-            <p className="text-xs text-slate-600">{l}</p>
-          </div>
-        ))}
-      </div>
-      <div role="tablist" aria-label="Queue" className="flex overflow-x-auto bg-slate-200 rounded-full p-[3px] lg:max-w-2xl">
-        {QUEUES.map((q) => (
-          <button
-            key={q.id}
-            role="tab"
-            type="button"
-            aria-selected={queue === q.id}
-            onClick={() => setQueue(q.id)}
-            className={`flex-1 shrink-0 whitespace-nowrap px-3 h-8 rounded-full text-xs font-semibold ${queue === q.id ? "bg-white text-ink shadow-sm" : "text-slate-600"}`}
-          >
-            {q.label}
-          </button>
-        ))}
-      </div>
+      <AdminTabs label="Queue" value={queue} onChange={setQueue} tabs={TABS.map((t) => ({ ...t, n: reports.filter(QUEUES[t.id]).length }))} />
       <AdminNotice notice={notice} onClose={() => setNotice(null)} />
       {list.length === 0 && <p className="text-sm text-slate-600 text-center py-6">Nothing here. All caught up.</p>}
       <div className="space-y-3 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-4 lg:items-start">

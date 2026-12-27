@@ -33,7 +33,9 @@
   "Someone sent information about {0}": "Person send information about {0}",
   "Open the page to read it. Never pay anyone who says they've found them.": "Open the page read am. No ever pay anybody wey talk say dem don see am.",
   "Your post about {0} is live": "Your post about {0} don dey show",
-  "People nearby are being told. Share it too, so more people see it.": "We dey tell people wey dey near. Share am too, make more people see am."
+  "People nearby are being told. Share it too, so more people see it.": "We dey tell people wey dey near. Share am too, make more people see am.",
+  "{0} is live": "{0} don dey live",
+  "Open it to get the link and QR code, and invite everyone.": "Open am to get the link and QR code, and invite everybody."
  },
  "yo": {
   "{0}: {1} near {2}": "{0}: {1} nítòsí {2}",
@@ -69,7 +71,9 @@
   "Someone sent information about {0}": "Ẹnìkan fi ìròyìn ránṣẹ́ nípa {0}",
   "Open the page to read it. Never pay anyone who says they've found them.": "Ṣí ojú ìwé náà láti kà á. Má san owó fún ẹni tó bá sọ pé òun ti rí wọn.",
   "Your post about {0} is live": "Ìfiránṣẹ́ rẹ nípa {0} ti wà ní gbangba",
-  "People nearby are being told. Share it too, so more people see it.": "À ń sọ fún àwọn tó wà nítòsí. Pín in pẹ̀lú, kí ènìyàn púpọ̀ lè rí i."
+  "People nearby are being told. Share it too, so more people see it.": "À ń sọ fún àwọn tó wà nítòsí. Pín in pẹ̀lú, kí ènìyàn púpọ̀ lè rí i.",
+  "{0} is live": "{0} ti wà lórí áàpù",
+  "Open it to get the link and QR code, and invite everyone.": "Ṣí i láti gba ìjápọ̀ àti QR code, kí o sì pe gbogbo èèyàn."
  },
  "ha": {
   "{0}: {1} near {2}": "{0}: {1} kusa da {2}",
@@ -105,7 +109,9 @@
   "Someone sent information about {0}": "Wani ya aiko bayani game da {0}",
   "Open the page to read it. Never pay anyone who says they've found them.": "Buɗe shafin don karantawa. Kar ka biya wanda ya ce ya same shi.",
   "Your post about {0} is live": "Saƙonka game da {0} ya fito",
-  "People nearby are being told. Share it too, so more people see it.": "Ana sanar da mutanen kusa. Kai ma ka raba shi don mutane da yawa su gani."
+  "People nearby are being told. Share it too, so more people see it.": "Ana sanar da mutanen kusa. Kai ma ka raba shi don mutane da yawa su gani.",
+  "{0} is live": "{0} ta fara aiki",
+  "Open it to get the link and QR code, and invite everyone.": "Buɗe ta don samun mahaɗi da QR code, ka gayyaci kowa."
  },
  "ig": {
   "{0}: {1} near {2}": "{0}: {1} nso {2}",
@@ -141,6 +147,8 @@
   "Someone sent information about {0}": "Mmadụ zitere ozi banyere {0}",
   "Open the page to read it. Never pay anyone who says they've found them.": "Mepee ibe ahụ gụọ ya. Akwụla onye sị na ọ hụrụ ya ụgwọ.",
   "Your post about {0} is live": "Ozi gị banyere {0} apụtala",
-  "People nearby are being told. Share it too, so more people see it.": "A na-agwa ndị nọ nso. Kekọrịtakwa ya ka ọtụtụ mmadụ hụ ya."
+  "People nearby are being told. Share it too, so more people see it.": "A na-agwa ndị nọ nso. Kekọrịtakwa ya ka ọtụtụ mmadụ hụ ya.",
+  "{0} is live": "{0} amalitela",
+  "Open it to get the link and QR code, and invite everyone.": "Mepee ya ka ị nweta njikọ na QR code, ma kpọọ onye ọ bụla."
  }
 }

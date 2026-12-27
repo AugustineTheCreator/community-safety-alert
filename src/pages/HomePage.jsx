@@ -318,7 +318,7 @@ function Home() {
     );
 
   return (
-    <div className={`max-w-lg mx-auto px-4 pb-nav space-y-3.5 ${season ? "pt-[env(safe-area-inset-top)]" : "pt-[calc(20px+env(safe-area-inset-top))]"}`}>
+    <div className={`max-w-lg md:max-w-2xl mx-auto px-4 pb-nav space-y-3.5 ${season ? "pt-[env(safe-area-inset-top)]" : "pt-[calc(20px+env(safe-area-inset-top))]"}`}>
       {season && <SeasonStrip look={season.id} className="-mx-4" />}
       {!searching && <TipBanner />}
       {searching ? <HomeSearch onClose={closeSearch} /> : <TopPills onSearch={() => setSearching(true)} />}

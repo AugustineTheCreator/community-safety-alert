@@ -289,7 +289,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['action','reportId','summary','details','adminUid','adminName','at','targetUid'])
         && request.resource.data.keys().hasAll(['action','adminUid','at'])
         && request.resource.data.action in ['status','hide','unhide','edit','delete','geocoding',
-                                            'badge','moderator','suspend','unsuspend','move','bin','restore','news','push','languages','moderation','ai','seasons','missing']
+                                            'badge','moderator','suspend','unsuspend','move','bin','restore','news','push','languages','moderation','ai','seasons','missing','group']
         // Moderators can only log the report reviews they're allowed to do.
         && (isAdmin() || request.resource.data.action in ['status','hide','unhide'])
         && (request.resource.data.get('targetUid', null) == null || request.resource.data.targetUid is string)
@@ -563,6 +563,72 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/missing/$(id)).data.uid == request.auth.uid;
       allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
       allow list, update: if false;
+    }
+
+    // Groups (src/lib/groups.js): started by a member, one a day, and approved by an admin. Joined with the
+    // link: there's no public list. Members are only counted; nobody but an admin can see who they are.
+    match /groups/{id} {
+      function validGroup(d) {
+        return d.keys().hasOnly(['uid','status','name','kind','place','coords','radiusKm','members','createdAt','updatedAt'])
+          && d.uid == request.auth.uid
+          && d.status == 'waiting' && d.members == 0
+          && d.name is string && d.name.size() >= 3 && d.name.size() <= 60
+          && d.kind in ['estate','school','church','mosque','market','other']
+          && d.place is string && d.place.size() > 0 && d.place.size() <= 200
+          && validCoords(d.coords)
+          && d.radiusKm in [1, 2, 5, 10]
+          && d.createdAt == request.time && d.updatedAt == request.time;
+      }
+      function memberPath() {
+        return /databases/$(database)/documents/groups/$(id)/members/$(request.auth.uid);
+      }
+      allow get: if resource == null || resource.data.status == 'open' || (signedIn() && resource.data.uid == request.auth.uid) || isAdmin();
+      allow list: if (signedIn() && resource.data.uid == request.auth.uid) || isAdmin();
+      allow create: if isMember() && notSuspended()
+        && id.matches('^[a-z0-9]{8}$')
+        && validGroup(request.resource.data)
+        && getAfter(/databases/$(database)/documents/groupDays/$(request.auth.uid + '_' + string(int(request.time.toMillis() / 86400000)))).data.group == id
+        && getAfter(/databases/$(database)/documents/groups/$(id)/private/post).data.uid == request.auth.uid;
+      allow update: if isAdmin()
+        && changed().hasOnly(['status','approvedAt','approvedBy','why','updatedAt'])
+        && request.resource.data.status in ['open','refused']
+        && request.resource.data.updatedAt == request.time;
+      // Joining and leaving: counted together with the person's own entry, so nobody counts twice.
+      allow update: if signedIn() && resource.data.status == 'open'
+        && changed().hasOnly(['members'])
+        && ((request.resource.data.members == resource.data.members + 1 && !exists(memberPath()) && existsAfter(memberPath()))
+            || (request.resource.data.members == resource.data.members - 1 && exists(memberPath()) && !existsAfter(memberPath())));
+      allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+
+      match /private/post {
+        allow get, delete: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+        allow create: if isMember()
+          && request.resource.data.keys().hasOnly(['uid','role','phone'])
+          && request.resource.data.uid == request.auth.uid
+          && getAfter(/databases/$(database)/documents/groups/$(id)).data.uid == request.auth.uid
+          && request.resource.data.role is string && request.resource.data.role.size() >= 2 && request.resource.data.role.size() <= 60
+          && request.resource.data.phone is string && request.resource.data.phone.matches('^[0-9]{8,15}$');
+      }
+      match /members/{uid} {
+        allow get: if signedIn() && (uid == request.auth.uid || isAdmin());
+        allow list: if isAdmin();
+        allow create: if signedIn() && uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['uid','at'])
+          && request.resource.data.uid == uid && request.resource.data.at == request.time
+          && getAfter(/databases/$(database)/documents/groups/$(id)).data.members == get(/databases/$(database)/documents/groups/$(id)).data.members + 1;
+        allow delete: if signedIn() && uid == request.auth.uid
+          && getAfter(/databases/$(database)/documents/groups/$(id)).data.members == get(/databases/$(database)/documents/groups/$(id)).data.members - 1;
+      }
+    }
+    // One new group a day per member: the entry can be made once and never removed.
+    match /groupDays/{id} {
+      allow create: if isMember()
+        && id == request.auth.uid + '_' + string(int(request.time.toMillis() / 86400000))
+        && request.resource.data.keys().hasOnly(['uid','group'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.group is string && request.resource.data.group.size() == 8
+        && existsAfter(/databases/$(database)/documents/groups/$(request.resource.data.group));
+      allow read, update, delete: if false;
     }
 
     match /pushSubs/{id} {

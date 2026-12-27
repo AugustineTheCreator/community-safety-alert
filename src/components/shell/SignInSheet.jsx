@@ -12,6 +12,7 @@ const COPY = {
   confirm: { title: "Sign in to confirm", text: "Confirmations from real accounts are what make reports trustworthy." },
   update: { title: "Sign in to add an update", text: "Updates come from members, so people can trust them." },
   missing: { title: "Sign in to post", text: "So the family can be reached, and false posts can be stopped." },
+  group: { title: "Sign in to start a group", text: "So people know a real person is behind it." },
   account: { title: "Sign in / Sign up", text: "Report incidents, confirm what others share, and keep your reports on any phone." },
 };
 

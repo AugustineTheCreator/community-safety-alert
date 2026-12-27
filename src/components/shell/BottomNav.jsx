@@ -31,13 +31,13 @@ export default function BottomNav() {
   return (
     <nav aria-label={tr("Main")} className="fixed-layer fixed left-0 right-0 bottom-safe z-[900] px-4 pointer-events-none lg:hidden">
       <div data-compact={compact ? "true" : "false"} className={`nav-capsule max-w-lg mx-auto flex items-center gap-2.5 pointer-events-auto ${compact ? "is-compact" : ""}`}>
-        <div className="glass glass-fixed flex-1 h-16 rounded-full shadow-[0_10px_30px_rgba(15,23,42,0.12)] flex items-center justify-around px-1.5">
+        <div className="glass glass-fixed flex-1 min-w-0 h-16 rounded-full shadow-[0_10px_30px_rgba(15,23,42,0.12)] flex items-center justify-around px-1.5">
           {TABS.map(({ to, label, icon: Icon, end, badge }) => (
             <NavLink
               key={to}
               to={to}
               end={end}
-              className={({ isActive }) => `relative flex flex-col items-center gap-0.5 min-w-[56px] text-[11px] ${isActive ? "font-semibold text-blue-700" : "font-medium text-slate-600"}`}
+              className={({ isActive }) => `relative flex flex-col items-center gap-0.5 min-w-[48px] min-[360px]:min-w-[56px] text-[11px] ${isActive ? "font-semibold text-blue-700" : "font-medium text-slate-600"}`}
             >
               {({ isActive }) => (
                 <>

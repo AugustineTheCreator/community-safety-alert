@@ -1,15 +1,14 @@
-// Admin → Review: missing persons waiting for approval. Nothing shows when none are waiting.
+// Admin → Review → Missing persons: one post waiting for approval.
 import { useEffect, useState } from "react";
 import { useAuth } from "../auth/authContext";
-import { approveMissing, getPhoto, getPrivate, refuseMissing, watchWaiting } from "../lib/missing";
+import { approveMissing, getPhoto, getPrivate, refuseMissing } from "../lib/missing";
 import { nameAge } from "../lib/missingRule";
 import { seenText } from "../lib/missingText";
 import { photoUrl } from "../lib/photo";
 import { prettyPhone } from "../lib/myPeople";
 import { timeAgo } from "../lib/format";
-import { Message } from "./ui";
 
-function Waiting({ m, onNotice }) {
+export default function AdminMissing({ x: m, onNotice }) {
   const { user } = useAuth();
   const [more, setMore] = useState({ photo: "", who: null });
   const [refusing, setRefusing] = useState(false);
@@ -83,29 +82,5 @@ function Waiting({ m, onNotice }) {
         </div>
       )}
     </article>
-  );
-}
-
-export default function AdminMissing() {
-  const [list, setList] = useState([]);
-  const [notice, setNotice] = useState(null);
-  useEffect(() => watchWaiting(setList, () => setList([])), []);
-  if (!list.length && !notice) return null;
-  return (
-    <section aria-labelledby="am-title" className="space-y-3 mb-5">
-      {list.length > 0 && (
-        <h2 id="am-title" className="text-base font-bold">
-          Missing persons waiting ({list.length})
-        </h2>
-      )}
-      {notice && (
-        <Message kind={notice.kind} onClose={() => setNotice(null)}>
-          {notice.text}
-        </Message>
-      )}
-      {list.map((m) => (
-        <Waiting key={m.id} m={m} onNotice={setNotice} />
-      ))}
-    </section>
   );
 }

@@ -1,6 +1,6 @@
 // Post a missing person. One page: who, a photo, where and when, and how to reach the family.
 import { useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Camera, Loader2, Phone, X } from "lucide-react";
 import { useAuth } from "../auth/authContext";
 import { useAppState } from "../state/appState";
@@ -34,14 +34,15 @@ export default function MissingFormPage() {
   const suspended = useSuspension(user?.uid);
   const navigate = useNavigate();
   const file = useRef(null);
-  const [f, setF] = useState({ name: "", age: "", sex: "", text: "", police: "", relation: "", phone: "", showPhone: false, date: "", time: "", location: { coords: null, location: "", locationName: "", source: null }, pictures: null, sure: false });
+  const from = useLocation().state; // text already typed in the report form
+  const [f, setF] = useState({ name: "", age: "", sex: "", text: String(from?.text || "").slice(0, LIMITS.text), police: "", relation: "", phone: "", showPhone: false, date: "", time: "", location: { coords: null, location: "", locationName: "", source: null }, pictures: null, sure: false });
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const set = (o) => setF((v) => ({ ...v, ...o }));
   if (!ready) return <PageSkeleton />;
   if (isGuest || !user)
     return (
-      <div className="max-w-lg mx-auto px-4 pt-[calc(16px+env(safe-area-inset-top))] lg:pt-8 pb-12 space-y-4">
+      <div className="max-w-lg md:max-w-2xl mx-auto px-4 pt-[calc(16px+env(safe-area-inset-top))] lg:pt-8 pb-12 space-y-4">
         <PageHeader title="Post a missing person" back="/missing" />
         <div className={card}>
           <SignInOptions reason="missing" next="/missing/new" />
@@ -96,7 +97,7 @@ export default function MissingFormPage() {
   }
 
   return (
-    <form onSubmit={send} noValidate className="max-w-lg mx-auto px-4 pt-[calc(16px+env(safe-area-inset-top))] lg:pt-8 pb-12 space-y-4">
+    <form onSubmit={send} noValidate className="max-w-lg md:max-w-2xl mx-auto px-4 pt-[calc(16px+env(safe-area-inset-top))] lg:pt-8 pb-12 space-y-4">
       <PageHeader title="Post a missing person" />
       <div className="rounded-[20px] bg-red-50 border border-red-200 p-4 space-y-3">
         <p className="text-sm font-semibold text-red-900">{tr("Tell the police first. You don't have to wait 24 hours.")}</p>
