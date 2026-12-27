@@ -648,5 +648,6 @@
 "With \"Hide my name\" on, the report shows \"Verified member\" instead of your name. It still counts as a trusted member's report, and your reporter badge still shows.": "Idan \"Ɓoye sunana\" yana kunne, rahoton zai nuna \"Membar da aka tabbatar\" maimakon sunanka. Har yanzu ana ƙirga shi a matsayin rahoton membar da aka amince da shi, kuma lambar yabonka tana nuna.",
 "Who can still see it's you": "Wa har yanzu zai iya ganin kai ne",
 "Only the app's moderators and admins, so they can deal with false reports. Your name is never shown publicly on that report.": "Masu sa ido da masu gudanarwar manhajar kawai, don su iya magance rahotannin ƙarya. Ba za a taɓa nuna sunanka a fili a wannan rahoton ba.",
-"Your choice each time": "Zaɓinka ne kowane lokaci"
+"Your choice each time": "Zaɓinka ne kowane lokaci",
+"It's set per report. Your other reports keep their own setting.": "Ana saita shi ga kowane rahoto. Sauran rahotanninka suna riƙe saitinsu."
 }
