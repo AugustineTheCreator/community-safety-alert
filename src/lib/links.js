@@ -9,3 +9,5 @@ export const reportUrl = link("r");
 export const groupUrl = link("g");
 export const missingUrl = link("m");
 export const roadUrl = link("road");
+// On the older address: people who already use the app there (components/home/MovedNote.jsx).
+export const onOldAddress = () => window.location.hostname === "augustinethecreator.github.io";
