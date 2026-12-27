@@ -72,7 +72,7 @@ export default function GroupPage() {
   }, [id, uid]);
 
   if (g === undefined) return <PageSkeleton />;
-  const shell = "max-w-lg lg:max-w-4xl mx-auto px-4 lg:px-8 pt-[calc(16px+env(safe-area-inset-top))] lg:pt-8 pb-12 space-y-4";
+  const shell = "max-w-lg md:max-w-2xl lg:max-w-4xl mx-auto px-4 lg:px-8 pt-[calc(16px+env(safe-area-inset-top))] lg:pt-8 pb-12 space-y-4";
   if (!g)
     return (
       <div className={shell}>

@@ -29,7 +29,7 @@ export default function GroupsPage() {
   const add = () => (isGuest ? openSignIn("group", "/groups/new") : navigate("/groups/new"));
   const box = "bg-white border border-slate-200 rounded-[20px] overflow-hidden divide-y divide-slate-100";
   return (
-    <div className="max-w-lg lg:max-w-3xl mx-auto px-4 lg:px-8 pt-[calc(16px+env(safe-area-inset-top))] lg:pt-8 pb-10 space-y-4">
+    <div className="max-w-lg md:max-w-2xl lg:max-w-3xl mx-auto px-4 lg:px-8 pt-[calc(16px+env(safe-area-inset-top))] lg:pt-8 pb-10 space-y-4">
       <PageHeader title="Groups" subtitle="For estates, schools, churches and markets" />
       <section className="bg-blue-600 text-white rounded-[20px] p-4 space-y-3">
         <div className="flex gap-3">

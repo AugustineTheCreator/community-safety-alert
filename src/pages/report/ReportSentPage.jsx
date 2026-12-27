@@ -30,7 +30,7 @@ export default function ReportSentPage() {
   const text = report ? shareText(report) : "Safety alert near you:";
 
   return (
-    <div className="max-w-lg mx-auto px-4 pt-[calc(48px+env(safe-area-inset-top))] pb-[calc(190px+env(safe-area-inset-bottom))]">
+    <div className="max-w-lg md:max-w-2xl mx-auto px-4 pt-[calc(48px+env(safe-area-inset-top))] pb-[calc(190px+env(safe-area-inset-bottom))]">
       <div className="text-center flex flex-col items-center gap-2.5">
         <span className="h-[76px] w-[76px] rounded-full bg-green-100 text-green-700 flex items-center justify-center">
           <Check size={38} strokeWidth={2.5} aria-hidden="true" />
@@ -63,7 +63,7 @@ export default function ReportSentPage() {
         </div>
       </div>
       <div className="fixed-layer fixed inset-x-0 lg:left-[264px] bottom-0 z-[800] px-4 pb-[calc(22px+env(safe-area-inset-bottom))] pt-3 bg-canvas">
-        <div className="max-w-lg mx-auto space-y-2.5">
+        <div className="max-w-lg md:max-w-2xl mx-auto space-y-2.5">
           <button type="button" onClick={() => setSharing(true)} className="w-full h-[54px] rounded-2xl bg-blue-600 text-white text-base font-bold flex items-center justify-center gap-2">
             <Share2 size={20} aria-hidden="true" />
             {tr("Share to warn people")}

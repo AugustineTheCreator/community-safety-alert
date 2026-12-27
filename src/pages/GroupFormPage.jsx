@@ -28,7 +28,7 @@ export default function GroupFormPage() {
   const [error, setError] = useState("");
   const set = (o) => setF((v) => ({ ...v, ...o }));
   if (!ready) return <PageSkeleton />;
-  const shell = "max-w-lg mx-auto px-4 pt-[calc(16px+env(safe-area-inset-top))] lg:pt-8 pb-12 space-y-4";
+  const shell = "max-w-lg md:max-w-2xl mx-auto px-4 pt-[calc(16px+env(safe-area-inset-top))] lg:pt-8 pb-12 space-y-4";
   if (isGuest || !user)
     return (
       <div className={shell}>
