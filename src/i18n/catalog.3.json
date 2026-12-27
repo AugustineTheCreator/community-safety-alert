@@ -377,12 +377,6 @@
   ]
  },
  {
-  "en": "Groups you start or join, and missing persons you post.",
-  "where": [
-   "pages/AccountPage"
-  ]
- },
- {
   "en": "Past 30 days: {0}.",
   "where": [
    "components/RoadDanger",
@@ -1183,6 +1177,809 @@
   "en": "These numbers are crashes, kidnappings, robberies, attacks, tanker fires and floods that happened on each road in the past 30 days. Tap a road to see each one.",
   "where": [
    "pages/RoadsPage"
+  ]
+ },
+ {
+  "en": "What we keep about you, and why",
+  "where": [
+   "pages/HomePage",
+   "pages/SignInPage",
+   "pages/PrivacyPage"
+  ]
+ },
+ {
+  "en": "Safety Alert has a new address",
+  "where": [
+   "components/home/MovedNote"
+  ]
+ },
+ {
+  "en": "It's now {0}. Open it, sign in with the same account, turn on notifications there, and install it again.",
+  "where": [
+   "components/home/MovedNote"
+  ]
+ },
+ {
+  "en": "Open the new address",
+  "where": [
+   "components/home/MovedNote"
+  ]
+ },
+ {
+  "en": "Turn off notifications here",
+  "where": [
+   "components/home/MovedNote"
+  ]
+ },
+ {
+  "en": "Once they work there, turn them off here so you don't get everything twice.",
+  "where": [
+   "components/home/MovedNote"
+  ]
+ },
+ {
+  "en": "Notifications are off on this address.",
+  "where": [
+   "components/home/MovedNote"
+  ]
+ },
+ {
+  "en": "Check a place",
+  "where": [
+   "pages/AreaPage",
+   "pages/SafetyPage",
+   "pages/PlacePage"
+  ]
+ },
+ {
+  "en": "Thinking of moving? See the past year.",
+  "where": [
+   "pages/AreaPage"
+  ]
+ },
+ {
+  "en": "Before you move, rent or send someone there",
+  "where": [
+   "pages/SafetyPage",
+   "pages/PlacePage"
+  ]
+ },
+ {
+  "en": "Privacy: what we keep about you",
+  "where": [
+   "pages/SafetyPage"
+  ]
+ },
+ {
+  "en": "Your account is being deleted. It's usually finished within an hour. You can still use the app as a guest.",
+  "where": [
+   "pages/AccountPage"
+  ]
+ },
+ {
+  "en": "Your exact location stays on this device. We only save roughly where it is (about 1 km).",
+  "where": [
+   "components/AreaPicker"
+  ]
+ },
+ {
+  "en": "Your name, email and sign-in",
+  "where": [
+   "components/DeleteAccount"
+  ]
+ },
+ {
+  "en": "Your area, places you watch, and people for “I'm safe”",
+  "where": [
+   "components/DeleteAccount"
+  ]
+ },
+ {
+  "en": "Missing persons you posted, with their photos",
+  "where": [
+   "components/DeleteAccount"
+  ]
+ },
+ {
+  "en": "Groups you started that nobody joined",
+  "where": [
+   "components/DeleteAccount"
+  ]
+ },
+ {
+  "en": "Keep my reports without my name",
+  "where": [
+   "components/DeleteAccount"
+  ]
+ },
+ {
+  "en": "People still get the warning. Nothing on them points to you.",
+  "where": [
+   "components/DeleteAccount"
+  ]
+ },
+ {
+  "en": "Delete my reports too",
+  "where": [
+   "components/DeleteAccount"
+  ]
+ },
+ {
+  "en": "They disappear for everyone.",
+  "where": [
+   "components/DeleteAccount"
+  ]
+ },
+ {
+  "en": "Couldn't send your request. Check your connection and try again.",
+  "where": [
+   "components/DeleteAccount"
+  ]
+ },
+ {
+  "en": "Delete my account",
+  "where": [
+   "components/DeleteAccount"
+  ]
+ },
+ {
+  "en": "This goes for good:",
+  "where": [
+   "components/DeleteAccount"
+  ]
+ },
+ {
+  "en": "A group that people joined stays for them, without your name or number.",
+  "where": [
+   "components/DeleteAccount"
+  ]
+ },
+ {
+  "en": "What about your reports?",
+  "where": [
+   "components/DeleteAccount"
+  ]
+ },
+ {
+  "en": "I understand this can't be undone once it starts.",
+  "where": [
+   "components/DeleteAccount"
+  ]
+ },
+ {
+  "en": "You're signed out now, and it's usually finished within an hour. Changed your mind before then? Sign in again and tap “Keep my account”.",
+  "where": [
+   "components/DeleteAccount"
+  ]
+ },
+ {
+  "en": "Your account is about to be deleted.",
+  "where": [
+   "components/DeleteAccount"
+  ]
+ },
+ {
+  "en": "Keep my account",
+  "where": [
+   "components/DeleteAccount"
+  ]
+ },
+ {
+  "en": "It has already started, so it can't be stopped.",
+  "where": [
+   "components/DeleteAccount"
+  ]
+ },
+ {
+  "en": "Admins can't delete their account here. Their admin entry has to be removed first.",
+  "where": [
+   "components/DeleteAccount"
+  ]
+ },
+ {
+  "en": "How “Check a place” works",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "It counts what was reported in a place over the past year, to help you decide where to live or stay.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Up to 12 months",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "It counts everything reported in and around the place, by the day it happened. Reports marked false don't count.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "From the news and from people",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Places the news writes about more, like Lagos and Abuja, will show more. That doesn't mean they're worse.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "We don't score places",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "No place gets a mark or a colour, and we don't compare places. The number of reports alone can't tell you which one is safer.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Go and see",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "Use it to know what to ask about. Then visit, and talk to people who live there.",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "The short version",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "Reports are public. Your name on them is your choice each time.",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "Your exact location stays on your phone, unless you put it in a report.",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "We don't sell your information or show adverts.",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "You can delete your account yourself, any time.",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "What we keep, and why",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "Your name, email and picture from Google, or the email you signed up with. So your reports are yours on every phone.",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "What you report",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "Your reports, updates and taps like “I can confirm”. So people nearby are warned.",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "Your settings",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "Your area, places you watch, quiet hours, language, and the names and numbers you add for “I'm safe”. When you're signed in they follow you to a new phone. The app shows them only to you.",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "The person's name, age, photo, and where they were last seen are public once approved. Your number is hidden unless you choose to show it.",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "Your phone number and your role, so our admin can check the group is real. Members never see them.",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "Notifications",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "Your phone's notification address and the areas you watch, so alerts can reach you.",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "How the app is used",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "Once a day: that you opened it, the kind of device, how you opened it, and the state and town of your area. Also which app you shared a link to. So we know where to improve.",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "Where you are",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "The app asks your phone where you are to show what's nearby. That exact point stays on your phone.",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "If you save “Around your location” as your area, we keep only a rough point, about 1 km.",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "A report shows the place you confirm on the map, to everyone. Move the pin if you don't want to show your house.",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "We never follow where you go.",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "Who can see what",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "Everyone",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "Reports, updates, approved missing persons posts, and reporter badges.",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "Our admins",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "Your name and email, reports where you hid your name, and the numbers you give for a missing person or a group. Moderators see hidden reports too.",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "The police or a court",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "Only if the law makes us, or to help save someone's life.",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "Companies that help run the app",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "Google",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "Keeps the database, signs you in, sends notifications and blocks bots. Google Maps finds addresses if we switch it on.",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "Cloudflare and GitHub",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "Bring the app to your phone.",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "OpenStreetMap and Photon",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "Draw the map and find addresses. They get the place you look at or search for.",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "Gives the weather. It gets a rough point in your area.",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "AI services",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "Check people's reports for abuse and spam. They get the report's words, kind and place. We don't send them your name or account.",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "Their computers may be outside Nigeria.",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "How long we keep it",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "They stay as a record of what happened, unless they're deleted.",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "The photo goes as soon as the person is found, and the post 7 days later. Other posts go after 90 days without an answer from the family.",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "Daily use",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "90 days. After that only the totals stay.",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "Safety copies",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "We copy the database every night in case something breaks. A copy is deleted within 5 weeks, so deleted information can stay in one until then.",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "Your choices",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "Edit or delete your own report from its page. Our admin can see a deleted report until it's removed for good.",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "Turn on “Hide my name” when you report.",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "Turn off notifications in Alerts, or location in your phone's settings.",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "Delete your account at the bottom of Your account. It usually takes less than an hour.",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "Under 18? Ask a parent or guardian before you make an account.",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "Backup",
+  "where": [
+   "lib/backups"
+  ]
+ },
+ {
+  "en": "Contact email",
+  "where": [
+   "lib/contact"
+  ]
+ },
+ {
+  "en": "Crime and attacks",
+  "where": [
+   "lib/placeRule"
+  ]
+ },
+ {
+  "en": "Road accidents",
+  "where": [
+   "lib/placeRule"
+  ]
+ },
+ {
+  "en": "Fires, floods and hazards",
+  "where": [
+   "lib/placeRule"
+  ]
+ },
+ {
+  "en": "Go there at night too",
+  "where": [
+   "pages/PlacePage"
+  ]
+ },
+ {
+  "en": "Look at the lights, how busy the street is, and how you'd get home late.",
+  "where": [
+   "pages/PlacePage"
+  ]
+ },
+ {
+  "en": "Ask people who live there",
+  "where": [
+   "pages/PlacePage"
+  ]
+ },
+ {
+  "en": "A shop owner, a bike rider or a guard will tell you more than the agent.",
+  "where": [
+   "pages/PlacePage"
+  ]
+ },
+ {
+  "en": "Look for flood marks",
+  "where": [
+   "pages/PlacePage"
+  ]
+ },
+ {
+  "en": "Check walls and fences for water lines, and ask what happens in the rainy season.",
+  "where": [
+   "pages/PlacePage"
+  ]
+ },
+ {
+  "en": "Know the ways out",
+  "where": [
+   "pages/PlacePage"
+  ]
+ },
+ {
+  "en": "Is there more than one road or gate? Can a fire engine get in?",
+  "where": [
+   "pages/PlacePage"
+  ]
+ },
+ {
+  "en": "Find the nearest help",
+  "where": [
+   "pages/PlacePage"
+  ]
+ },
+ {
+  "en": "Save the numbers of the nearest police station, hospital and the estate's security.",
+  "where": [
+   "pages/PlacePage"
+  ]
+ },
+ {
+  "en": "See it before you pay",
+  "where": [
+   "pages/PlacePage"
+  ]
+ },
+ {
+  "en": "Never pay for a place you haven't entered. Meet the owner and get a receipt.",
+  "where": [
+   "pages/PlacePage"
+  ]
+ },
+ {
+  "en": "{0} report since {1}",
+  "where": [
+   "pages/PlacePage"
+  ]
+ },
+ {
+  "en": "{0} reports since {1}",
+  "where": [
+   "pages/PlacePage"
+  ]
+ },
+ {
+  "en": "Nothing reported since {0}",
+  "where": [
+   "pages/PlacePage"
+  ]
+ },
+ {
+  "en": "This is a small picture.",
+  "where": [
+   "pages/PlacePage"
+  ]
+ },
+ {
+  "en": "The app has only kept records since {0}.",
+  "where": [
+   "pages/PlacePage"
+  ]
+ },
+ {
+  "en": "There are very few reports here.",
+  "where": [
+   "pages/PlacePage"
+  ]
+ },
+ {
+  "en": "Fewer reports can mean fewer people reporting, not a safer place.",
+  "where": [
+   "pages/PlacePage"
+  ]
+ },
+ {
+  "en": "From the news and from people using the app, within about {0} km.",
+  "where": [
+   "pages/PlacePage"
+  ]
+ },
+ {
+  "en": "What was reported",
+  "where": [
+   "pages/PlacePage"
+  ]
+ },
+ {
+  "en": "Month by month",
+  "where": [
+   "pages/PlacePage"
+  ]
+ },
+ {
+  "en": "The latest serious ones",
+  "where": [
+   "pages/PlacePage"
+  ]
+ },
+ {
+  "en": "Which place?",
+  "where": [
+   "pages/PlacePage"
+  ]
+ },
+ {
+  "en": "Check this place",
+  "where": [
+   "pages/PlacePage"
+  ]
+ },
+ {
+  "en": "Before you pay for a home",
+  "where": [
+   "pages/PlacePage"
+  ]
+ },
+ {
+  "en": "Check the roads you'd travel on",
+  "where": [
+   "pages/PlacePage"
+  ]
+ },
+ {
+  "en": "Privacy",
+  "where": [
+   "pages/PrivacyPage"
+  ]
+ },
+ {
+  "en": "Go to Your account",
+  "where": [
+   "pages/PrivacyPage"
+  ]
+ },
+ {
+  "en": "Ask us",
+  "where": [
+   "pages/PrivacyPage"
+  ]
+ },
+ {
+  "en": "Want to see, correct or remove something about you? Write to us.",
+  "where": [
+   "pages/PrivacyPage"
+  ]
+ },
+ {
+  "en": "If you're not happy with our answer, you can complain to the Nigeria Data Protection Commission (NDPC).",
+  "where": [
+   "pages/PrivacyPage"
+  ]
+ },
+ {
+  "en": "Last changed: {0}",
+  "where": [
+   "pages/PrivacyPage"
   ]
  }
 ]
