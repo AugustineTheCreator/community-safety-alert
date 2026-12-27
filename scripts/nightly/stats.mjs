@@ -178,7 +178,7 @@ try {
   log("done");
   // After the totals, so a problem here never stops them. How it went is shown in Admin → Settings → Backups.
   try {
-    const copy = await backupOnce({ db, Timestamp, log });
+    const copy = await backupOnce({ db, auth, Timestamp, log });
     if (!copy.skipped) await historyOnce({ db, Timestamp, incidents: copy.incidents, log });
     await db.doc("meta/backup").set({ ok: true, at: FieldValue.serverTimestamp(), skipped: Boolean(copy.skipped), error: null });
   } catch (err) {
