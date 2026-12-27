@@ -1,17 +1,5 @@
 [
  {
-  "en": "Add the people you'd tell",
-  "where": [
-   "components/ImSafeSheet"
-  ]
- },
- {
-  "en": "Other apps",
-  "where": [
-   "components/ImSafeSheet"
-  ]
- },
- {
   "en": "Copied",
   "where": [
    "components/ImSafeSheet",
