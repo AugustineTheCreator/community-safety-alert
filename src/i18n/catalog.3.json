@@ -1981,5 +1981,47 @@
   "where": [
    "pages/PrivacyPage"
   ]
+ },
+ {
+  "en": "Only roughly here, within about {0}",
+  "where": [
+   "pages/report/QuickReportPage"
+  ]
+ },
+ {
+  "en": "Tap Change and put the pin on the exact spot, if you can.",
+  "where": [
+   "pages/report/QuickReportPage"
+  ]
+ },
+ {
+  "en": "To make it exact:",
+  "where": [
+   "components/report/LocationPicker"
+  ]
+ },
+ {
+  "en": "open Settings, then Privacy & Security, Location Services, Safari Websites (or your browser), and turn on Precise Location. Then try again.",
+  "where": [
+   "components/report/LocationPicker"
+  ]
+ },
+ {
+  "en": "open your phone's Settings, then Apps, your browser, Permissions, Location, and turn on “Use precise location”. Turn on Wi-Fi too. Then try again.",
+  "where": [
+   "components/report/LocationPicker"
+  ]
+ },
+ {
+  "en": "Your phone only knows roughly where you are, within about {0}.",
+  "where": [
+   "components/report/LocationPicker"
+  ]
+ },
+ {
+  "en": "You're somewhere inside the circle. Drag the pin to the exact spot.",
+  "where": [
+   "components/report/LocationPicker"
+  ]
  }
 ]
