@@ -6,6 +6,8 @@
 import { whatOf as whatLabel } from "../../src/lib/whatRule.js";
 import { cleanSeasonSettings, rangeOn, seasonsOn, tipsOfDay } from "../../src/lib/seasonRule.js";
 import { onRoad } from "../../src/lib/roadRule.js";
+import { breaksQuiet, inQuiet, quietStart } from "../../src/lib/quietRule.js";
+import { WEEK_HOUR, weekNumbers } from "../../src/lib/weekRule.js";
 import { planUpdates, updatesStore } from "./updates.js";
 import { stillHeld } from "../../src/lib/heldRule.js";
 
@@ -64,27 +66,60 @@ export function messageFor(r, areaName, road = false) {
   };
 }
 
+// Several urgent reports in one message.
+function manyMessage(token, ids, hits, when = "") {
+  const names = [...new Set(hits.map((h) => areaName(h.area)))];
+  const one = hits.length === 1;
+  return {
+    token,
+    ids,
+    reports: hits.map((h) => h.r.id),
+    data: {
+      title: `${hits.length} urgent report${one ? "" : "s"} near ${names.slice(0, 2).join(" and ")}${when ? ` ${when}` : ""}`,
+      body: cut(`${one ? "" : "Latest: "}${messageFor(hits[0].r, "").title.replace(/ near $/, "")} · ${hits[0].r.locationName || hits[0].r.description || ""}`, 180),
+      url: one ? `${BASE}report/${hits[0].r.id}?source=push` : `${BASE}alerts?source=push`,
+      tag: "summary",
+    },
+  };
+}
+
+// One phone can have entries from more than one account: the newest one counts.
+function byPhone(subs) {
+  const out = new Map(); // token → { sub, ids }
+  for (const s of subs) {
+    if (!s.token) continue;
+    const prev = out.get(s.token);
+    if (!prev || ms(s.updatedAt) > ms(prev.sub.updatedAt)) out.set(s.token, { sub: s, ids: [...(prev?.ids || []), s.id] });
+    else prev.ids.push(s.id);
+  }
+  return out;
+}
+
 // reports: open reports; subs: pushSubs docs. Returns [{ token, ids: [sub ids], data }].
 export function planPushes({ reports, subs, lastAt, now }) {
-  const fresh = reports.filter((r) => {
+  const newSince = (since, hours) => reports.filter((r) => {
     // Posted from a headline alone: waits until it's confirmed, and counts as new from then.
     if (r.source?.early) return false;
     const t = Math.max(r.createdMs || ms(r.createdAt), ms(r.source?.confirmedAt));
-    return t > lastAt && t > now - FRESH_HOURS * HOUR && SEV[r.severity] && !r.hidden && !r.binnedAt && r.status !== "false" && r.status !== "resolved" && !stillHeld(r, now) && (!ms(r.incidentAt) || ms(r.incidentAt) > now - 24 * HOUR);
+    return t > since && t > now - hours * HOUR && SEV[r.severity] && !r.hidden && !r.binnedAt && r.status !== "false" && r.status !== "resolved" && !stillHeld(r, now) && (!ms(r.incidentAt) || ms(r.incidentAt) > now - 24 * HOUR);
   });
-  // One phone can have entries from more than one account: send once, to the newest entry.
-  const byToken = new Map();
-  for (const s of subs) {
-    if (!s.token || !Array.isArray(s.areas) || !s.areas.length) continue;
-    const prev = byToken.get(s.token);
-    if (!prev || ms(s.updatedAt) > ms(prev.sub.updatedAt)) byToken.set(s.token, { sub: s, ids: [...(prev?.ids || []), s.id] });
-    else prev.ids.push(s.id);
-  }
+  const fresh = newSince(lastAt, FRESH_HOURS);
+  const byToken = byPhone(subs.filter((s) => Array.isArray(s.areas) && s.areas.length));
   const out = [];
   for (const [token, { sub, ids }] of byToken) {
     const hits = [];
+    const quiet = inQuiet(sub.quiet, now);
+    // Quiet hours just ended: what was held back, in one message.
+    if (!quiet && inQuiet(sub.quiet, lastAt)) {
+      const held = newSince(quietStart(sub.quiet, lastAt), 24)
+        .filter((r) => !fresh.includes(r) && !breaksQuiet(r) && !(r.userId && r.userId === sub.uid))
+        .map((r) => ({ r, area: sub.areas.find((a) => inWatchedArea(r, a)) }))
+        .filter((h) => h.area);
+      if (held.length) out.push(manyMessage(token, ids, held, "during your quiet hours"));
+    }
     for (const r of fresh) {
       if (r.userId && r.userId === sub.uid) continue;
+      if (quiet && !breaksQuiet(r)) continue;
       const area = sub.areas.find((a) => inWatchedArea(r, a));
       if (area) hits.push({ r, area });
     }
@@ -93,18 +128,7 @@ export function planPushes({ reports, subs, lastAt, now }) {
     if (hits.length <= MAX_PER_PHONE) {
       for (const h of hits) out.push({ token, ids, reports: [h.r.id], data: messageFor(h.r, areaName(h.area), h.area.kind === "road") });
     } else {
-      const names = [...new Set(hits.map((h) => areaName(h.area)))];
-      out.push({
-        token,
-        ids,
-        reports: hits.map((h) => h.r.id),
-        data: {
-          title: `${hits.length} urgent reports near ${names.slice(0, 2).join(" and ")}`,
-          body: cut(`Latest: ${messageFor(hits[0].r, "").title.replace(/ near $/, "")} · ${hits[0].r.locationName || hits[0].r.description || ""}`, 180),
-          url: `${BASE}alerts?source=push`,
-          tag: "summary",
-        },
-      });
+      out.push(manyMessage(token, ids, hits));
     }
   }
   return out;
@@ -160,6 +184,65 @@ export function planDaily({ today, subs }) {
     out.push({ token, ids, data });
   }
   return out;
+}
+
+// ---- The Sunday summary ----
+export function weeklyDue(state, now) {
+  const d = new Date(now + HOUR);
+  return d.getUTCDay() === 0 && d.getUTCHours() >= WEEK_HOUR && d.getUTCHours() < 22 && state.weekDay !== lagosDay(now);
+}
+// recent: reports of the last two weeks, any severity. One message per phone with "weekly" on.
+export function planWeekly({ recent, subs, now }) {
+  const out = [];
+  for (const [token, { sub, ids }] of byPhone(subs.filter((s) => Array.isArray(s.areas) && s.areas.length))) {
+    if (!sub.weekly) continue;
+    const name = sub.areas.length === 1 ? areaName(sub.areas[0]) : "the areas you watch";
+    const n = weekNumbers(recent.filter((r) => sub.areas.some((a) => inWatchedArea(r, a))), now);
+    const d = n.total - n.before;
+    const than = d === 0 ? "The same as last week." : `${Math.abs(d)} ${d > 0 ? "more" : "fewer"} than last week.`;
+    const mix = n.kinds.map((k) => `${SHORT[k.value] || "Other"} ${k.count}`).join(", ");
+    out.push({
+      token,
+      ids,
+      data: {
+        title: n.total ? `Your week near ${name}: ${n.total} report${n.total === 1 ? "" : "s"}${n.urgent ? `, ${n.urgent} urgent` : ""}` : `A quiet week near ${name}`,
+        body: cut(n.total ? `${mix}. ${than}` : `No reports this week.${n.before ? ` Last week: ${n.before}.` : ""}`, 180),
+        url: `${BASE}area?source=weekly`,
+        tag: "weekly",
+      },
+    });
+  }
+  return out;
+}
+
+// ---- Quiet hours: messages that aren't alerts wait until they end ----
+const WAIT_HOURS = 24;
+// waiting: [{ id: sub id, at, data }] from earlier runs. Returns what to send now and what still waits.
+export function sortQuiet({ messages, waiting = [], subs, now }) {
+  const byId = new Map(subs.map((s) => [s.id, s]));
+  const phones = byPhone(subs);
+  const send = [];
+  const wait = [];
+  for (const m of messages) {
+    const sub = phones.get(m.token)?.sub;
+    if (sub && inQuiet(sub.quiet, now)) wait.push({ id: sub.id, at: now, data: m.data });
+    else send.push(m);
+  }
+  const ready = new Map();
+  for (const w of waiting) {
+    const sub = byId.get(w.id);
+    if (!sub || w.at < now - WAIT_HOURS * HOUR) continue;
+    if (inQuiet(sub.quiet, now)) wait.push(w);
+    else ready.set(w.id, [...(ready.get(w.id) || []), w]);
+  }
+  for (const [id, list] of ready) {
+    // The newest message about each thing.
+    const last = [...new Map(list.map((w) => [w.data.tag, w])).values()];
+    const { token } = byId.get(id);
+    if (last.length <= MAX_PER_PHONE) for (const w of last) send.push({ token, ids: [id], data: w.data });
+    else send.push({ token, ids: [id], data: { title: `${last.length} updates during your quiet hours`, body: cut(last.map((w) => w.data.title).join(", "), 180), url: `${BASE}alerts?source=push`, tag: "updates" } });
+  }
+  return { send, wait: wait.slice(-200) };
 }
 
 // ---- One reminder when a big festive season starts ----
@@ -248,7 +331,8 @@ async function collectUpdates({ p, subs, lastAt, messages }) {
   return { ...plan, moved };
 }
 
-export async function pushOnce({ open, pusher, now = Date.now(), log = console.log }) {
+// recent(sinceMs): every report since then, for the Sunday summary.
+export async function pushOnce({ open, pusher, recent = null, now = Date.now(), log = console.log }) {
   const p = pusher || (await firestorePusher());
   if (!p) return null;
   if (!(await p.getVapidKey())) return null; // switched off in Admin → Settings
@@ -261,11 +345,15 @@ export async function pushOnce({ open, pusher, now = Date.now(), log = console.l
   const messages = planPushes({ reports: open, subs: live, lastAt, now });
   // What changed on reports people were already told about (updates.js).
   const updates = p.getChanged ? await collectUpdates({ p, subs: live, lastAt, messages }).catch((err) => (console.error("Updates failed:", err), null)) : null;
-  if (updates) messages.push(...updates.messages);
+  const others = updates ? [...updates.messages] : [];
   const daily = dailyDue(state, now);
-  if (daily && p.getToday) messages.push(...planDaily({ today: await p.getToday(lagosDayStart(now)), subs: live }));
+  if (daily && p.getToday) others.push(...planDaily({ today: await p.getToday(lagosDayStart(now)), subs: live }));
+  const weekly = weeklyDue(state, now) && Boolean(recent);
+  if (weekly && live.some((s) => s.weekly)) others.push(...planWeekly({ recent: await recent(now - 14 * 24 * HOUR), subs: live, now }));
   const due = p.getSeasons ? seasonDue(state, now, await p.getSeasons()) : null;
-  if (due) messages.push(...planSeason({ due, subs: live }));
+  if (due) others.push(...planSeason({ due, subs: live }));
+  const quiet = sortQuiet({ messages: others, waiting: state.waiting || [], subs: live, now });
+  messages.push(...quiet.send);
   const results = messages.length ? await p.send(messages) : [];
   if (p.saveSent) {
     // Who was told about which report, so they can be told when it changes.
@@ -282,7 +370,7 @@ export async function pushOnce({ open, pusher, now = Date.now(), log = console.l
   const sent = results.filter((r) => r.ok).length;
   const failed = results.length - sent;
   const otherError = results.find((r) => !r.ok && !GONE.has(r.code))?.code || null;
-  await p.savePushState({ lastAt: now, dailyDay: daily ? lagosDay(now) : state.dailyDay || null, seasons: [...(state.seasons || []), ...(due ? [due.key] : [])].slice(-30), sent, failed, phones: new Set(live.filter((s) => !gone.includes(s.id)).map((s) => s.token)).size, ...(otherError ? { error: otherError } : {}) });
+  await p.savePushState({ lastAt: now, dailyDay: daily ? lagosDay(now) : state.dailyDay || null, weekDay: weekly ? lagosDay(now) : state.weekDay || null, waiting: quiet.wait, seasons: [...(state.seasons || []), ...(due ? [due.key] : [])].slice(-30), sent, failed, phones: new Set(live.filter((s) => !gone.includes(s.id)).map((s) => s.token)).size, ...(otherError ? { error: otherError } : {}) });
   log(`Push: ${live.length} phones, ${messages.length} to send, ${sent} sent, ${failed} failed, ${gone.length + stale.length} removed`);
   return { sent, failed, messages };
 }
