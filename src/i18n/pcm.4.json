@@ -324,5 +324,12 @@
 "Ask us": "Ask us",
 "Want to see, correct or remove something about you? Write to us.": "You wan see, correct or remove something about you? Write us.",
 "If you're not happy with our answer, you can complain to the Nigeria Data Protection Commission (NDPC).": "If our answer no satisfy you, you fit complain to the Nigeria Data Protection Commission (NDPC).",
-"Last changed: {0}": "Last changed: {0}"
+"Last changed: {0}": "Last changed: {0}",
+"To make it exact:": "To make am exact:",
+"open Settings, then Privacy & Security, Location Services, Safari Websites (or your browser), and turn on Precise Location. Then try again.": "open Settings, then Privacy & Security, Location Services, Safari Websites (or your browser), and on Precise Location. Then try again.",
+"open your phone's Settings, then Apps, your browser, Permissions, Location, and turn on “Use precise location”. Turn on Wi-Fi too. Then try again.": "open your phone Settings, then Apps, your browser, Permissions, Location, and on “Use precise location”. On Wi-Fi too. Then try again.",
+"Your phone only knows roughly where you are, within about {0}.": "Your phone only sabi roughly where you dey, within about {0}.",
+"You're somewhere inside the circle. Drag the pin to the exact spot.": "You dey somewhere inside the circle. Drag the pin go the exact spot.",
+"Only roughly here, within about {0}": "Na roughly here, within about {0}",
+"Tap Change and put the pin on the exact spot, if you can.": "Tap Change am and put the pin for the exact spot, if you fit."
 }
