@@ -91,7 +91,7 @@ export default function WeekCard({ area }) {
             {tr("Get this every Sunday")}
           </button>
         ) : (
-          <Link to="/alerts" className={`${btn} border border-slate-300 bg-white hover:bg-slate-50`}>
+          <Link to="/alerts?settings" className={`${btn} border border-slate-300 bg-white hover:bg-slate-50`}>
             <BellRing size={15} aria-hidden="true" />
             {tr("Turn on notifications")}
           </Link>

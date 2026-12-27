@@ -186,7 +186,7 @@ export default function AreaPage() {
               </section>
             </div>
           )}
-          <Link to="/alerts" className={`${card} flex items-center gap-3`}>
+          <Link to="/alerts?settings" className={`${card} flex items-center gap-3`}>
             <span className="h-10 w-10 shrink-0 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center">
               <BellRing size={20} aria-hidden="true" />
             </span>
