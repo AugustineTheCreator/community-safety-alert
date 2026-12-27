@@ -293,7 +293,8 @@
  {
   "en": "See all",
   "where": [
-   "pages/HomePage"
+   "pages/HomePage",
+   "components/home/MissingCard"
   ]
  },
  {
@@ -518,6 +519,20 @@
   ]
  },
  {
+  "en": "Missing near you",
+  "where": [
+   "components/home/MissingCard"
+  ]
+ },
+ {
+  "en": "Missing persons",
+  "where": [
+   "components/home/MissingCard",
+   "components/shell/SideNav",
+   "pages/SafetyPage"
+  ]
+ },
+ {
   "en": "Hide for today",
   "where": [
    "components/home/SeasonCard"
@@ -668,7 +683,8 @@
  {
   "en": "Copied. Paste it anywhere.",
   "where": [
-   "components/home/WeekCard"
+   "components/home/WeekCard",
+   "pages/MissingPersonPage"
   ]
  },
  {
@@ -871,6 +887,18 @@
  },
  {
   "en": "Updates come from members, so people can trust them.",
+  "where": [
+   "components/shell/SignInSheet"
+  ]
+ },
+ {
+  "en": "Sign in to post",
+  "where": [
+   "components/shell/SignInSheet"
+  ]
+ },
+ {
+  "en": "So the family can be reached, and false posts can be stopped.",
   "where": [
    "components/shell/SignInSheet"
   ]
@@ -1117,7 +1145,8 @@
   "en": "Loading…",
   "where": [
    "pages/AllReportsPage",
-   "components/Skeleton"
+   "components/Skeleton",
+   "pages/MissingPage"
   ]
  },
  {
@@ -2783,6 +2812,12 @@
   ]
  },
  {
+  "en": "See who is missing, or post someone",
+  "where": [
+   "pages/SafetyPage"
+  ]
+ },
+ {
   "en": "Tip of the day · {0}",
   "where": [
    "pages/SafetyPage"
@@ -3686,7 +3721,8 @@
  {
   "en": "Name",
   "where": [
-   "components/ImSafeSheet"
+   "components/ImSafeSheet",
+   "pages/MissingFormPage"
   ]
  },
  {
@@ -3797,6 +3833,267 @@
   "en": "Other apps",
   "where": [
    "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "Copied",
+  "where": [
+   "components/ImSafeSheet",
+   "components/ShareSheet"
+  ]
+ },
+ {
+  "en": "Copy message",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "{0} The app never sends anything for you; your WhatsApp or SMS app opens with the message ready.",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "As a guest, names and numbers stay on this phone only. Sign in to have them on every phone you use.",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "Saved privately to your account, so they're on every phone you sign in on. Only you can see them.",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "Install Safety Alert",
+  "where": [
+   "components/InstallPrompt"
+  ]
+ },
+ {
+  "en": "Free. No app store needed.",
+  "where": [
+   "components/InstallPrompt"
+  ]
+ },
+ {
+  "en": "Open it in one tap from your Home Screen. It works on slow networks and shows the last reports even offline.",
+  "where": [
+   "components/InstallPrompt"
+  ]
+ },
+ {
+  "en": "It's already installed on this phone.",
+  "where": [
+   "components/InstallPrompt"
+  ]
+ },
+ {
+  "en": "Install app",
+  "where": [
+   "components/InstallPrompt"
+  ]
+ },
+ {
+  "en": "On iPhone, in Safari:",
+  "where": [
+   "components/InstallPrompt"
+  ]
+ },
+ {
+  "en": "Tap",
+  "where": [
+   "components/InstallPrompt"
+  ]
+ },
+ {
+  "en": "{0} at the bottom of the screen.",
+  "where": [
+   "components/InstallPrompt"
+  ]
+ },
+ {
+  "en": "Choose",
+  "where": [
+   "components/InstallPrompt"
+  ]
+ },
+ {
+  "en": "Add to Home Screen",
+  "where": [
+   "components/InstallPrompt"
+  ]
+ },
+ {
+  "en": "Tap {0} in the top corner.",
+  "where": [
+   "components/InstallPrompt"
+  ]
+ },
+ {
+  "en": "Add",
+  "where": [
+   "components/InstallPrompt"
+  ]
+ },
+ {
+  "en": "On Android, in Chrome:",
+  "where": [
+   "components/InstallPrompt"
+  ]
+ },
+ {
+  "en": "the menu",
+  "where": [
+   "components/InstallPrompt"
+  ]
+ },
+ {
+  "en": "at the top right.",
+  "where": [
+   "components/InstallPrompt"
+  ]
+ },
+ {
+  "en": "Choose {0} or {1}.",
+  "where": [
+   "components/InstallPrompt"
+  ]
+ },
+ {
+  "en": "Add to Home screen",
+  "where": [
+   "components/InstallPrompt"
+  ]
+ },
+ {
+  "en": "Tap {0}.",
+  "where": [
+   "components/InstallPrompt"
+  ]
+ },
+ {
+  "en": "Install",
+  "where": [
+   "components/InstallPrompt"
+  ]
+ },
+ {
+  "en": "Add Safety Alert to your Home Screen",
+  "where": [
+   "components/InstallPrompt"
+  ]
+ },
+ {
+  "en": "The app's words change straight away. Reports people write stay in the language they were written in.",
+  "where": [
+   "components/LanguageSheet"
+  ]
+ },
+ {
+  "en": "This language is in Beta: some words may be wrong or sound unnatural. If you speak it well, please help correct it.",
+  "where": [
+   "components/LanguageSheet"
+  ]
+ },
+ {
+  "en": "Spot a word that sounds wrong? You can help correct it.",
+  "where": [
+   "components/LanguageSheet"
+  ]
+ },
+ {
+  "en": "Download the words to correct",
+  "where": [
+   "components/LanguageSheet"
+  ]
+ },
+ {
+  "en": "A spreadsheet with every line in English and in this language. Fill in the last column where it's wrong, then send the file to the app's team.",
+  "where": [
+   "components/LanguageSheet"
+  ]
+ },
+ {
+  "en": "{0} has been found",
+  "where": [
+   "components/MissingRow",
+   "pages/MissingPersonPage"
+  ]
+ },
+ {
+  "en": "Verified",
+  "where": [
+   "components/ReportRow",
+   "constants/categories"
+  ]
+ },
+ {
+  "en": "On record",
+  "where": [
+   "components/ReportRow"
+  ]
+ },
+ {
+  "en": "In the news",
+  "where": [
+   "components/ReportRow"
+  ]
+ },
+ {
+  "en": "· {0} confirmed",
+  "where": [
+   "components/ReportRow"
+  ]
+ },
+ {
+  "en": "Picture: an urgent report near you, you tap I'm safe, and your people hear you're okay",
+  "where": [
+   "components/SafeExplainer"
+  ]
+ },
+ {
+  "en": "Fire near Ikeja · 5 min ago",
+  "where": [
+   "components/SafeExplainer"
+  ]
+ },
+ {
+  "en": "To Mum · on WhatsApp",
+  "where": [
+   "components/SafeExplainer"
+  ]
+ },
+ {
+  "en": "I'm safe. There's a report of fire near Ikeja (5 min ago), but I'm okay.{0}",
+  "where": [
+   "components/SafeExplainer"
+  ]
+ },
+ {
+  "en": "now",
+  "where": [
+   "components/SafeExplainer"
+  ]
+ },
+ {
+  "en": "One tap writes it. You choose who gets it and press send.",
+  "where": [
+   "components/SafeExplainer"
+  ]
+ },
+ {
+  "en": "Picture saved. Post it to your WhatsApp Status or anywhere else.",
+  "where": [
+   "components/ShareSheet"
+  ]
+ },
+ {
+  "en": "Picture of the report that can be shared",
+  "where": [
+   "components/ShareSheet"
   ]
  }
 ]
