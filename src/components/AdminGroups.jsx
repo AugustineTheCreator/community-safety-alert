@@ -1,13 +1,12 @@
-// Admin → Review: groups waiting for approval. Nothing shows when none are waiting.
+// Admin → Review → Groups: one group waiting for approval.
 import { useEffect, useState } from "react";
 import { useAuth } from "../auth/authContext";
-import { decideGroup, getGroupPrivate, kindLabel, watchWaitingGroups } from "../lib/groups";
+import { decideGroup, getGroupPrivate, kindLabel } from "../lib/groups";
 import { prettyPhone } from "../lib/myPeople";
 import { timeAgo } from "../lib/format";
-import { Message } from "./ui";
 
 const btn = "h-11 px-4 rounded-xl text-sm font-semibold disabled:opacity-60";
-function Waiting({ g, onNotice }) {
+export default function AdminGroup({ x: g, onNotice }) {
   const { user } = useAuth();
   const [who, setWho] = useState(null);
   const [why, setWhy] = useState(null); // text once "Don't approve" is tapped
@@ -77,25 +76,5 @@ function Waiting({ g, onNotice }) {
         )}
       </div>
     </article>
-  );
-}
-
-export default function AdminGroups() {
-  const [list, setList] = useState([]);
-  const [notice, setNotice] = useState(null);
-  useEffect(() => watchWaitingGroups(setList, () => setList([])), []);
-  if (!list.length && !notice) return null;
-  return (
-    <section aria-label="Groups waiting" className="space-y-3 mb-5">
-      {list.length > 0 && <h2 className="text-base font-bold">Groups waiting ({list.length})</h2>}
-      {notice && (
-        <Message kind={notice.kind} onClose={() => setNotice(null)}>
-          {notice.text}
-        </Message>
-      )}
-      {list.map((g) => (
-        <Waiting key={g.id} g={g} onNotice={setNotice} />
-      ))}
-    </section>
   );
 }

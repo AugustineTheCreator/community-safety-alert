@@ -30,7 +30,7 @@ export function planMissing({ approved = [], found = [], tipped = [], waiting = 
   for (const m of found) each(near(m), (t) => ({ title: t("Found: {0}", m.name), body: t("They're no longer missing. Thank you for looking out."), url: url(m), tag: `miss-${m.id}` }), area);
   for (const m of tipped) each((s) => s.uid === m.uid, (t) => ({ title: t("Someone sent information about {0}", m.name), body: t("Open the page to read it. Never pay anyone who says they've found them."), url: url(m), tag: `tip-${m.id}`, renotify: "1" }), direct);
   for (const m of approved) each((s) => s.uid === m.uid, (t) => ({ title: t("Your post about {0} is live", m.name), body: t("People nearby are being told. Share it too, so more people see it."), url: url(m), tag: `mine-${m.id}` }), direct);
-  if (waiting.length) each((s) => admins.has(s.uid), () => ({ title: "A missing person post is waiting", body: cut(waiting.map(nameAge).join("; "), 180), url: `${base}admin?source=push`, tag: "missing-waiting", renotify: "1" }), direct);
+  if (waiting.length) each((s) => admins.has(s.uid), () => ({ title: "A missing person post is waiting", body: cut(waiting.map(nameAge).join("; "), 180), url: `${base}admin?kind=missing&source=push`, tag: "missing-waiting", renotify: "1" }), direct);
   return { area, direct };
 }
 

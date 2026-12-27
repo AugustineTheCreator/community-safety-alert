@@ -13,7 +13,7 @@ export function planGroups({ approved = [], waiting = [], admins = new Set(), su
     }
   };
   for (const g of approved) each((s) => s.uid === g.uid, (t) => ({ title: t("{0} is live", g.name), body: t("Open it to get the link and QR code, and invite everyone."), url: `${base}group/${g.id}?source=push`, tag: `group-${g.id}` }));
-  if (waiting.length) each((s) => admins.has(s.uid), () => ({ title: "A group is waiting for approval", body: waiting.map((g) => g.name).join("; ").slice(0, 180), url: `${base}admin?source=push`, tag: "groups-waiting", renotify: "1" }));
+  if (waiting.length) each((s) => admins.has(s.uid), () => ({ title: "A group is waiting for approval", body: waiting.map((g) => g.name).join("; ").slice(0, 180), url: `${base}admin?kind=groups&source=push`, tag: "groups-waiting", renotify: "1" }));
   return out;
 }
 
