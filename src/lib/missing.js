@@ -12,7 +12,7 @@ export const LIMITS = { name: 60, text: 600, police: 120, relation: 60, tip: 500
 const KEEP = 5 * 60e3;
 const ms = (t) => (t?.toMillis ? t.toMillis() : 0);
 const withId = (d) => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) });
-export const missingUrl = (id) => `${window.location.origin}${import.meta.env.BASE_URL}?m=${encodeURIComponent(id)}`;
+export { missingUrl } from "./links";
 
 let cache = null; // { at, list }
 export const forgetMissing = () => (cache = null);

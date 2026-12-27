@@ -1,6 +1,7 @@
-// The app's short links: a small free helper on Cloudflare (Pages, or a Worker). Shared links point here.
-//   /            the app        /r/<id>  a report      /g/<id>  a group
-//   /m/<id>      a missing person               /road/<id>  a road
+// The app's short address: a small free helper on Cloudflare Pages (safetyalert.pages.dev).
+//   /r/<id>  a report    /g/<id>  a group    /m/<id>  a missing person    /road/<id>  a road    /app  the app
+//   Everything else is the app itself: the copy built for this address, read from GitHub Pages (web/), so it
+//   updates by itself with every deploy.
 //   WhatsApp, Facebook, X… get the report's title, words and picture, read live from the database.
 //   People go straight on to the report in the app.
 // Hidden, binned and deleted reports can't be read here (the database rules decide), so they only show
@@ -11,6 +12,7 @@
 import { cardFacts, cardSig, cut, kindOf } from "../../src/lib/cardRule.js";
 
 const APP = "https://augustinethecreator.github.io/community-safety-alert/";
+const SITE = `${APP}web/`;
 const BOTS = /whatsapp|facebookexternalhit|facebot|twitterbot|telegrambot|slackbot|slack-img|discordbot|linkedinbot|skypeuripreview|pinterest|redditbot|snapchat|instagram.*bot|applebot|googlebot|bingbot|embedly|iframely|vkshare|viber|signal|mastodon|bluesky|cardyb|\bbot\b|crawler|spider|preview/i;
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -98,6 +100,24 @@ async function picture(id, sig) {
   return res.ok ? png(res.body, 300) : new Response("Not found", { status: 404 });
 }
 
+// The app's own files. A page address (/alerts, /report/x) gets the front page: the app shows the right one.
+async function site(url, request) {
+  const file = /\.\w+$/.test(url.pathname);
+  const kept = url.pathname.startsWith("/assets/"); // named after their contents, so they never change
+  const from = file ? `${SITE}${url.pathname.slice(1)}${url.search}` : `${SITE}index.html`;
+  const get = (address, cf) => fetch(address, { method: request.method, cf }).catch(() => null);
+  let res = await get(from, { cacheTtl: 60, cacheEverything: true });
+  // Right after an update a new file can be a moment late.
+  if (kept && !res?.ok) res = await get(`${from}?again=${Date.now()}`, { cacheTtl: 0 });
+  if (!res?.ok) {
+    const gone = file && res?.status === 404;
+    return new Response(gone ? "Not found" : "Safety Alert can't be reached right now. Please try again in a minute.", { status: gone ? 404 : 503, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
+  }
+  const headers = new Headers({ "cache-control": kept ? "public, max-age=31536000, immutable" : "no-cache", "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin" });
+  for (const h of ["content-type", "etag", "last-modified"]) if (res.headers.get(h)) headers.set(h, res.headers.get(h));
+  return new Response(res.body, { status: 200, headers });
+}
+
 export default {
   async fetch(request) {
     const url = new URL(request.url);
@@ -106,10 +126,9 @@ export default {
     if (img) return picture(img[1], img[2]);
     const id = url.pathname.match(/^\/r\/([\w-]{1,64})\/?$/)?.[1];
     const [, kind, key] = url.pathname.match(/^\/(g|m|road)\/([\w-]{1,64})\/?$/) || [];
-    // The address itself, or /app: the link that invites people to the app.
-    const invite = /^\/(app\/?)?$/.test(url.pathname);
-    if (!id && !kind && !invite) return Response.redirect(APP, 302);
-    const go = invite ? `${APP}?s=invite` : id ? `${APP}?r=${encodeURIComponent(id)}` : `${APP}?${LINKS[kind].param}=${encodeURIComponent(key)}`;
+    const invite = /^\/app\/?$/.test(url.pathname); // the link that invites people to the app
+    if (!id && !kind && !invite) return site(url, request);
+    const go = `${url.origin}/?${invite ? "s=invite" : id ? `r=${encodeURIComponent(id)}` : `${LINKS[kind].param}=${encodeURIComponent(key)}`}`;
     if (!BOTS.test(request.headers.get("user-agent") || "")) return new Response(null, { status: 302, headers: { location: go, "cache-control": "no-store" } });
     const other = kind ? await LINKS[kind].card(key) : null;
     const r = id ? await report(id).catch(() => null) : null;
@@ -123,7 +142,7 @@ export default {
             text: `${[!["false", "resolved", "record"].includes(f.state) && f.severity, f.stateText, f.day, f.from].filter(Boolean).join(" · ")}. ${cut(f.text, 200)}`,
             image: `${url.origin}/i/${id}/${cardSig(f)}.png`,
           }
-        : { url: `${url.origin}${url.pathname}`, go, ...(other || HOME), image: `${APP}og-image.png` },
+        : { url: `${url.origin}${url.pathname}`, go, ...(other || HOME), image: `${url.origin}/og-image.png` },
     );
     return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=60", "content-security-policy": "default-src 'none'" } });
   },

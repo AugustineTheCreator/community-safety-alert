@@ -28,7 +28,7 @@ const withId = (d) => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) }
 const JOINED = "csa.groups.v1"; // ids joined on this phone
 export const joinedIds = () => (Array.isArray(readJson(JOINED, [])) ? readJson(JOINED, []) : []);
 const saveJoined = (ids) => writeJson(JOINED, [...new Set(ids)].slice(-20));
-export const groupUrl = (id) => `${window.location.origin}${import.meta.env.BASE_URL}?g=${encodeURIComponent(id)}`;
+export { groupUrl } from "./links";
 
 const LETTERS = "abcdefghjkmnpqrstuvwxyz23456789"; // none that look alike
 const newId = () => [...crypto.getRandomValues(new Uint8Array(8))].map((n) => LETTERS[n % LETTERS.length]).join("");
