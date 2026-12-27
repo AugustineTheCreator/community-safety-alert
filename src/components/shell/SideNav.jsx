@@ -1,6 +1,6 @@
 // Desktop sidebar (1024 px and up): replaces the bottom tab bar. The app's name, the main
 // sections, your area and account, and the report buttons always in view.
-import { Bell, ChevronDown, House, LayoutList, MapPin, Phone, Plus, Shield, ShieldCheck, UserRound, Zap, UserRoundSearch } from "lucide-react";
+import { Bell, ChevronDown, House, LayoutList, MapPin, Phone, Plus, Shield, ShieldCheck, UserRound, Zap, UserRoundSearch, UsersRound } from "lucide-react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../../auth/authContext";
 import { firstName, useAppState } from "../../state/appState";
@@ -18,6 +18,7 @@ const LINKS = [
   { to: "/alerts", label: "Alerts", icon: Bell, badge: true },
   { to: "/safety", label: "Safety", icon: Shield },
   { to: "/missing", label: "Missing persons", icon: UserRoundSearch },
+  { to: "/groups", label: "Groups", icon: UsersRound },
 ];
 
 const linkClass = ({ isActive }) =>

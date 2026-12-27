@@ -14,6 +14,7 @@ import EditReportModal from "./EditReportModal";
 import AdminActivity from "./AdminActivity";
 import AdminQueue from "./AdminQueue";
 import AdminMissing from "./AdminMissing";
+import AdminGroups from "./AdminGroups";
 import AdminStats from "./AdminStats";
 import AdminPeople from "./AdminPeople";
 import AdminBin from "./AdminBin";
@@ -427,6 +428,7 @@ export default function AdminDashboard() {
         <div className="max-w-lg lg:max-w-none">
           <>
           {isAdmin && <AdminMissing />}
+          {isAdmin && <AdminGroups />}
           <AdminQueue reports={reports} onEdit={isAdmin ? (r) => setEditing(r) : null} />
           </>
         </div>
