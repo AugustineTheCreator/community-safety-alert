@@ -14,6 +14,8 @@ export const PREF_KEYS = {
   watched: "csa.watch.v1",
   alertsSeen: "csa.alertsSeen.v1",
   dailySummary: "csa.daily.v1",
+  weeklySummary: "csa.weekly.v1",
+  quietHours: "csa.quiet.v1",
   tipsOff: "csa.tipsOff.v1",
   seasonsOff: "csa.seasonsOff.v1",
   language: "csa.lang.v1",

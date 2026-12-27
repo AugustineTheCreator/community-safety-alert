@@ -52,7 +52,7 @@ export async function autoCloseOnce({ store, now = Date.now(), log = console.log
   }
   // Phone notifications for new urgent reports.
   try {
-    await pushOnce({ open: all.filter((r) => !closedIds.has(r.id)), pusher: store.pusher || null, now, log });
+    await pushOnce({ open: all.filter((r) => !closedIds.has(r.id)), pusher: store.pusher || null, recent: store.allReports || null, now, log });
   } catch (err) {
     console.error("Phone notifications failed:", err);
   }

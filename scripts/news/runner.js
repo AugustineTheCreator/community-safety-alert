@@ -875,6 +875,10 @@ export function firestoreStoreFrom({ db, FieldValue, Timestamp, cache = null }) 
       b.set(db.collection(`incidents/${id}/updates`).doc(), { text: note, kind: "news", uid: RUNNER_UID, createdAt: FieldValue.serverTimestamp() });
       await b.commit();
     },
+    // Everyone's reports, not only the news.
+    async allReports(sinceMs) {
+      return cache ? (await cache.since(sinceMs)).map((d) => ({ ...d.data, id: d.id })) : [];
+    },
     async getFeedback(sinceMs) {
       const q = db.collection("newsFeedback").where("at", ">=", Timestamp.fromMillis(sinceMs));
       if (cache) return cache.marks("news", q);

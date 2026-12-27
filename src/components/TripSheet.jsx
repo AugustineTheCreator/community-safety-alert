@@ -103,7 +103,7 @@ export default function TripSheet({ onClose }) {
           )}
           {!pushLocal().on && (
             <p className="mt-3 text-xs text-slate-600">
-              {tr("Phone notifications are off, so you'll only see these reports in the app. {0}", <Link to="/alerts" className="font-semibold text-blue-700 underline underline-offset-2">{tr("Turn them on")}</Link>)}
+              {tr("Phone notifications are off, so you'll only see these reports in the app. {0}", <Link to="/alerts?settings" className="font-semibold text-blue-700 underline underline-offset-2">{tr("Turn them on")}</Link>)}
             </p>
           )}
         </>

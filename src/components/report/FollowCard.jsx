@@ -40,7 +40,7 @@ export default function FollowCard({ report, user, mine, confirmed, onError }) {
           {on && !push ? (
             <>
               {tr("They show in Alerts.")}{" "}
-              <Link to="/alerts" className="font-semibold text-blue-700">
+              <Link to="/alerts?settings" className="font-semibold text-blue-700">
                 {tr("Turn on notifications")}
               </Link>
             </>

@@ -114,7 +114,7 @@ export default function AlertsProvider({ children }) {
   const corrections = useCorrections();
   const [savedWatched, setSavedWatched] = useState(getWatched);
   const [seen, setSeen] = useState(getAlertsSeen);
-  const [dailyTick, setDailyTick] = useState(0); // the 7 pm summary was switched on another phone
+  const [dailyTick, setDailyTick] = useState(0); // a summary or quiet hours changed, maybe on another phone
   const [weather, setWeather] = useState({}); // areaId → summary
 
   // Until the person edits the list, they watch their chosen area.
@@ -147,7 +147,7 @@ export default function AlertsProvider({ children }) {
     const on = (e) => {
       if (e.detail?.field === "watched") setSavedWatched(getWatched());
       if (e.detail?.field === "alertsSeen") setSeen(getAlertsSeen());
-      if (e.detail?.field === "dailySummary") setDailyTick((n) => n + 1);
+      if (["dailySummary", "weeklySummary", "quietHours"].includes(e.detail?.field)) setDailyTick((n) => n + 1);
     };
     window.addEventListener(PREFS_EVENT, on);
     return () => window.removeEventListener(PREFS_EVENT, on);

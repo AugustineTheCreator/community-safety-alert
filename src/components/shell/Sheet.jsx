@@ -32,7 +32,10 @@ export default function Sheet({ title, onClose, children, labelledBy }) {
   useBackToClose(close);
 
   useEffect(() => {
-    const onKey = (e) => e.key === "Escape" && close();
+    const onKey = (e) => {
+      // With one sheet open over another, only the top one closes.
+      if (e.key === "Escape" && [...document.querySelectorAll('[role="dialog"]')].pop() === panel.current) close();
+    };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [close]);
