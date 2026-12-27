@@ -14,7 +14,7 @@
 ![Firebase](https://img.shields.io/badge/Firebase-FFCA28?logo=firebase&logoColor=black)
 ![PWA](https://img.shields.io/badge/Installable-PWA-5A0FC8?logo=pwa&logoColor=white)
 
-### [Open the app →](https://augustinethecreator.github.io/community-safety-alert/)
+### [Open the app →](https://safetyalert.pages.dev)
 
 <br />
 

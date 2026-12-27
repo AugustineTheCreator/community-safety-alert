@@ -35,6 +35,7 @@ export function readLaunch() {
     params.delete("g");
     params.delete("road");
     params.delete("s");
+    params.delete("stay");
     const q = params.toString();
     window.history.replaceState(null, "", `${window.location.pathname}${q ? `?${q}` : ""}`);
   }
