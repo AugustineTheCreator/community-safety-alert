@@ -3,7 +3,7 @@
 //   <ExplainerSection id="badges" />                       the same, as a card (Safety tab)
 // Text lives in constants/explainers.js.
 import { useState } from "react";
-import { Award, BadgeCheck, Bell, ChevronDown, EyeOff, Flag, Info, MapPin, Minus, TrendingDown, TrendingUp, UserRound } from "lucide-react";
+import { Award, BadgeCheck, Bell, Camera, Car, ChevronDown, ChevronRight, EyeOff, Flag, Hourglass, Info, MapPin, MapPinned, Minus, QrCode, Route, ShieldCheck, TrendingDown, TrendingUp, TriangleAlert, UserRound, UserRoundSearch, UsersRound } from "lucide-react";
 import { EXPLAINERS } from "../constants/explainers";
 import Sheet from "./shell/Sheet";
 import { tr } from "../i18n";
@@ -14,8 +14,9 @@ const DOT = {
   slate: "bg-slate-200 text-slate-700",
   amber: "bg-amber-100 text-amber-800",
   green: "bg-green-100 text-green-700",
+  red: "bg-red-100 text-red-700",
 };
-const ICON = { level: TrendingUp, badges: Award, verified: BadgeCheck, push: Bell, buttons: Flag, approx: MapPin, hideName: EyeOff };
+const ICON = { level: TrendingUp, badges: Award, verified: BadgeCheck, push: Bell, buttons: Flag, approx: MapPin, hideName: EyeOff, roads: Route, trip: Car, missing: UserRoundSearch, groups: UsersRound, watch: MapPinned, held: Hourglass };
 
 function Frame({ label, children, caption }) {
   return (
@@ -164,7 +165,65 @@ function HideNamePicture() {
   );
 }
 
-const PICTURES = { level: LevelPicture, badges: BadgesPicture, push: PushPicture, buttons: ButtonsPicture, approx: ApproxPicture, hideName: HideNamePicture };
+// Three small tiles with arrows between them.
+function Flow({ label, steps, tone }) {
+  return (
+    <Frame label={label}>
+      <div className="flex items-start justify-between gap-1">
+        {steps.map(({ icon: Icon, text }, i) => (
+          <div key={text} className="contents">
+            {i > 0 && <ChevronRight size={16} className="mt-3 shrink-0 text-slate-400" />}
+            <div className="flex-1 min-w-0 text-center">
+              <span className={`mx-auto h-10 w-10 rounded-xl flex items-center justify-center ${DOT[tone]}`}>
+                <Icon size={19} />
+              </span>
+              <p className="mt-1 text-[11px] font-semibold leading-tight text-slate-700">{tr(text)}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </Frame>
+  );
+}
+
+// What the colours on the Roads page mean: in its pop-up and on the page itself.
+export function RoadColours() {
+  return (
+    <ul className="grid gap-1.5 sm:grid-cols-3">
+      {[
+        { icon: TriangleAlert, tone: "bg-amber-50 border-amber-200 text-amber-900", text: "3 or more incidents" },
+        { icon: TriangleAlert, tone: "bg-red-50 border-red-200 text-red-900", text: "People attacked 2 or more times" },
+        { icon: Route, tone: "bg-white border-slate-200 text-slate-600", text: "Fewer than that" },
+      ].map((x) => (
+        <li key={x.text} className={`flex items-center gap-2 rounded-xl border px-2.5 py-1.5 text-[12px] font-semibold ${x.tone}`}>
+          <x.icon size={15} className="shrink-0" aria-hidden="true" />
+          {tr(x.text)}
+        </li>
+      ))}
+    </ul>
+  );
+}
+const RoadsPicture = () => (
+  <Frame label={tr("Picture: the three colours on the Roads page")}>
+    <RoadColours />
+  </Frame>
+);
+const TripPicture = () => <Flow label={tr("Picture: pick a road, get its alerts, arrive")} tone="blue" steps={[{ icon: Route, text: "Pick a road" }, { icon: Bell, text: "Get its alerts" }, { icon: BadgeCheck, text: "Say you've arrived" }]} />;
+const MissingPicture = () => <Flow label={tr("Picture: post, check, people nearby are told")} tone="red" steps={[{ icon: Camera, text: "Family posts" }, { icon: ShieldCheck, text: "We check it" }, { icon: Bell, text: "People nearby are told" }]} />;
+const GroupsPicture = () => <Flow label={tr("Picture: approved, shared, people join")} tone="blue" steps={[{ icon: ShieldCheck, text: "We approve it" }, { icon: QrCode, text: "Share the code" }, { icon: UsersRound, text: "People join" }]} />;
+
+const PICTURES = {
+  roads: RoadsPicture,
+  trip: TripPicture,
+  missing: MissingPicture,
+  groups: GroupsPicture,
+  level: LevelPicture,
+  badges: BadgesPicture,
+  push: PushPicture,
+  buttons: ButtonsPicture,
+  approx: ApproxPicture,
+  hideName: HideNamePicture,
+};
 
 export function ExplainerBody({ id }) {
   const e = EXPLAINERS[id];

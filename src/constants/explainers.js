@@ -91,4 +91,84 @@ export const EXPLAINERS = {
       { title: "Your choice each time", text: "It's set per report. Your other reports keep their own setting." },
     ],
   },
+  // src/lib/dangerRule.js (dangerOn, isDangerous)
+  roads: {
+    title: "How the Roads page works",
+    summary: "It counts serious things that happened on major roads, so you can prepare before you travel.",
+    tone: "amber",
+    steps: [
+      { title: "The past 30 days", text: "It happened in the past 30 days. If the news didn't give a day, we use the day it was published, and only for fresh news." },
+      { title: "On that road", text: "It names this road, or it was in a town on the road and involved traffic or travellers." },
+      { title: "Serious things only", text: "It's a crash, kidnapping, robbery, attack, tanker fire or flood." },
+      { title: "From the news, or checked", text: "It came from the news, or someone checked or confirmed it. Reports marked false don't count." },
+      { title: "Each incident once", text: "The same incident told twice counts once. Old cases, arrests and court stories don't count." },
+      { title: "What the colours mean", text: "Amber: 3 or more incidents. Red: people were kidnapped, robbed or attacked 2 or more times. Grey: fewer than that." },
+      { title: "A quiet road isn't proof it's safe", text: "Not everything gets reported. Stay careful on every road." },
+    ],
+  },
+  // src/lib/trip.js, components/TripSheet.jsx, components/home/TripCard.jsx
+  trip: {
+    title: "How “I'm travelling” works",
+    summary: "The app watches your road until you arrive.",
+    tone: "blue",
+    steps: [
+      { title: "Pick your road and when you'll arrive", text: "You see what happened on it in the past 30 days before you leave." },
+      { title: "Alerts while you're on it", text: "High and Critical reports on that road reach you until you arrive. Turn on phone notifications to get them outside the app." },
+      { title: "Tell your people", text: "Tap “Tell my people” to send a message that you're on the way, and “I've arrived” when you get there. You press send yourself." },
+      { title: "It ends by itself", text: "If you forget to say you've arrived, the trip ends after the day you chose. The app doesn't track where you are." },
+    ],
+  },
+  // src/lib/missing.js, missingRule.js, scripts/news/missing.js
+  missing: {
+    title: "How missing persons posts work",
+    summary: "The family posts, we check it, and people nearby help look.",
+    tone: "red",
+    steps: [
+      { title: "Tell the police first", text: "You don't have to wait 24 hours. Then post here with a clear photo, and where and when they were last seen." },
+      { title: "We check every post", text: "Nothing shows until our admin approves it. We may call you, to be sure nobody is being looked for by someone who wants to harm them." },
+      { title: "People nearby are told", text: "Once it's approved, phones watching an area within about 40 km of the last place get a notification, and it shows on their Home page." },
+      { title: "What people know comes to you", text: "Anyone can tap “I have information”. Only the family and our admin can read it. Your number stays hidden unless you choose to show it." },
+      { title: "Never pay anyone", text: "Some people lie to families for money. Ask for proof, meet with the police, and don't go alone." },
+      { title: "When they're found", text: "Tap “They've been found”. The photo is deleted at once, and the post goes after 7 days." },
+      { title: "Posts don't stay forever", text: "After 60 days we ask if they're still missing. Without an answer, the post and photo are deleted after 90 days." },
+    ],
+  },
+  // src/lib/groups.js, scripts/news/groups.js
+  groups: {
+    title: "How groups work",
+    summary: "One link or QR code brings everyone in your place onto the app.",
+    tone: "blue",
+    steps: [
+      { title: "Someone starts it", text: "A member adds the name, the place and how far around it to cover. Our admin checks that it's real before anyone can join." },
+      { title: "Share the link or print the poster", text: "Send the link on WhatsApp, let people scan the QR code from your phone, or put the poster on the gate or notice board." },
+      { title: "People join in one tap", text: "No account needed. The group's area is added to the places they watch, so they get its urgent reports." },
+      { title: "The group can't see who joined", text: "The page shows only how many people joined. Your name and number are never shown to the group." },
+      { title: "It isn't a chat", text: "A group is for alerts. To tell everyone about something, send a report and people watching the area will see it." },
+      { title: "Leave any time", text: "Open the group and tap “Leave the group”. Its area is removed from your alerts." },
+    ],
+  },
+  // src/lib/watch.js, state/AlertsProvider.jsx
+  watch: {
+    title: "Watching other places",
+    summary: "Get alerts for places you care about, not only where you are.",
+    tone: "green",
+    steps: [
+      { title: "Up to 4 places", text: "Your home, your child's school, your parents' town. Major roads and groups you joined count too." },
+      { title: "How far it reaches", text: "The app sets a distance around each place and shows it next to the name. For a group, whoever started it chose the distance." },
+      { title: "What you get", text: "High and Critical reports there show in Alerts. If phone notifications are on, they reach your phone too." },
+      { title: "They follow your account", text: "When you're signed in, your places are on every phone you sign in on." },
+    ],
+  },
+  // src/lib/heldRule.js, components/StillHeld.jsx
+  held: {
+    title: "What “Still held” means",
+    summary: "Some kidnappings last weeks. The report stays open until people are back.",
+    tone: "violet",
+    steps: [
+      { title: "The first 3 days", text: "A kidnapping is an urgent report like any other." },
+      { title: "After that", text: "If people are still held, the report shows the day and how many, like “Day 12 · 3 still held”. It stays on the map without sending urgent alerts." },
+      { title: "The number follows the news", text: "When the news says some were rescued, released or escaped, the number goes down." },
+      { title: "When it closes", text: "When everyone is back, or an admin closes it. It also closes after 90 days without news, or 30 days if the news never said how many were taken." },
+    ],
+  },
 };
