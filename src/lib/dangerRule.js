@@ -2,7 +2,9 @@
 // frightened for nothing. Plain functions, so they can be tested and used by the news runner too.
 //   - only incidents that matter to a traveller: crashes, kidnappings, robberies, attacks, tanker fires, floods
 //   - only from the news, or checked: verified, or confirmed by someone; nothing people say is false
-//   - by when it happened, not when it was told; old stories without a date are left out
+//   - by when it happened, not when it was told. When the news didn't say, only a fresh report counts, by the
+//     day it was published: never a past incident, a follow-up (arrests, rescues, court, families) or an appeal
+//   - it must name the road, or be in a town on it and clearly about traffic or travellers
 //   - a report that names another road counts only there, even in a town both roads pass
 //   - two reports of the same kind close in time and place count once
 import { ROADS, onRoad, roadNamed } from "./roadRule.js";
@@ -37,7 +39,15 @@ function counts(r) {
   if (r.status !== "verified" && flags > 0 && flags >= yes) return false;
   return r.status === "verified" || r.reporterKind === "news" || yes >= 1;
 }
-const when = (r) => ms(r.incidentAt) || (r.source?.record ? 0 : ms(r.createdAt));
+// The runner saves the publishing time as incidentAt when a story gives no date, with precision "unknown".
+export const dateKnown = (r) => (r.reporterKind === "news" ? ["time", "part", "day"].includes(r.incidentPrecision) : true);
+const FOLLOW_UP = /\b(?:arrest\w*|arraign\w*|court|jail\w*|sentenc\w*|suspects?|trial|rescue[sd]?|freed|free|regain\w*|releas\w*|escape[sd]?|victims? recount\w*|recounts?|how (?:i|we|\w+ (?:was|were)|gunmen|bandits)|ransom|demands?|appeals?|begs?|urges?|condemns?|mourns?|bur(?:y|ied|ial)|visits?|months?|years?|anniversary|remember\w*|commissions?|deploys?|blames?|probes?|investigat\w*|lament\w*|calls? for|vows?|orders?|identif\w*)\b/i;
+function when(r) {
+  if (dateKnown(r)) return ms(r.incidentAt) || ms(r.createdAt);
+  if (r.source?.record || FOLLOW_UP.test(text(r))) return 0;
+  return ms(r.incidentAt) || ms(r.createdAt);
+}
+const TRAFFIC = /\b(?:highways?|express(?:way)?|roads?|route|motorists?|travell?ers?|passengers?|commuters?|bus(?:es)?|trucks?|trailers?|tankers?|lorr(?:y|ies)|drivers?|convoy|checkpoint|collision|head-on|auto ?crash|overturn\w*|somersault\w*)\b/i;
 
 // Two spellings of one town.
 const ONE = { shagamu: "Sagamu", ogbomosho: "Ogbomoso", kateri: "Katari", "9th mile": "Ninth Mile", "redemption camp": "Redemption City", kotonkarfe: "Koton Karfe" };
@@ -50,15 +60,16 @@ export function townOf(r, road) {
   return t ? ONE[t.toLowerCase()] || t.replace(/-/g, " ") : null;
 }
 
-// { total, kinds: [{ kind, count }], spot: { name, count } | null, reports (newest first), serious }
+// { total, week (in the past 7 days), kinds: [{ kind, count }], spot: { name, count } | null, reports (newest first), serious }
 export function dangerOn(reports, road, now = Date.now()) {
   const area = { kind: "road", road: road.id };
+  const nearOnly = (r) => !roadNamed(r, road) && !TRAFFIC.test(text(r));
   const elsewhere = (r) => !roadNamed(r, road) && ROADS.some((x) => x !== road && roadNamed(r, x));
   const found = [];
   for (const r of reports) {
     const kind = dangerKind(r);
     const at = when(r);
-    if (!kind || !counts(r) || !at || at < now - DANGER_DAYS * DAY || at > now + HOUR || !onRoad(r, area) || elsewhere(r)) continue;
+    if (!kind || !counts(r) || !at || at < now - DANGER_DAYS * DAY || at > now + HOUR || !onRoad(r, area) || nearOnly(r) || elsewhere(r)) continue;
     found.push({ r, kind, at, town: townOf(r, road) });
   }
   found.sort((a, b) => b.at - a.at);
@@ -72,7 +83,7 @@ export function dangerOn(reports, road, now = Date.now()) {
   const kinds = tally("kind").map(([kind, count]) => ({ kind, count }));
   const [spot] = tally("town");
   const people = kinds.filter((k) => ["kidnap", "robbery", "attack"].includes(k.kind)).reduce((n, k) => n + k.count, 0);
-  return { total: once.length, kinds, spot: spot && spot[1] >= SPOT ? { name: spot[0], count: spot[1] } : null, reports: once.map((x) => x.r), serious: people >= MANY_ATTACKS };
+  return { total: once.length, week: once.filter((x) => x.at > now - 7 * DAY).length, kinds, spot: spot && spot[1] >= SPOT ? { name: spot[0], count: spot[1] } : null, reports: once.map((x) => x.r), serious: people >= MANY_ATTACKS };
 }
 export const isDangerous = (d) => d.total >= MANY || d.serious;
 

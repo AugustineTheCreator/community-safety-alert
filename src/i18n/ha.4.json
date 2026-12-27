@@ -93,5 +93,13 @@
 "For estates, schools, churches and markets": "Don unguwanni, makarantu, coci-coci da kasuwanni",
 "My groups": "Ƙungiyoyina",
 "Start or join one": "Fara ko shiga ɗaya",
-"Groups you start or join, and missing persons you post.": "Ƙungiyoyin da ka fara ko ka shiga, da waɗanda suka ɓace da ka wallafa."
+"Groups you start or join, and missing persons you post.": "Ƙungiyoyin da ka fara ko ka shiga, da waɗanda suka ɓace da ka wallafa.",
+"{0} in the past 7 days": "{0} cikin kwanaki 7 da suka wuce",
+"None in the past 7 days": "Babu cikin kwanaki 7 da suka wuce",
+"What counts here": "Abin da ake ƙirgawa a nan",
+"It happened in the past 30 days. If the news didn't give a day, we use the day it was published, and only for fresh news.": "Ya faru cikin kwanaki 30 da suka wuce. Idan labarin bai faɗi rana ba, muna amfani da ranar da aka wallafa, kuma don sabon labari kaɗai.",
+"It names this road, or it was in a town on the road and involved traffic or travellers.": "Ya ambaci wannan hanya, ko ya faru a garin da ke kan hanyar kuma ya shafi ababen hawa ko matafiya.",
+"It's a crash, kidnapping, robbery, attack, tanker fire or flood.": "Haɗarin mota ne, garkuwa da mutane, fashi, hari, gobarar tanka ko ambaliya.",
+"It came from the news, or someone checked or confirmed it. Reports marked false don't count.": "Ya fito daga labarai, ko wani ya duba ko ya tabbatar. Rahotannin da aka ce ƙarya ne ba a ƙirga su.",
+"The same incident told twice counts once. Old cases, arrests and court stories don't count.": "Abu ɗaya da aka faɗa sau biyu ana ƙirga shi sau ɗaya. Ba a ƙirga tsofaffin abubuwa, kamu da labaran kotu."
 }
