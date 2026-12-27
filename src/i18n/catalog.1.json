@@ -1600,8 +1600,7 @@
  {
   "en": "How it works",
   "where": [
-   "pages/ReportDetailPage",
-   "pages/AlertsPage"
+   "pages/ReportDetailPage"
   ]
  },
  {
@@ -2441,12 +2440,6 @@
   ]
  },
  {
-  "en": "For High and Critical reports in the areas you watch. They can arrive up to 30 minutes after a report.",
-  "where": [
-   "pages/AlertsPage"
-  ]
- },
- {
   "en": "What you'll get",
   "where": [
    "pages/AlertsPage"
@@ -2483,19 +2476,7 @@
   ]
  },
  {
-  "en": "The day's reports in the areas you watch, in one notification.",
-  "where": [
-   "pages/AlertsPage"
-  ]
- },
- {
   "en": "Weekly summary on Sundays",
-  "where": [
-   "pages/AlertsPage"
-  ]
- },
- {
-  "en": "How the week was in the areas you watch, on Sunday evening.",
   "where": [
    "pages/AlertsPage"
   ]
@@ -2507,7 +2488,7 @@
   ]
  },
  {
-  "en": "Nothing at night except critical reports near you. The rest comes in one message in the morning.",
+  "en": "Only critical reports near you come through.",
   "where": [
    "pages/AlertsPage"
   ]
@@ -2550,7 +2531,49 @@
   ]
  },
  {
-  "en": "Urgent reports and warnings for the areas you watch",
+  "en": "Alert settings",
+  "where": [
+   "pages/AlertsPage"
+  ]
+ },
+ {
+  "en": "Add an area",
+  "where": [
+   "pages/AlertsPage"
+  ]
+ },
+ {
+  "en": "Phone notifications are off",
+  "where": [
+   "pages/AlertsPage"
+  ]
+ },
+ {
+  "en": "Near any of these?",
+  "where": [
+   "pages/AlertsPage"
+  ]
+ },
+ {
+  "en": "Nothing new",
+  "where": [
+   "pages/AlertsPage"
+  ]
+ },
+ {
+  "en": "No urgent reports in the areas you watch.",
+  "where": [
+   "pages/AlertsPage"
+  ]
+ },
+ {
+  "en": "Add an area to get alerts for it.",
+  "where": [
+   "pages/AlertsPage"
+  ]
+ },
+ {
+  "en": "New since your last visit",
   "where": [
    "pages/AlertsPage"
   ]
@@ -2587,54 +2610,6 @@
  },
  {
   "en": "Add road",
-  "where": [
-   "pages/AlertsPage"
-  ]
- },
- {
-  "en": "High and Critical reports · what changed on them · weather warnings · your own reports",
-  "where": [
-   "pages/AlertsPage"
-  ]
- },
- {
-  "en": "Urgent reports where you watch",
-  "where": [
-   "pages/AlertsPage"
-  ]
- },
- {
-  "en": "Near any of these? Let your family and friends know you're okay.",
-  "where": [
-   "pages/AlertsPage"
-  ]
- },
- {
-  "en": "It writes a short “I'm okay” message for you to send on WhatsApp or SMS to the people you save.",
-  "where": [
-   "pages/AlertsPage"
-  ]
- },
- {
-  "en": "Nothing new",
-  "where": [
-   "pages/AlertsPage"
-  ]
- },
- {
-  "en": "No urgent reports in the areas you watch.",
-  "where": [
-   "pages/AlertsPage"
-  ]
- },
- {
-  "en": "Add an area to get alerts for it.",
-  "where": [
-   "pages/AlertsPage"
-  ]
- },
- {
-  "en": "New since your last visit",
   "where": [
    "pages/AlertsPage"
   ]
@@ -3808,6 +3783,18 @@
  },
  {
   "en": "Add someone",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "Add the people you'd tell",
+  "where": [
+   "components/ImSafeSheet"
+  ]
+ },
+ {
+  "en": "Other apps",
   "where": [
    "components/ImSafeSheet"
   ]
