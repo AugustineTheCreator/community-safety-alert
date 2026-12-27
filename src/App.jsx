@@ -34,6 +34,9 @@ const ReportSentPage = lazy(() => import("./pages/report/ReportSentPage"));
 const ReportDetailPage = lazy(loadReport);
 const AccountPage = lazy(() => import("./pages/AccountPage"));
 const SignInPage = lazy(() => import("./pages/SignInPage"));
+const MissingPage = lazy(() => import("./pages/MissingPage"));
+const MissingFormPage = lazy(() => import("./pages/MissingFormPage"));
+const MissingPersonPage = lazy(() => import("./pages/MissingPersonPage"));
 const AdminDashboard = lazy(() => import("./components/AdminDashboard"));
 
 // The tab bar shows on the four tabs and the all-reports list, nowhere else.
@@ -86,6 +89,9 @@ function Shell() {
           <Route path="/quick" element={<QuickReportPage />} />
           <Route path="/sent/:id" element={<ReportSentPage />} />
           <Route path="/report/:id" element={<ReportDetailPage />} />
+          <Route path="/missing" element={<MissingPage />} />
+          <Route path="/missing/new" element={<MissingFormPage />} />
+          <Route path="/missing/:id" element={<MissingPersonPage />} />
           <Route path="/account" element={<AccountPage />} />
           <Route path="/signin" element={<SignInPage />} />
           <Route path="/admin" element={<AdminDashboard />} />

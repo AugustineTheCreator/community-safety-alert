@@ -18,6 +18,7 @@ import EmergencyCard from "../components/home/EmergencyCard";
 import WeatherCard from "../components/home/WeatherCard";
 import SeasonCard from "../components/home/SeasonCard";
 import TripCard from "../components/home/TripCard";
+import MissingCard from "../components/home/MissingCard";
 import WeekCard from "../components/home/WeekCard";
 import { weekCardDay } from "../lib/weekRule";
 import { SeasonStrip } from "../components/shell/SeasonArt";
@@ -324,6 +325,7 @@ function Home() {
       <InstallStrip />
       <EmergencyCard area={area} />
       <TripCard />
+      <MissingCard area={area} />
       <WeatherCard area={area} />
       {urgentBanner}
       <SeasonCard />
@@ -409,6 +411,7 @@ function DesktopHome({ season, area, local, active, urgent, status, searching, s
           {urgentBanner}
           {safeSheet}
           <TripCard />
+          <MissingCard area={area} />
           <SeasonCard />
           {status === "loading" && <ListSkeleton rows={6} text={tr("Loading reports…")} />}
           {status === "error" && <Message kind="error">{tr("Reports can't be loaded right now. Check your connection.")}</Message>}

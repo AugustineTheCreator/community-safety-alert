@@ -1,5 +1,5 @@
 // How this visit started, read once when the app opens (for the admin stats), and the
-// shared-link redirect: ?r=<id> opens that report.
+// shared-link redirect: ?r=<id> opens that report, ?m=<id> a missing person.
 //   share    opened from a shared report link (?r=)
 //   invite   opened from an "Invite people" link (?s=invite)
 //   app      opened from the installed app's icon (?source=app)
@@ -10,7 +10,8 @@ const IDS = /^[A-Za-z0-9_-]{1,64}$/;
 
 export function readLaunch() {
   const params = new URLSearchParams(window.location.search);
-  const r = params.get("r");
+  const m = params.get("m");
+  const r = params.get("r") || m;
   let source = "direct";
   if (r) source = "share";
   else if (params.get("s") === "invite") source = "invite";
@@ -22,9 +23,10 @@ export function readLaunch() {
   }
   // Open the shared report directly (before the app draws, so the welcome screen is skipped).
   if (r && IDS.test(r)) {
-    window.history.replaceState(null, "", `${import.meta.env.BASE_URL}report/${r}`);
+    window.history.replaceState(null, "", `${import.meta.env.BASE_URL}${m === r ? "missing" : "report"}/${r}`);
   } else if (r || params.get("s")) {
     params.delete("r");
+    params.delete("m");
     params.delete("s");
     const q = params.toString();
     window.history.replaceState(null, "", `${window.location.pathname}${q ? `?${q}` : ""}`);

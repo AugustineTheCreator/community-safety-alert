@@ -1,259 +1,5 @@
 [
  {
-  "en": "Copied",
-  "where": [
-   "components/ImSafeSheet",
-   "components/ShareSheet"
-  ]
- },
- {
-  "en": "Copy message",
-  "where": [
-   "components/ImSafeSheet"
-  ]
- },
- {
-  "en": "{0} The app never sends anything for you; your WhatsApp or SMS app opens with the message ready.",
-  "where": [
-   "components/ImSafeSheet"
-  ]
- },
- {
-  "en": "As a guest, names and numbers stay on this phone only. Sign in to have them on every phone you use.",
-  "where": [
-   "components/ImSafeSheet"
-  ]
- },
- {
-  "en": "Saved privately to your account, so they're on every phone you sign in on. Only you can see them.",
-  "where": [
-   "components/ImSafeSheet"
-  ]
- },
- {
-  "en": "Install Safety Alert",
-  "where": [
-   "components/InstallPrompt"
-  ]
- },
- {
-  "en": "Free. No app store needed.",
-  "where": [
-   "components/InstallPrompt"
-  ]
- },
- {
-  "en": "Open it in one tap from your Home Screen. It works on slow networks and shows the last reports even offline.",
-  "where": [
-   "components/InstallPrompt"
-  ]
- },
- {
-  "en": "It's already installed on this phone.",
-  "where": [
-   "components/InstallPrompt"
-  ]
- },
- {
-  "en": "Install app",
-  "where": [
-   "components/InstallPrompt"
-  ]
- },
- {
-  "en": "On iPhone, in Safari:",
-  "where": [
-   "components/InstallPrompt"
-  ]
- },
- {
-  "en": "Tap",
-  "where": [
-   "components/InstallPrompt"
-  ]
- },
- {
-  "en": "{0} at the bottom of the screen.",
-  "where": [
-   "components/InstallPrompt"
-  ]
- },
- {
-  "en": "Choose",
-  "where": [
-   "components/InstallPrompt"
-  ]
- },
- {
-  "en": "Add to Home Screen",
-  "where": [
-   "components/InstallPrompt"
-  ]
- },
- {
-  "en": "Tap {0} in the top corner.",
-  "where": [
-   "components/InstallPrompt"
-  ]
- },
- {
-  "en": "Add",
-  "where": [
-   "components/InstallPrompt"
-  ]
- },
- {
-  "en": "On Android, in Chrome:",
-  "where": [
-   "components/InstallPrompt"
-  ]
- },
- {
-  "en": "the menu",
-  "where": [
-   "components/InstallPrompt"
-  ]
- },
- {
-  "en": "at the top right.",
-  "where": [
-   "components/InstallPrompt"
-  ]
- },
- {
-  "en": "Choose {0} or {1}.",
-  "where": [
-   "components/InstallPrompt"
-  ]
- },
- {
-  "en": "Add to Home screen",
-  "where": [
-   "components/InstallPrompt"
-  ]
- },
- {
-  "en": "Tap {0}.",
-  "where": [
-   "components/InstallPrompt"
-  ]
- },
- {
-  "en": "Install",
-  "where": [
-   "components/InstallPrompt"
-  ]
- },
- {
-  "en": "Add Safety Alert to your Home Screen",
-  "where": [
-   "components/InstallPrompt"
-  ]
- },
- {
-  "en": "The app's words change straight away. Reports people write stay in the language they were written in.",
-  "where": [
-   "components/LanguageSheet"
-  ]
- },
- {
-  "en": "This language is in Beta: some words may be wrong or sound unnatural. If you speak it well, please help correct it.",
-  "where": [
-   "components/LanguageSheet"
-  ]
- },
- {
-  "en": "Spot a word that sounds wrong? You can help correct it.",
-  "where": [
-   "components/LanguageSheet"
-  ]
- },
- {
-  "en": "Download the words to correct",
-  "where": [
-   "components/LanguageSheet"
-  ]
- },
- {
-  "en": "A spreadsheet with every line in English and in this language. Fill in the last column where it's wrong, then send the file to the app's team.",
-  "where": [
-   "components/LanguageSheet"
-  ]
- },
- {
-  "en": "Verified",
-  "where": [
-   "components/ReportRow",
-   "constants/categories"
-  ]
- },
- {
-  "en": "On record",
-  "where": [
-   "components/ReportRow"
-  ]
- },
- {
-  "en": "In the news",
-  "where": [
-   "components/ReportRow"
-  ]
- },
- {
-  "en": "· {0} confirmed",
-  "where": [
-   "components/ReportRow"
-  ]
- },
- {
-  "en": "Picture: an urgent report near you, you tap I'm safe, and your people hear you're okay",
-  "where": [
-   "components/SafeExplainer"
-  ]
- },
- {
-  "en": "Fire near Ikeja · 5 min ago",
-  "where": [
-   "components/SafeExplainer"
-  ]
- },
- {
-  "en": "To Mum · on WhatsApp",
-  "where": [
-   "components/SafeExplainer"
-  ]
- },
- {
-  "en": "I'm safe. There's a report of fire near Ikeja (5 min ago), but I'm okay.{0}",
-  "where": [
-   "components/SafeExplainer"
-  ]
- },
- {
-  "en": "now",
-  "where": [
-   "components/SafeExplainer"
-  ]
- },
- {
-  "en": "One tap writes it. You choose who gets it and press send.",
-  "where": [
-   "components/SafeExplainer"
-  ]
- },
- {
-  "en": "Picture saved. Post it to your WhatsApp Status or anywhere else.",
-  "where": [
-   "components/ShareSheet"
-  ]
- },
- {
-  "en": "Picture of the report that can be shared",
-  "where": [
-   "components/ShareSheet"
-  ]
- },
- {
   "en": "Picture inviting people to the app",
   "where": [
    "components/ShareSheet"
@@ -340,7 +86,8 @@
  {
   "en": "Still missing",
   "where": [
-   "components/StillHeld"
+   "components/StillHeld",
+   "pages/MissingPersonPage"
   ]
  },
  {
@@ -1982,6 +1729,13 @@
   ]
  },
  {
+  "en": "Last seen: {0}",
+  "where": [
+   "lib/missingText",
+   "pages/MissingPersonPage"
+  ]
+ },
+ {
   "en": "Remove the phone number. Reports are public, so numbers can be misused. Tell people to call 112 instead.",
   "where": [
    "lib/moderationRules"
@@ -3593,6 +3347,549 @@
   "en": "Theft",
   "where": [
    "lib/whatRule"
+  ]
+ },
+ {
+  "en": "That picture couldn't be opened. Try another one.",
+  "where": [
+   "pages/MissingFormPage"
+  ]
+ },
+ {
+  "en": "Your account can't post right now.",
+  "where": [
+   "pages/MissingFormPage"
+  ]
+ },
+ {
+  "en": "Add the person's name.",
+  "where": [
+   "pages/MissingFormPage"
+  ]
+ },
+ {
+  "en": "Add their age. A guess is fine.",
+  "where": [
+   "pages/MissingFormPage"
+  ]
+ },
+ {
+  "en": "Add the day they were last seen.",
+  "where": [
+   "pages/MissingFormPage"
+  ]
+ },
+ {
+  "en": "The time they were last seen can't be in the future.",
+  "where": [
+   "pages/MissingFormPage"
+  ]
+ },
+ {
+  "en": "Add the place they were last seen.",
+  "where": [
+   "pages/MissingFormPage"
+  ]
+ },
+ {
+  "en": "Describe them: clothes, height, anything people would notice.",
+  "where": [
+   "pages/MissingFormPage"
+  ]
+ },
+ {
+  "en": "Say how you know them.",
+  "where": [
+   "pages/MissingFormPage"
+  ]
+ },
+ {
+  "en": "Add a phone number that works.",
+  "where": [
+   "pages/MissingFormPage"
+  ]
+ },
+ {
+  "en": "Tick the box to confirm.",
+  "where": [
+   "pages/MissingFormPage"
+  ]
+ },
+ {
+  "en": "You can post one missing person a day. If you haven't posted today, please try again in a few minutes.",
+  "where": [
+   "pages/MissingFormPage"
+  ]
+ },
+ {
+  "en": "It wasn't sent. Check your connection and try again.",
+  "where": [
+   "pages/MissingFormPage",
+   "pages/MissingPersonPage"
+  ]
+ },
+ {
+  "en": "Tell the police first. You don't have to wait 24 hours.",
+  "where": [
+   "pages/MissingFormPage"
+  ]
+ },
+ {
+  "en": "Who is missing?",
+  "where": [
+   "pages/MissingFormPage"
+  ]
+ },
+ {
+  "en": "The photo you chose",
+  "where": [
+   "pages/MissingFormPage"
+  ]
+ },
+ {
+  "en": "Remove the photo",
+  "where": [
+   "pages/MissingFormPage"
+  ]
+ },
+ {
+  "en": "Photo",
+  "where": [
+   "pages/MissingFormPage"
+  ]
+ },
+ {
+  "en": "Change the photo",
+  "where": [
+   "pages/MissingFormPage"
+  ]
+ },
+ {
+  "en": "Add a photo",
+  "where": [
+   "pages/MissingFormPage"
+  ]
+ },
+ {
+  "en": "A clear, recent one of the face.",
+  "where": [
+   "pages/MissingFormPage"
+  ]
+ },
+ {
+  "en": "Age",
+  "where": [
+   "pages/MissingFormPage"
+  ]
+ },
+ {
+  "en": "Sex",
+  "where": [
+   "pages/MissingFormPage"
+  ]
+ },
+ {
+  "en": "Choose…",
+  "where": [
+   "pages/MissingFormPage"
+  ]
+ },
+ {
+  "en": "Female",
+  "where": [
+   "pages/MissingFormPage",
+   "pages/MissingPersonPage"
+  ]
+ },
+ {
+  "en": "Male",
+  "where": [
+   "pages/MissingFormPage",
+   "pages/MissingPersonPage"
+  ]
+ },
+ {
+  "en": "What people should look for",
+  "where": [
+   "pages/MissingFormPage"
+  ]
+ },
+ {
+  "en": "Clothes, height, marks, languages, any illness people should know about",
+  "where": [
+   "pages/MissingFormPage"
+  ]
+ },
+ {
+  "en": "When and where were they last seen?",
+  "where": [
+   "pages/MissingFormPage"
+  ]
+ },
+ {
+  "en": "Day",
+  "where": [
+   "pages/MissingFormPage"
+  ]
+ },
+ {
+  "en": "Time (if known)",
+  "where": [
+   "pages/MissingFormPage"
+  ]
+ },
+ {
+  "en": "About you",
+  "where": [
+   "pages/MissingFormPage"
+  ]
+ },
+ {
+  "en": "How do you know them?",
+  "where": [
+   "pages/MissingFormPage"
+  ]
+ },
+ {
+  "en": "Only our admin sees this.",
+  "where": [
+   "pages/MissingFormPage"
+  ]
+ },
+ {
+  "en": "Mother, brother, teacher…",
+  "where": [
+   "pages/MissingFormPage"
+  ]
+ },
+ {
+  "en": "Your phone number",
+  "where": [
+   "pages/MissingFormPage"
+  ]
+ },
+ {
+  "en": "Everyone will see it. Some callers may lie and ask for money.",
+  "where": [
+   "pages/MissingFormPage"
+  ]
+ },
+ {
+  "en": "Only our admin sees this. People send you what they know through the app.",
+  "where": [
+   "pages/MissingFormPage"
+  ]
+ },
+ {
+  "en": "Show my number so people can call me",
+  "where": [
+   "pages/MissingFormPage"
+  ]
+ },
+ {
+  "en": "Police station you told (if any)",
+  "where": [
+   "pages/MissingFormPage"
+  ]
+ },
+ {
+  "en": "It helps us approve your post faster.",
+  "where": [
+   "pages/MissingFormPage"
+  ]
+ },
+ {
+  "en": "This is true, and I'm allowed to share this person's details and photo.",
+  "where": [
+   "pages/MissingFormPage"
+  ]
+ },
+ {
+  "en": "Send for approval",
+  "where": [
+   "pages/MissingFormPage"
+  ]
+ },
+ {
+  "en": "An admin checks every post before anyone sees it.",
+  "where": [
+   "pages/MissingFormPage"
+  ]
+ },
+ {
+  "en": "Post a missing person",
+  "where": [
+   "pages/MissingPage"
+  ]
+ },
+ {
+  "en": "This can't be loaded right now. Check your connection.",
+  "where": [
+   "pages/MissingPage"
+  ]
+ },
+ {
+  "en": "Your posts",
+  "where": [
+   "pages/MissingPage"
+  ]
+ },
+ {
+  "en": "Nobody is posted as missing",
+  "where": [
+   "pages/MissingPage"
+  ]
+ },
+ {
+  "en": "If someone you know is missing, tell the police straight away, then post them here.",
+  "where": [
+   "pages/MissingPage"
+  ]
+ },
+ {
+  "en": "Write what you know first.",
+  "where": [
+   "pages/MissingPersonPage"
+  ]
+ },
+ {
+  "en": "That phone number doesn't look right.",
+  "where": [
+   "pages/MissingPersonPage"
+  ]
+ },
+ {
+  "en": "You've already sent information about this person. For anything new, call 112.",
+  "where": [
+   "pages/MissingPersonPage"
+  ]
+ },
+ {
+  "en": "Sent. Thank you.",
+  "where": [
+   "pages/MissingPersonPage"
+  ]
+ },
+ {
+  "en": "What do you know?",
+  "where": [
+   "pages/MissingPersonPage"
+  ]
+ },
+ {
+  "en": "The family and our admin can read it. If the person is in front of you now, call 112 too.",
+  "where": [
+   "pages/MissingPersonPage"
+  ]
+ },
+ {
+  "en": "Only the family and our admin will read this.",
+  "where": [
+   "pages/MissingPersonPage"
+  ]
+ },
+ {
+  "en": "Where and when you saw them, who they were with",
+  "where": [
+   "pages/MissingPersonPage"
+  ]
+ },
+ {
+  "en": "Your phone number (if you want them to call you)",
+  "where": [
+   "pages/MissingPersonPage"
+  ]
+ },
+ {
+  "en": "Send",
+  "where": [
+   "pages/MissingPersonPage"
+  ]
+ },
+ {
+  "en": "What people sent",
+  "where": [
+   "pages/MissingPersonPage"
+  ]
+ },
+ {
+  "en": "Never pay anyone who says they have found them. Ask for proof, meet with the police, and don't go alone.",
+  "where": [
+   "pages/MissingPersonPage"
+  ]
+ },
+ {
+  "en": "Nothing yet. You'll get a notification when someone sends something.",
+  "where": [
+   "pages/MissingPersonPage"
+  ]
+ },
+ {
+  "en": "This post has been taken down",
+  "where": [
+   "pages/MissingPersonPage"
+  ]
+ },
+ {
+  "en": "The person may have been found, or the family removed it.",
+  "where": [
+   "pages/MissingPersonPage"
+  ]
+ },
+ {
+  "en": "See who is missing now",
+  "where": [
+   "pages/MissingPersonPage"
+  ]
+ },
+ {
+  "en": "That didn't work. Check your connection and try again.",
+  "where": [
+   "pages/MissingPersonPage"
+  ]
+ },
+ {
+  "en": "Missing: {0}",
+  "where": [
+   "pages/MissingPersonPage"
+  ]
+ },
+ {
+  "en": "If you've seen them, call 112 or send what you know here:",
+  "where": [
+   "pages/MissingPersonPage"
+  ]
+ },
+ {
+  "en": "MISSING",
+  "where": [
+   "pages/MissingPersonPage"
+  ]
+ },
+ {
+  "en": "Seen them? Call 112 or {0}",
+  "where": [
+   "pages/MissingPersonPage"
+  ]
+ },
+ {
+  "en": "Seen them? Call 112",
+  "where": [
+   "pages/MissingPersonPage"
+  ]
+ },
+ {
+  "en": "Waiting for approval. Only you and our admin can see this. We'll notify you when it's live.",
+  "where": [
+   "pages/MissingPersonPage"
+  ]
+ },
+ {
+  "en": "This post wasn't approved: {0}",
+  "where": [
+   "pages/MissingPersonPage"
+  ]
+ },
+ {
+  "en": "This post wasn't approved.",
+  "where": [
+   "pages/MissingPersonPage"
+  ]
+ },
+ {
+  "en": "Thank you to everyone who looked out and shared.",
+  "where": [
+   "pages/MissingPersonPage"
+  ]
+ },
+ {
+  "en": "Photo of {0}",
+  "where": [
+   "pages/MissingPersonPage"
+  ]
+ },
+ {
+  "en": "Reported to the police: {0}",
+  "where": [
+   "pages/MissingPersonPage"
+  ]
+ },
+ {
+  "en": "I have information",
+  "where": [
+   "pages/MissingPersonPage"
+  ]
+ },
+ {
+  "en": "Call the family",
+  "where": [
+   "pages/MissingPersonPage"
+  ]
+ },
+ {
+  "en": "Share as picture",
+  "where": [
+   "pages/MissingPersonPage"
+  ]
+ },
+ {
+  "en": "If you see them, stay calm, keep them in sight if it's safe, and call 112. Don't chase or hold them.",
+  "where": [
+   "pages/MissingPersonPage"
+  ]
+ },
+ {
+  "en": "It's been a while. Is {0} still missing? Without an answer, this post is taken down after 90 days.",
+  "where": [
+   "pages/MissingPersonPage"
+  ]
+ },
+ {
+  "en": "Thank you. The post stays up.",
+  "where": [
+   "pages/MissingPersonPage"
+  ]
+ },
+ {
+  "en": "They've been found",
+  "where": [
+   "pages/MissingPersonPage"
+  ]
+ },
+ {
+  "en": "The photo is deleted straight away, and people nearby are told.",
+  "where": [
+   "pages/MissingPersonPage"
+  ]
+ },
+ {
+  "en": "{0} message",
+  "where": [
+   "pages/MissingPersonPage"
+  ]
+ },
+ {
+  "en": "{0} messages",
+  "where": [
+   "pages/MissingPersonPage"
+  ]
+ },
+ {
+  "en": "Take this post down",
+  "where": [
+   "pages/MissingPersonPage"
+  ]
+ },
+ {
+  "en": "Yes, delete it",
+  "where": [
+   "pages/MissingPersonPage"
+  ]
+ },
+ {
+  "en": "Deleting…",
+  "where": [
+   "pages/MissingPersonPage"
   ]
  },
  {
