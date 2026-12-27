@@ -324,5 +324,12 @@
 "Ask us": "Tambaye mu",
 "Want to see, correct or remove something about you? Write to us.": "Kana son gani, gyara ko cire wani abu game da kai? Rubuto mana.",
 "If you're not happy with our answer, you can complain to the Nigeria Data Protection Commission (NDPC).": "Idan ba ka gamsu da amsarmu ba, za ka iya kai ƙara ga Nigeria Data Protection Commission (NDPC).",
-"Last changed: {0}": "An canza na ƙarshe: {0}"
+"Last changed: {0}": "An canza na ƙarshe: {0}",
+"To make it exact:": "Don ya zama daidai:",
+"open Settings, then Privacy & Security, Location Services, Safari Websites (or your browser), and turn on Precise Location. Then try again.": "buɗe Settings, sannan Privacy & Security, Location Services, Safari Websites (ko burauzarka), ka kunna Precise Location. Sannan ka sake gwadawa.",
+"open your phone's Settings, then Apps, your browser, Permissions, Location, and turn on “Use precise location”. Turn on Wi-Fi too. Then try again.": "buɗe Settings na wayarka, sannan Apps, burauzarka, Permissions, Location, ka kunna “Use precise location”. Kunna Wi-Fi ma. Sannan ka sake gwadawa.",
+"Your phone only knows roughly where you are, within about {0}.": "Wayarka ta san kusan inda kake ne kawai, cikin kusan {0}.",
+"You're somewhere inside the circle. Drag the pin to the exact spot.": "Kana wani wuri a cikin da'irar. Ja alamar zuwa ainihin wurin.",
+"Only roughly here, within about {0}": "Kusan nan ne kawai, cikin kusan {0}",
+"Tap Change and put the pin on the exact spot, if you can.": "Danna Canza ka sa alamar a ainihin wurin, idan za ka iya."
 }
