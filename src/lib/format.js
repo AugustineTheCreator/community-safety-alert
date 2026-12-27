@@ -28,5 +28,5 @@ export function timeAgo(ts) {
   const days = Math.round(hours / 24);
   if (days === 1) return tr("Yesterday");
   if (days < 7) return tr("{0} days ago", days);
-  return ts.toDate().toLocaleDateString();
+  return new Date(ts.toMillis()).toLocaleDateString(); // some callers only have the time in ms
 }
