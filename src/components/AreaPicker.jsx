@@ -66,7 +66,7 @@ export default function AreaPicker({ onChoose, submitLabel = "Save my area" }) {
         {locating ? <Loader2 size={18} className="animate-spin" aria-hidden="true" /> : <LocateFixed size={18} aria-hidden="true" />}
         {locating ? tr("Finding you…") : tr("Use my current location")}
       </button>
-      <p className="text-xs text-gray-500 -mt-2 text-center">{tr("Your location is saved only on this device.")}</p>
+      <p className="text-xs text-gray-500 -mt-2 text-center">{tr("Your exact location stays on this device. We only save roughly where it is (about 1 km).")}</p>
       <div className="flex items-center gap-3 text-xs uppercase tracking-wide text-gray-400">
         {tr("{0}or choose a place{1}", <span className="h-px flex-1 bg-gray-200" />, <span className="h-px flex-1 bg-gray-200" />)}
       </div>

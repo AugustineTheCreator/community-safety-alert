@@ -7,14 +7,16 @@
 //      active people, devices, where they are, new accounts, reports and shares;
 //   3. deletes activity records older than 90 days (their totals live on in daily/{day});
 //   4. tells the admins if the news runner has stopped;
-//   5. records how the run went in meta/nightly.
-// It only ever writes accounts, daily, meta and deletes old activity. It never changes
-// reports or anyone's data. It needs the FIREBASE_SERVICE_ACCOUNT secret; without it, it stops.
+//   5. records how the run went in meta/nightly;
+//   6. makes a safety copy of the database (backup.js) and the list behind "Check a place" (history.js).
+// It never changes reports or anyone's data. It needs the FIREBASE_SERVICE_ACCOUNT secret; without it, it stops.
 import { cert, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { FieldValue, getFirestore, Timestamp } from "firebase-admin/firestore";
 import { getMessaging } from "firebase-admin/messaging";
 import { checkStopped } from "../news/health.js";
+import { backupOnce } from "./backup.js";
+import { historyOnce } from "./history.js";
 import { addDays, dayOf, dayStartMs, daysBetween, summarizeDay } from "../../src/lib/dailyStats.js";
 
 const KEEP_ACTIVITY_DAYS = 90;
@@ -174,6 +176,15 @@ try {
     error: null,
   });
   log("done");
+  // After the totals, so a problem here never stops them. How it went is shown in Admin → Settings → Backups.
+  try {
+    const copy = await backupOnce({ db, Timestamp, log });
+    if (!copy.skipped) await historyOnce({ db, Timestamp, incidents: copy.incidents, log });
+    await db.doc("meta/backup").set({ ok: true, at: FieldValue.serverTimestamp(), skipped: Boolean(copy.skipped), error: null });
+  } catch (err) {
+    console.error("Backup failed:", err);
+    await db.doc("meta/backup").set({ ok: false, at: FieldValue.serverTimestamp(), error: String(err?.message || err).slice(0, 300) }, { merge: true });
+  }
 } catch (err) {
   console.error(err);
   await db
