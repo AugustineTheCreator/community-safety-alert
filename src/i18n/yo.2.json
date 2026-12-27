@@ -1,6 +1,4 @@
 {
-"Emergency, nationwide": "Pàjáwìrì, jákèjádò orílẹ̀-èdè",
-"Lagos emergency line": "Nọ́mbà pàjáwìrì Èkó",
 "Get out, stay out, then call 112. Never go back in for belongings.": "Jáde, dúró síta, lẹ́yìn náà pe 112. Má ṣe padà wọlé fún ẹrù rẹ rárá.",
 "Flooding": "Àkúnya omi",
 "Never walk or drive through moving floodwater. Water just knee-deep can sweep a car away. Find another route.": "Má ṣe rìn tàbí wakọ̀ gba inú omi tí ó ń ṣàn kọjá. Omi tí ó dé orúnkún lè gbé ọkọ̀ lọ. Wá ọ̀nà míì.",
@@ -551,5 +549,10 @@
 "Quiet hours (optional)": "Wákàtí ìdákẹ́jẹ́ (tí o bá fẹ́)",
 "Choose the hours, like 10 pm to 6 am. Only critical reports near you come through; the rest waits for one message when quiet hours end.": "Yan àwọn wákàtí, bíi 10 alẹ́ sí 6 òwúrọ̀. Ìròyìn ewu ńlá nítòsí rẹ nìkan ló máa wọlé; ìyókù máa dúró de ìfiránṣẹ́ kan nígbà tí wákàtí ìdákẹ́jẹ́ bá parí.",
 "Sunday summary (optional)": "Àkópọ̀ ọjọ́ Àìkú (tí o bá fẹ́)",
-"One message on Sunday evening: how many reports your areas had this week, next to last week.": "Ìfiránṣẹ́ kan ní ìrọ̀lẹ́ ọjọ́ Àìkú: iye ìròyìn tí àwọn agbègbè rẹ ní ní ọ̀sẹ̀ yìí, ní ìfiwéra pẹ̀lú ọ̀sẹ̀ tó kọjá."
+"One message on Sunday evening: how many reports your areas had this week, next to last week.": "Ìfiránṣẹ́ kan ní ìrọ̀lẹ́ ọjọ́ Àìkú: iye ìròyìn tí àwọn agbègbè rẹ ní ní ọ̀sẹ̀ yìí, ní ìfiwéra pẹ̀lú ọ̀sẹ̀ tó kọjá.",
+"Only critical reports near you come through.": "Ìròyìn ewu ńlá nítòsí rẹ nìkan ló máa wọlé.",
+"Alert settings": "Ètò ìkìlọ̀",
+"Add an area": "Fi agbègbè kan kún un",
+"Phone notifications are off": "Ìfitónilétí fóònù ti wà ní pípa",
+"Near any of these?": "Ṣé o wà nítòsí èyíkéyìí nínú wọn?"
 }
