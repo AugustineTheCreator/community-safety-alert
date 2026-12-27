@@ -324,5 +324,12 @@
 "Ask us": "Bi wá léèrè",
 "Want to see, correct or remove something about you? Write to us.": "Ṣé o fẹ́ rí, tún ṣe tàbí yọ ohun kan nípa rẹ kúrò? Kọ̀wé sí wa.",
 "If you're not happy with our answer, you can complain to the Nigeria Data Protection Commission (NDPC).": "Tí ìdáhùn wa kò bá tẹ́ ọ lọ́rùn, o lè fẹ̀sùn kan wá lọ́dọ̀ Nigeria Data Protection Commission (NDPC).",
-"Last changed: {0}": "Àyípadà ìkẹyìn: {0}"
+"Last changed: {0}": "Àyípadà ìkẹyìn: {0}",
+"To make it exact:": "Láti jẹ́ kí ó péye:",
+"open Settings, then Privacy & Security, Location Services, Safari Websites (or your browser), and turn on Precise Location. Then try again.": "ṣí Settings, lẹ́yìn náà Privacy & Security, Location Services, Safari Websites (tàbí aṣàwákiri rẹ), kí o sì tan Precise Location. Lẹ́yìn náà, tún gbìyànjú.",
+"open your phone's Settings, then Apps, your browser, Permissions, Location, and turn on “Use precise location”. Turn on Wi-Fi too. Then try again.": "ṣí Settings fóònù rẹ, lẹ́yìn náà Apps, aṣàwákiri rẹ, Permissions, Location, kí o sì tan “Use precise location”. Tan Wi-Fi pẹ̀lú. Lẹ́yìn náà, tún gbìyànjú.",
+"Your phone only knows roughly where you are, within about {0}.": "Fóònù rẹ mọ ibi tó súnmọ́ ibi tí o wà nìkan, láàárín bíi {0}.",
+"You're somewhere inside the circle. Drag the pin to the exact spot.": "O wà níbì kan nínú òbìrí náà. Fa àmì náà lọ sí ibi gan-an.",
+"Only roughly here, within about {0}": "Ibí tó súnmọ́ nìkan, láàárín bíi {0}",
+"Tap Change and put the pin on the exact spot, if you can.": "Tẹ Yí i padà kí o sì fi àmì náà sí ibi gan-an, tí o bá lè."
 }
