@@ -1,5 +1,4 @@
 {
-"Get out, stay out, then call 112. Never go back in for belongings.": "Pụọ, nọrọ n'èzí, wee kpọọ 112. Alaghachila n'ime maka ngwongwo gị.",
 "Flooding": "Iju mmiri",
 "Never walk or drive through moving floodwater. Water just knee-deep can sweep a car away. Find another route.": "Ejila ụkwụ ma ọ bụ ụgbọ ala gafee mmiri iju mmiri na-asọ asọ. Mmiri ruru ikpere nwere ike ibuga ụgbọ ala. Chọọ ụzọ ọzọ.",
 "Robbery": "Izu ohi",
@@ -548,5 +547,10 @@
 "Quiet hours (optional)": "Oge ịdị jụụ (nhọrọ)",
 "Choose the hours, like 10 pm to 6 am. Only critical reports near you come through; the rest waits for one message when quiet hours end.": "Họrọ oge, dị ka elekere 10 nke abalị ruo 6 nke ụtụtụ. Naanị akụkọ oke egwu dị gị nso ga-abata; ndị ọzọ ga-eche otu ozi mgbe oge ịdị jụụ gwụrụ.",
 "Sunday summary (optional)": "Nchịkọta Sọnde (nhọrọ)",
-"One message on Sunday evening: how many reports your areas had this week, next to last week.": "Otu ozi na mgbede Sọnde: akụkọ ole mpaghara gị nwetara n'izu a, ma e jiri ya tụnyere izu gara aga."
+"One message on Sunday evening: how many reports your areas had this week, next to last week.": "Otu ozi na mgbede Sọnde: akụkọ ole mpaghara gị nwetara n'izu a, ma e jiri ya tụnyere izu gara aga.",
+"Only critical reports near you come through.": "Naanị akụkọ oke egwu dị gị nso ga-abata.",
+"Alert settings": "Ntọala ọkwa",
+"Add an area": "Tinye mpaghara",
+"Phone notifications are off": "Ọkwa ekwentị agbanyụọla",
+"Near any of these?": "Ị nọ nso nke ọ bụla n'ime ndị a?"
 }
