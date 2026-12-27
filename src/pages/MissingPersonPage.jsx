@@ -2,7 +2,7 @@
 // people sent, and says when they've been found.
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { CircleCheck, Clock, ImageDown, Loader2, MapPin, MessageSquareText, Phone, Share2, ShieldAlert, UserRound } from "lucide-react";
+import { CircleCheck, Clock, ImageDown, Loader2, MapPin, MessageSquareText, Phone, Share2, ShieldAlert } from "lucide-react";
 import { useAuth } from "../auth/authContext";
 import { LIMITS, getPhoto, getTips, markFound, missingImage, missingUrl, removeMissing, sendTip, stillMissing, watchMissing } from "../lib/missing";
 import { MISSING, nameAge } from "../lib/missingRule";
@@ -199,10 +199,12 @@ export default function MissingPersonPage() {
           <p className="mt-1 text-sm text-green-900/80">{tr("Thank you to everyone who looked out and shared.")}</p>
         </div>
       ) : (
-        <div className="space-y-4 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-6 lg:items-start">
-          <div className="rounded-[20px] overflow-hidden bg-slate-200 flex items-center justify-center min-h-[180px]">
-            {picture ? <img src={picture} alt={tr("Photo of {0}", m.name)} className="w-full max-h-[460px] object-contain" /> : <UserRound size={64} className="text-slate-400" aria-hidden="true" />}
-          </div>
+        <div className={picture ? "space-y-4 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-6 lg:items-start" : "lg:max-w-xl"}>
+          {picture && (
+            <div className="rounded-[20px] overflow-hidden bg-slate-200 flex items-center justify-center">
+              <img src={picture} alt={tr("Photo of {0}", m.name)} className="w-full max-h-[460px] object-contain" />
+            </div>
+          )}
           <div className="space-y-4">
             <section className={`${card} space-y-3`}>
               <div>

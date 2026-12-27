@@ -159,17 +159,20 @@ export async function missingImage(m, photo, words) {
     x.drawImage(img, (W - img.naturalWidth * k) / 2, 170 + (box.h - img.naturalHeight * k) / 2, img.naturalWidth * k, img.naturalHeight * k);
     y = 170 + box.h + 20;
   }
-  x.fillStyle = "#0f172a";
-  font(800, 72);
-  for (const l of lines(words.who, W - 120, 1)) x.fillText(l, W / 2, (y += 72));
-  font(700, 38);
-  x.fillStyle = "#1e293b";
-  y += 14;
-  for (const l of lines(words.seen, W - 120, 2)) x.fillText(l, W / 2, (y += 48));
-  font(500, 34);
-  x.fillStyle = "#334155";
-  y += 10;
-  for (const l of lines(m.text, W - 140, photo ? 2 : 9)) x.fillText(l, W / 2, (y += 44));
+  // Without a photo the words are bigger and fill the middle.
+  const big = !photo;
+  const blocks = [
+    { w: 800, s: big ? 104 : 72, color: "#0f172a", text: words.who, max: big ? 2 : 1, gap: 0 },
+    { w: 700, s: big ? 52 : 38, color: "#1e293b", text: words.seen, max: big ? 3 : 2, gap: big ? 40 : 14 },
+    { w: 500, s: big ? 48 : 34, color: "#334155", text: m.text, max: big ? 8 : 2, gap: big ? 40 : 10 },
+  ].map((t) => (font(t.w, t.s), { ...t, line: Math.round(t.s * (t.w === 800 ? 1.05 : 1.3)), lines: lines(t.text, W - 120, t.max) }));
+  if (big) y = 170 + Math.max(20, (H - 190 - 170 - blocks.reduce((n, t) => n + t.gap + t.line * t.lines.length, 0)) / 2) - 20;
+  for (const t of blocks) {
+    font(t.w, t.s);
+    x.fillStyle = t.color;
+    y += t.gap;
+    for (const l of t.lines) x.fillText(l, W / 2, (y += t.line));
+  }
   x.fillStyle = "#fef2f2";
   x.fillRect(0, H - 190, W, 190);
   x.fillStyle = "#991b1b";
