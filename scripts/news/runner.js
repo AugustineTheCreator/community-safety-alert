@@ -14,6 +14,7 @@ import { createAi } from "./aiClient.js";
 import { firestoreVerifyStore } from "./verify.js";
 import { savedAiKeys } from "./moderate.js";
 import { badTime, better, fromAi } from "./eventTime.js";
+import { wrongNumbers } from "./numbers.js";
 import { consolidate } from "./consolidate.js";
 import { SAME } from "./match.js";
 import { officialsIn } from "./official.js";
@@ -208,6 +209,16 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
   // Times that can't be right (eventTime.js) are taken off before they're compared.
   const fixTimes = recent.filter(badTime);
   for (const r of fixTimes) Object.assign(r, { at: r.pubAt, incidentPrecision: "unknown" });
+  // Numbers saved wrongly before (numbers.js): "Three die, 64 escape" as 64 killed.
+  const fixNumbers = [];
+  for (const r of recent) {
+    if (r.reporterKind !== "news" || r.binnedAt || r.editedAt || r.at < now - 14 * DAY) continue;
+    const right = wrongNumbers([r.source?.headline, ...(r.source?.outlets || []).map((o) => o.headline)], r.source?.casualties);
+    if (!right) continue;
+    log(`NUMBERS ${r.id}: ${JSON.stringify(r.source.casualties)} → ${JSON.stringify(right)}`);
+    r.source.casualties = right;
+    fixNumbers.push(r);
+  }
   // People still held: news about them can come weeks later (src/lib/heldRule.js).
   const isHeld = (r) => Boolean(heldCase(r)) && r.status !== "false" && !r.binnedAt && !r.endedAt && (r.status !== "resolved" || Boolean(r.autoClosedAt) || Boolean(r.source?.record));
   const older = ((await maybe(store.heldReports)) || []).filter((r) => !recent.some((x) => x.id === r.id));
@@ -654,6 +665,11 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
   const askedPairs = { ...(state.askedPairs || {}) };
   if (mode === "publish" && store.joinReports) {
     for (const r of fixTimes) writes.push(() => store.setWhen(r.id, r.at, "unknown"));
+    if (store.setNumbers)
+      for (const r of fixNumbers) {
+        const description = describeFrom({ typeValue: r.typeValue, what: r.source.what || null, label: r.location, placeName: r.source.placeName || "", casualties: r.source.casualties, outlet: r.source.outlet, record: Boolean(r.source.record) });
+        writes.push(() => store.setNumbers(r.id, r.source.casualties, r.location ? description : null));
+      }
     for (const w of writes.splice(0)) await w();
     try {
       const res = await consolidate({ reports: recent, ai, asked: askedPairs, now, join: (x) => store.joinReports(x), log });
@@ -863,6 +879,9 @@ export function firestoreStoreFrom({ db, FieldValue, Timestamp, cache = null }) 
     },
     async setWhat(id, { what, whatKind }, description = null) {
       await db.doc(`incidents/${id}`).update({ "source.what": what, "source.whatKind": whatKind, ...(description ? { description } : {}) });
+    },
+    async setNumbers(id, casualties, description = null) {
+      await db.doc(`incidents/${id}`).update({ "source.casualties": casualties, ...(description ? { description } : {}), lastUpdate: FieldValue.delete(), updatedAt: FieldValue.serverTimestamp() });
     },
     async setWhen(id, at, precision) {
       await db.doc(`incidents/${id}`).update({ incidentAt: new Date(at), incidentPrecision: precision });
