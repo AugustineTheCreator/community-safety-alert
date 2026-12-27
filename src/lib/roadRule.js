@@ -28,6 +28,7 @@ export const ROADS = [
   R("maiduguri-damaturu", "Maiduguri–Damaturu Road", ["Maiduguri|Damaturu"], ["Jakana", "Mainok", "Benisheikh", "Ngamdu"], ["Borno", "Yobe"], 11.75, 12.5),
   R("gusau", "Sokoto–Gusau–Funtua Road", ["Gusau|Funtua", "Sokoto|Gusau"], ["Talata Mafara", "Bungudu", "Tsafe", "Kucheri", "Yankara"], ["Sokoto", "Zamfara", "Katsina"], 12.2, 6.6),
 ];
+export const roadById = (id) => BY_ID.get(id) || null;
 const BY_ID = new Map(ROADS.map((r) => [r.id, r]));
 
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -36,17 +37,27 @@ const plain = (s) => String(s || "").replace(/[‐-―]/g, "-").replace(/\s*-\s*
 const ROAD_WORD = "(?:-[\\p{L} ]+?)?\\s*(?:express\\s?way|express|highway|motorway|road|axis|route|corridor|way|bridge)";
 const NOT_ON_ROADS = new Set(["medical"]);
 
+const wordsOf = (report) => {
+  const place = plain(`${report.location || ""}, ${report.locationName || ""}, ${report.source?.exactPlace || ""}`);
+  return { place, all: `${place}. ${plain(report.description)}. ${plain(report.source?.headline)}` };
+};
+// The part of the road the report names, as in its list ("Lagos|Ibadan"), or null.
+function pairIn(road, all) {
+  for (const p of road.pairs) {
+    const [a, b] = p.split("|").map(esc);
+    // "Lagos-Ibadan Expressway", "Ibadan/Lagos road", "Lagos-Sagamu-Ibadan highway", "Auchi to Benin road"
+    if (new RegExp(`(?<![\\p{L}\\d])(?:${a}(?:-|/| to )(?:[\\p{L}]+(?:-|/))?${b}|${b}(?:-|/| to )(?:[\\p{L}]+(?:-|/))?${a})(?![\\p{L}\\d])${ROAD_WORD}`, "iu").test(all)) return p;
+  }
+  return null;
+}
+export const roadNamed = (report, road) => pairIn(road, wordsOf(report).all);
+
 // area: { kind: "road", road: id }
 export function onRoad(report, area) {
   const road = BY_ID.get(area?.road);
   if (!road || !report) return false;
-  const place = plain(`${report.location || ""}, ${report.locationName || ""}, ${report.source?.exactPlace || ""}`);
-  const all = `${place}. ${plain(report.description)}. ${plain(report.source?.headline)}`;
-  for (const p of road.pairs) {
-    const [a, b] = p.split("|").map(esc);
-    // "Lagos-Ibadan Expressway", "Ibadan/Lagos road", "Lagos-Sagamu-Ibadan highway", "Auchi to Benin road"
-    if (new RegExp(`(?<![\\p{L}\\d])(?:${a}(?:-|/| to )(?:[\\p{L}]+(?:-|/))?${b}|${b}(?:-|/| to )(?:[\\p{L}]+(?:-|/))?${a})(?![\\p{L}\\d])${ROAD_WORD}`, "iu").test(all)) return true;
-  }
+  const { place, all } = wordsOf(report);
+  if (pairIn(road, all)) return true;
   if (NOT_ON_ROADS.has(report.typeValue)) return false;
   return road.states.some((s) => word(s, place)) && road.towns.some((t) => word(t, place));
 }

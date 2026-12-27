@@ -1,6 +1,6 @@
 // Safety tab: safety tips, how reporting works, and why to have an account.
 import { Link, useLocation, useSearchParams } from "react-router-dom";
-import { BadgeCheck, ChevronRight, HeartHandshake, Languages, Newspaper, UserRound, UserRoundSearch, UserRoundX, UsersRound } from "lucide-react";
+import { Route as RoadIcon, BadgeCheck, ChevronRight, HeartHandshake, Languages, Newspaper, UserRound, UserRoundSearch, UserRoundX, UsersRound } from "lucide-react";
 import { ACCOUNT_REASONS, REPORTING_GUIDE, REPORT_SOURCES, SAFETY_TIPS } from "../constants/safety";
 import { NewsExplainerList } from "../components/NewsExplainer";
 import { SafeExplainerList, SafeFlowPicture } from "../components/SafeExplainer";
@@ -96,7 +96,17 @@ export default function SafetyPage() {
         ))}
       </div>
       <EmergencyNumbers />
-      <div className="space-y-3.5 md:space-y-0 md:grid md:grid-cols-2 md:gap-3">
+      <div className="space-y-3.5 md:space-y-0 md:grid md:grid-cols-3 md:gap-3">
+        <Link to="/roads" className="bg-white border border-slate-200 rounded-[20px] px-3.5 py-3 flex items-center gap-3 hover:bg-slate-50">
+          <span className="h-10 w-10 shrink-0 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center">
+            <RoadIcon size={20} aria-hidden="true" />
+          </span>
+          <span className="flex-1 min-w-0">
+            <span className="block text-sm font-semibold">{tr("Roads")}</span>
+            <span className="block text-xs text-slate-500">{tr("Check a road before you travel")}</span>
+          </span>
+          <ChevronRight size={18} className="text-slate-400" aria-hidden="true" />
+        </Link>
         <Link to="/missing" className="bg-white border border-slate-200 rounded-[20px] px-3.5 py-3 flex items-center gap-3 hover:bg-slate-50">
           <span className="h-10 w-10 shrink-0 rounded-xl bg-red-50 text-red-700 flex items-center justify-center">
             <UserRoundSearch size={20} aria-hidden="true" />

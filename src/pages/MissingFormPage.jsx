@@ -43,7 +43,7 @@ export default function MissingFormPage() {
   if (isGuest || !user)
     return (
       <div className="max-w-lg md:max-w-2xl mx-auto px-4 pt-[calc(16px+env(safe-area-inset-top))] lg:pt-8 pb-12 space-y-4">
-        <PageHeader title="Post a missing person" back="/missing" />
+        <PageHeader title={tr("Post a missing person")} back="/missing" />
         <div className={card}>
           <SignInOptions reason="missing" next="/missing/new" />
         </div>
@@ -98,7 +98,7 @@ export default function MissingFormPage() {
 
   return (
     <form onSubmit={send} noValidate className="max-w-lg md:max-w-2xl mx-auto px-4 pt-[calc(16px+env(safe-area-inset-top))] lg:pt-8 pb-12 space-y-4">
-      <PageHeader title="Post a missing person" />
+      <PageHeader title={tr("Post a missing person")} />
       <div className="rounded-[20px] bg-red-50 border border-red-200 p-4 space-y-3">
         <p className="text-sm font-semibold text-red-900">{tr("Tell the police first. You don't have to wait 24 hours.")}</p>
         <a href="tel:112" className="h-11 rounded-xl bg-red-600 text-white font-semibold flex items-center justify-center gap-2">

@@ -1,14 +1,16 @@
 // "I'm travelling": pick the road and when you'll arrive. High and Critical reports on that road
 // reach you until then (lib/trip.js).
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Check, ChevronRight } from "lucide-react";
 import Sheet from "./shell/Sheet";
 import { ReportList } from "./ReportRow";
-import { ROADS } from "../lib/roadRule";
 import { inArea } from "../lib/area";
-import { areaFromRoad } from "../lib/roadRule";
+import { ROADS, areaFromRoad } from "../lib/roadRule";
 import { canTravel, startTrip, untilFor } from "../lib/trip";
+import { dangerOn, isDangerous, rankRoads } from "../lib/dangerRule";
+import { countText } from "../lib/dangerText";
+import RoadDanger from "./RoadDanger";
 import { useAlerts } from "../lib/alertsContext";
 import { useVisibleReports } from "../lib/useVisibleReports";
 import { pushLocal } from "../lib/push";
@@ -21,15 +23,17 @@ const WHEN = [
 ];
 const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ");
 
-export default function TripSheet({ onClose }) {
+export default function TripSheet({ onClose, start = null }) {
   const { watched, setWatched } = useAlerts();
-  const { reports } = useVisibleReports(7);
+  const { reports, status } = useVisibleReports(30);
   const [q, setQ] = useState("");
-  const [road, setRoad] = useState(null);
+  const [road, setRoad] = useState(start);
+  const [now] = useState(() => Date.now());
   const [days, setDays] = useState(0);
   const words = norm(q).trim().split(" ");
   const list = ROADS.filter((r) => words.every((w) => norm(`${r.name} ${r.pairs.join(" ")} ${r.towns.join(" ")} ${r.states.join(" ")}`).includes(w)));
-  const onIt = road ? reports.filter((r) => inArea(r, areaFromRoad(road))) : [];
+  const danger = useMemo(() => new Map(rankRoads(reports, now).map((x) => [x.road.id, x.d])), [reports, now]);
+  const onIt = road ? reports.filter((r) => (r.createdAt?.toMillis?.() || now) > now - 7 * 864e5 && inArea(r, areaFromRoad(road))) : [];
   const full = road && !canTravel(watched, road.id);
 
   return (
@@ -53,6 +57,7 @@ export default function TripSheet({ onClose }) {
                   <span className="flex-1 min-w-0">
                     <span className="block text-sm font-semibold">{r.name}</span>
                     <span className="block text-xs text-slate-500">{r.states.filter((s) => s !== "FCT").join(", ")}</span>
+                    {danger.has(r.id) && isDangerous(danger.get(r.id)) && <span className={`block text-xs font-semibold ${danger.get(r.id).serious ? "text-red-700" : "text-amber-800"}`}>{tr("Past 30 days: {0}.", countText(danger.get(r.id)))}</span>}
                   </span>
                   <ChevronRight size={16} className="text-slate-400 shrink-0" aria-hidden="true" />
                 </button>
@@ -67,6 +72,7 @@ export default function TripSheet({ onClose }) {
             <span className="flex-1 text-[15px] font-semibold">{road.name}</span>
             <button type="button" onClick={() => setRoad(null)} className="text-[13px] font-semibold text-blue-700">{tr("Change")}</button>
           </div>
+          {status === "ready" && <RoadDanger road={road} d={danger.get(road.id) || dangerOn([], road, now)} className="mt-3" />}
           <p className="mt-4 text-sm font-semibold">{tr("When will you arrive?")}</p>
           <div role="radiogroup" aria-label={tr("When will you arrive?")} className="mt-2 flex flex-wrap gap-2">
             {WHEN.map((w) => (

@@ -1,5 +1,5 @@
 // How this visit started, read once when the app opens (for the admin stats), and the
-// shared-link redirect: ?r=<id> opens that report, ?m=<id> a missing person, ?g=<id> a group.
+// shared-link redirect: ?r=<id> opens that report, ?m=<id> a missing person, ?g=<id> a group, ?road=<id> a road.
 //   share    opened from a shared report link (?r=)
 //   invite   opened from an "Invite people" link (?s=invite)
 //   app      opened from the installed app's icon (?source=app)
@@ -10,7 +10,7 @@ const IDS = /^[A-Za-z0-9_-]{1,64}$/;
 
 export function readLaunch() {
   const params = new URLSearchParams(window.location.search);
-  const [page, r] = [["report", "r"], ["missing", "m"], ["group", "g"]].map(([to, key]) => [to, params.get(key)]).find((x) => x[1]) || [];
+  const [page, r] = [["report", "r"], ["missing", "m"], ["group", "g"], ["roads", "road"]].map(([to, key]) => [to, params.get(key)]).find((x) => x[1]) || [];
   let source = "direct";
   if (r) source = page === "group" ? "invite" : "share";
   else if (params.get("s") === "invite") source = "invite";
@@ -27,6 +27,7 @@ export function readLaunch() {
     params.delete("r");
     params.delete("m");
     params.delete("g");
+    params.delete("road");
     params.delete("s");
     const q = params.toString();
     window.history.replaceState(null, "", `${window.location.pathname}${q ? `?${q}` : ""}`);

@@ -54,10 +54,12 @@ export async function createGroup(user, f) {
   return id;
 }
 export const watchGroup = (id, next, fail) => onSnapshot(doc(db, "groups", id), (d) => next(d.exists() ? withId(d) : null), fail);
-// The ones you made, and the ones joined on this phone.
-export async function myGroups(uid) {
+// The ones you made, and the ones you joined: on this phone, or on another one signed in to the same
+// account (their areas follow the account).
+export async function myGroups(uid, watched = []) {
   const made = uid ? (await getDocs(query(collection(db, "groups"), where("uid", "==", uid)))).docs.map(withId) : [];
-  const others = joinedIds().filter((id) => !made.some((g) => g.id === id));
+  const ids = [...new Set([...joinedIds(), ...watched.filter((w) => w.kind === "group").map((w) => w.id.replace(/^group-/, ""))])];
+  const others = ids.filter((id) => !made.some((g) => g.id === id));
   const joined = await Promise.all(others.map((id) => getDoc(doc(db, "groups", id)).then((d) => (d.exists() ? withId(d) : null)).catch(() => null)));
   return { made: made.sort((a, b) => ms(b.createdAt) - ms(a.createdAt)), joined: joined.filter(Boolean) };
 }

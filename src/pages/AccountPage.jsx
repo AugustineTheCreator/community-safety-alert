@@ -2,12 +2,13 @@
 import { useEffect, useState } from "react";
 import { PREFS_EVENT } from "../lib/cloudPrefs";
 import { Link, Navigate } from "react-router-dom";
-import { Languages, BadgeCheck, ChevronRight, Download, FileText, HeartHandshake, LogOut, MapPin, ShieldCheck, PartyPopper, Sparkles, UserPlus } from "lucide-react";
+import { Languages, BadgeCheck, ChevronRight, Download, FileText, HeartHandshake, LogOut, MapPin, ShieldCheck, PartyPopper, Sparkles, UserPlus, UsersRound } from "lucide-react";
 import ImSafeSheet from "../components/ImSafeSheet";
 import { useMyPeople } from "../lib/myPeople";
 import { useAuth } from "../auth/authContext";
 import { useAppState } from "../state/appState";
 import { useAlerts } from "../lib/alertsContext";
+import { myGroups } from "../lib/groups";
 import { confirmCount } from "../lib/community";
 import { setTipsEnabled, tipsEnabled } from "../lib/tips";
 import { seasonsOffForMe, setSeasonsForMe } from "../lib/seasonSettings";
@@ -152,7 +153,8 @@ export default function AccountPage() {
   const { user, ready, isGuest, isAdmin, isModerator, isStaff, logOut } = useAuth();
   const suspension = useSuspension(user?.uid);
   const { area, openAreaPicker } = useAppState();
-  const { myReports } = useAlerts();
+  const { myReports, watched } = useAlerts();
+  const [groups, setGroups] = useState(null); // started or joined
   const [showReports, setShowReports] = useState(false);
   const [install, setInstall] = useState(false);
   const [inviting, setInviting] = useState(false);
@@ -167,6 +169,20 @@ export default function AccountPage() {
     window.addEventListener(PREFS_EVENT, on);
     return () => window.removeEventListener(PREFS_EVENT, on);
   }, []);
+
+  const uid = isGuest ? null : user?.uid;
+  const areas = watched.map((w) => w.id).join();
+  useEffect(() => {
+    if (!uid) return;
+    let off = false;
+    myGroups(uid, watched)
+      .then((g) => !off && setGroups([...g.made, ...g.joined]))
+      .catch(() => {});
+    return () => {
+      off = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [uid, areas]);
 
   if (!ready) return <PageSkeleton />;
   if (!user || isGuest) return <Navigate to="/signin?next=%2Faccount" replace />;
@@ -222,6 +238,7 @@ export default function AccountPage() {
         {availableLanguages().length > 1 && <Row icon={Languages} label={tr("Language")} value={`${languageInfo().native}${languageInfo().beta ? " · Beta" : ""}`} onClick={() => setLangOpen(true)} />}
         <Row icon={Download} label={tr("Install the app")} onClick={() => setInstall(true)} />
         <Row icon={HeartHandshake} label={tr("My people")} value={myPeopleCount ? tr("{0} saved", myPeopleCount) : tr("For “I'm safe”")} onClick={() => setPeopleOpen(true)} />
+        <Row icon={UsersRound} label={tr("My groups")} value={!groups ? "" : !groups.length ? tr("Start or join one") : groups.length === 1 ? groups[0].name : String(groups.length)} to="/groups" />
         <Row icon={UserPlus} label={tr("Invite people")} value={tr("Share the app")} onClick={() => setInviting(true)} />
         <label className="w-full flex items-center gap-3 px-3.5 h-14 cursor-pointer">
           <Sparkles size={20} className="text-slate-500 shrink-0" aria-hidden="true" />
@@ -276,6 +293,7 @@ export default function AccountPage() {
         <summary className="font-semibold text-slate-800 cursor-pointer">{tr("What the app keeps about you")}</summary>
         <ul className="mt-2 space-y-1.5 list-disc pl-5 leading-relaxed">
           <li>{tr("Your reports, updates and votes, and your name and email from signing in.")}</li>
+          <li>{tr("Groups you start or join, and missing persons you post.")}</li>
           <li>{tr("Once a day: that you opened the app, the kind of device (phone or computer, Android or iPhone), whether you use the installed app, and the state of the area you chose.")}</li>
           <li>{tr("Which app you shared a report to, if you share one.")}</li>
           <li>{tr("Never your exact location, contacts or browsing. Only the app's admins can see these, to run the app and plan for growth.")}</li>

@@ -6,6 +6,9 @@ import { useVisibleReports } from "../../lib/useVisibleReports";
 import { inArea } from "../../lib/area";
 import { isOver } from "../../lib/community";
 import { endTrip, tripOf } from "../../lib/trip";
+import { dangerOn, isDangerous } from "../../lib/dangerRule";
+import { roadById } from "../../lib/roadRule";
+import RoadDanger from "../RoadDanger";
 import { ReportList } from "../ReportRow";
 import ImSafeSheet from "../ImSafeSheet";
 import { tr, trn } from "../../i18n";
@@ -13,10 +16,12 @@ import { tr, trn } from "../../i18n";
 const DAY = 864e5;
 export default function TripCard() {
   const { watched, setWatched } = useAlerts();
-  const { reports } = useVisibleReports(7);
   const [sheet, setSheet] = useState(null); // "leaving" | "arrived"
   const [now] = useState(() => Date.now());
   const trip = tripOf(watched);
+  const { reports, status } = useVisibleReports(trip ? 30 : 7);
+  const road = trip ? roadById(trip.road) : null;
+  const danger = road && status === "ready" ? dangerOn(reports, road, now) : null;
   const onIt = trip ? reports.filter((r) => inArea(r, trip) && !isOver(r) && now - (r.createdAt?.toMillis?.() || now) < DAY) : [];
   const message = sheet === "arrived" ? tr("I've arrived safely.") : trip ? tr("I'm travelling on the {0}. I'll message you when I arrive.", trip.name) : "";
   return (
@@ -37,6 +42,7 @@ export default function TripCard() {
             </div>
           </div>
           {onIt.length > 0 && <ReportList reports={onIt.slice(0, 2)} area={null} />}
+          {danger && isDangerous(danger) && <RoadDanger road={road} d={danger} link />}
           <div className="grid grid-cols-2 gap-2 lg:flex">
             <button
               type="button"
