@@ -6,6 +6,7 @@
 import { doc, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
 import { db } from "../firebase";
 import { readJson, writeJson } from "./storage";
+import { roughPref } from "./roughly";
 
 // field in prefs/{uid} → localStorage key on this phone
 export const PREF_KEYS = {
@@ -54,7 +55,8 @@ export function mergePeople(cloud = [], local = [], max = 8) {
   return out.slice(0, max);
 }
 
-function write(uid, patch) {
+function write(uid, all) {
+  const patch = Object.fromEntries(Object.entries(all).map(([k, v]) => [k, roughPref(k, v)]));
   return setDoc(doc(db, "prefs", uid), { ...patch, updatedAt: serverTimestamp() }, { merge: true }).catch((err) =>
     console.warn("[prefs] couldn't save to your account:", err?.code || err?.message || err)
   );
@@ -109,6 +111,10 @@ export function startPrefsSync(uid) {
         }
         // Seen alerts only move forward (an older phone never brings back the red badge).
         if (field === "alertsSeen" && seenAt(cloud.alertsSeen) <= seenAt(local)) continue;
+        // An exact point saved by an older version of the app is made rough.
+        if (has && !me.ready && !same(roughPref(field, cloud[field]), cloud[field])) upload[field] = clean(cloud[field]);
+        // The account's rough copy of this phone's own point: the phone keeps its exact one.
+        if (has && same(cloud[field], roughPref(field, local))) continue;
         if (has && !same(cloud[field], local)) {
           writeJson(key, cloud[field]);
           announce(field, cloud[field]);

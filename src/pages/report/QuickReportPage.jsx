@@ -6,8 +6,8 @@ import { Loader2, MapPin, Phone } from "lucide-react";
 import { useAuth } from "../../auth/authContext";
 import { useAppState } from "../../state/appState";
 import { getCategory } from "../../constants/categories";
-import { getMyPosition } from "../../lib/geo";
-import { reverseGeocode } from "../../lib/geocode";
+import { EXACT_M, getMyPosition } from "../../lib/geo";
+import { metres, reverseGeocode } from "../../lib/geocode";
 import { locationReady } from "../../lib/reportDraft";
 import { MissingLocationError, RateLimitError, submitReport, waitText } from "../../lib/submitReport";
 import CategoryGrid, { MISSING, MissingNext } from "../../components/report/CategoryGrid";
@@ -39,10 +39,10 @@ export default function QuickReportPage() {
       try {
         const pos = await getMyPosition({ precise: true });
         if (cancelled) return;
-        setLoc({ coords: { lat: pos.lat, lng: pos.lng }, location: "", locationName: "", source: "gps", last: Boolean(pos.last) });
+        setLoc({ coords: { lat: pos.lat, lng: pos.lng }, location: "", locationName: "", source: "gps", accuracy: pos.accuracy, last: Boolean(pos.last) });
         setLocState("found");
         try {
-          const r = await reverseGeocode(pos.lat, pos.lng);
+          const r = await reverseGeocode(pos.lat, pos.lng, { accuracy: pos.accuracy });
           if (!cancelled)
             setLoc({
               coords: { lat: pos.lat, lng: pos.lng },
@@ -50,6 +50,7 @@ export default function QuickReportPage() {
               locationName: r.locationName,
               area: r.area || null,
               source: "gps",
+              accuracy: pos.accuracy,
               addressSource: r.provider,
               last: Boolean(pos.last),
             });
@@ -125,8 +126,8 @@ export default function QuickReportPage() {
             <MapPin size={18} aria-hidden="true" />
           </span>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold">{loc.last ? tr("Your last known location") : tr("Location found")}</p>
-            <p className="text-xs text-slate-500 truncate">{loc.locationName ? tr("{0} · GPS", loc.locationName) : tr("Looking up the address…")}</p>
+            <p className="text-sm font-semibold">{loc.last ? tr("Your last known location") : loc.accuracy > EXACT_M ? tr("Only roughly here, within about {0}", metres(loc.accuracy)) : tr("Location found")}</p>
+            <p className="text-xs text-slate-500">{loc.accuracy > EXACT_M ? tr("Tap Change and put the pin on the exact spot, if you can.") : loc.locationName ? tr("{0} · GPS", loc.locationName) : tr("Looking up the address…")}</p>
           </div>
           <button type="button" onClick={() => setLocState("editing")} className="text-[13px] font-semibold text-blue-700">
             {tr("Change")}

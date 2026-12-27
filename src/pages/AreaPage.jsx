@@ -1,6 +1,6 @@
 // "Your area": safety level this week, what happens most and when, and hotspots on a map.
 import { Link } from "react-router-dom";
-import { BellRing, MapPin, TrendingDown, TrendingUp, Minus } from "lucide-react";
+import { House, BellRing, MapPin, TrendingDown, TrendingUp, Minus } from "lucide-react";
 import { Circle, MapContainer, TileLayer, Tooltip } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import { useAppState } from "../state/appState";
@@ -186,6 +186,15 @@ export default function AreaPage() {
               </section>
             </div>
           )}
+          <Link to="/place" className={`${card} flex items-center gap-3`}>
+            <span className="h-10 w-10 shrink-0 rounded-xl bg-green-50 text-green-700 flex items-center justify-center">
+              <House size={20} aria-hidden="true" />
+            </span>
+            <span className="flex-1 min-w-0">
+              <span className="block text-sm font-semibold">{tr("Check a place")}</span>
+              <span className="block text-xs text-slate-500">{tr("Thinking of moving? See the past year.")}</span>
+            </span>
+          </Link>
           <Link to="/alerts?settings" className={`${card} flex items-center gap-3`}>
             <span className="h-10 w-10 shrink-0 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center">
               <BellRing size={20} aria-hidden="true" />

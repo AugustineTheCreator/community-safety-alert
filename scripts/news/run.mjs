@@ -13,6 +13,8 @@ import { cardsOnce, firestoreCardStore } from "./card.js";
 import { createReportCache, trackWrites } from "./reportCache.js";
 import { feedOnce } from "./feed.js";
 import { firestoreModStore, moderateOnce } from "./moderate.js";
+import { leaveOnce } from "./leave.js";
+import { restoreOnce } from "../nightly/backup.js";
 
 export * from "./runner.js";
 
@@ -21,15 +23,22 @@ let cardStore = null;
 let cache = null;
 let feed = async () => {};
 let health = async () => {};
+let people = async () => {};
 async function firestoreStore() {
   const { initializeApp, cert } = await import("firebase-admin/app");
-  const { getFirestore, FieldValue, Timestamp } = await import("firebase-admin/firestore");
+  const { getFirestore, FieldValue, GeoPoint, Timestamp } = await import("firebase-admin/firestore");
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
   if (!raw) throw new Error("FIREBASE_SERVICE_ACCOUNT is not set. Add it under Settings → Secrets and variables → Actions.");
   initializeApp({ credential: cert(JSON.parse(raw)) });
   const db = getFirestore();
   const touched = trackWrites(db); // before anything else uses it
   cache = createReportCache({ db, Timestamp, touched });
+  const { getAuth } = await import("firebase-admin/auth");
+  // Accounts people asked to delete, and records an admin asked to have back.
+  people = async () => {
+    await leaveOnce({ db, auth: getAuth(), FieldValue, Timestamp });
+    await restoreOnce({ db, Timestamp, GeoPoint });
+  };
   feed = () => feedOnce({ db, FieldValue, Timestamp, cache });
   modStore = firestoreModStore({ db, Timestamp });
   cardStore = firestoreCardStore({ db, FieldValue, Timestamp });
@@ -55,6 +64,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         await autoCloseOnce({ store });
       } catch (err) {
         console.error("After-run steps failed:", err);
+      }
+      // Before the ready-made lists, so what was removed leaves them too.
+      try {
+        await people();
+      } catch (err) {
+        console.error("Deleting accounts or restoring failed:", err);
       }
       // Last, so the pictures for shared links show how each report ended up.
       try {

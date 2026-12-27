@@ -12,6 +12,7 @@ import { saveModerationSettings, saveVerifySwitch, watchModerationSettings, watc
 import { LANGUAGES } from "../i18n";
 import AiKeySettings from "./AdminAiKey";
 import AdminSeasons from "./AdminSeasons";
+import { AdminBackups, ContactEmail } from "./AdminBackups";
 
 const PROVIDER_OPTIONS = [
   {
@@ -543,6 +544,7 @@ export default function AdminSettings({ onNotice }) {
       <ModerationSettings onNotice={onNotice} />
       <VerifySettings onNotice={onNotice} />
       <LanguageSettings onNotice={onNotice} />
+      <AdminBackups onNotice={onNotice} />
       </div>
       <div className="space-y-4 min-w-0">
       <AdminSeasons onNotice={onNotice} />
@@ -550,6 +552,7 @@ export default function AdminSettings({ onNotice }) {
       <AutoCloseSettings onNotice={onNotice} />
       <NewsLimits onNotice={onNotice} />
       <AddressLookupSettings onNotice={onNotice} />
+      <ContactEmail onNotice={onNotice} />
       </div>
     </div>
   );

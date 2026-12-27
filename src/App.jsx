@@ -42,6 +42,8 @@ const RoadsPage = lazy(() => import("./pages/RoadsPage"));
 const GroupsPage = lazy(() => import("./pages/GroupsPage"));
 const GroupFormPage = lazy(() => import("./pages/GroupFormPage"));
 const GroupPage = lazy(() => import("./pages/GroupPage"));
+const PrivacyPage = lazy(() => import("./pages/PrivacyPage"));
+const PlacePage = lazy(() => import("./pages/PlacePage"));
 const AdminDashboard = lazy(() => import("./components/AdminDashboard"));
 
 // The tab bar shows on the four tabs and the all-reports list, nowhere else.
@@ -103,6 +105,8 @@ function Shell() {
             <Route path="/groups" element={<GroupsPage />} />
             <Route path="/groups/new" element={<GroupFormPage />} />
             <Route path="/group/:id" element={<GroupPage />} />
+            <Route path="/privacy" element={<PrivacyPage />} />
+            <Route path="/place" element={<PlacePage />} />
             <Route path="/account" element={<AccountPage />} />
             <Route path="/signin" element={<SignInPage />} />
             <Route path="/admin" element={<AdminDashboard />} />

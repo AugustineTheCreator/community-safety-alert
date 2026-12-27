@@ -1,6 +1,6 @@
 // Safety tab: safety tips, how reporting works, and why to have an account.
 import { Link, useLocation, useSearchParams } from "react-router-dom";
-import { Route as RoadIcon, BadgeCheck, ChevronRight, HeartHandshake, Languages, Newspaper, UserRound, UserRoundSearch, UserRoundX, UsersRound } from "lucide-react";
+import { House, Route as RoadIcon, BadgeCheck, ChevronRight, HeartHandshake, Languages, Newspaper, UserRound, UserRoundSearch, UserRoundX, UsersRound } from "lucide-react";
 import { ACCOUNT_REASONS, REPORTING_GUIDE, REPORT_SOURCES, SAFETY_TIPS } from "../constants/safety";
 import { NewsExplainerList } from "../components/NewsExplainer";
 import { SafeExplainerList, SafeFlowPicture } from "../components/SafeExplainer";
@@ -96,7 +96,7 @@ export default function SafetyPage() {
         ))}
       </div>
       <EmergencyNumbers />
-      <div className="space-y-3.5 md:space-y-0 md:grid md:grid-cols-3 md:gap-3">
+      <div className="space-y-3.5 md:space-y-0 md:grid md:grid-cols-2 xl:grid-cols-4 md:gap-3">
         <Link to="/roads" className="bg-white border border-slate-200 rounded-[20px] px-3.5 py-3 flex items-center gap-3 hover:bg-slate-50">
           <span className="h-10 w-10 shrink-0 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center">
             <RoadIcon size={20} aria-hidden="true" />
@@ -104,6 +104,16 @@ export default function SafetyPage() {
           <span className="flex-1 min-w-0">
             <span className="block text-sm font-semibold">{tr("Roads")}</span>
             <span className="block text-xs text-slate-500">{tr("Check a road before you travel")}</span>
+          </span>
+          <ChevronRight size={18} className="text-slate-400" aria-hidden="true" />
+        </Link>
+        <Link to="/place" className="bg-white border border-slate-200 rounded-[20px] px-3.5 py-3 flex items-center gap-3 hover:bg-slate-50">
+          <span className="h-10 w-10 shrink-0 rounded-xl bg-green-50 text-green-700 flex items-center justify-center">
+            <House size={20} aria-hidden="true" />
+          </span>
+          <span className="flex-1 min-w-0">
+            <span className="block text-sm font-semibold">{tr("Check a place")}</span>
+            <span className="block text-xs text-slate-500">{tr("Before you move, rent or send someone there")}</span>
           </span>
           <ChevronRight size={18} className="text-slate-400" aria-hidden="true" />
         </Link>
@@ -165,6 +175,7 @@ export default function SafetyPage() {
           <ExplainerSection id="watch" />
           <h2 className="pt-1 px-1 text-[13px] font-semibold uppercase tracking-wide text-slate-500">{tr("Roads, missing persons and groups")}</h2>
           <ExplainerSection id="roads" />
+          <ExplainerSection id="place" />
           <ExplainerSection id="trip" />
           <ExplainerSection id="missing" />
           <ExplainerSection id="groups" />
@@ -253,6 +264,9 @@ export default function SafetyPage() {
             </Link>
           )}
           <p className="text-xs text-slate-500 text-center">{tr("Without an account you can still view reports, call for help, and send one emergency quick report a day.")}</p>
+          <Link to="/privacy" className="block text-center text-sm font-semibold text-blue-700">
+            {tr("Privacy: what we keep about you")}
+          </Link>
         </>
       )}
       {peopleOpen && <ImSafeSheet manageOnly onClose={() => setPeopleOpen(false)} />}

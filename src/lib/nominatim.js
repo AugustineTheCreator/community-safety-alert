@@ -10,9 +10,10 @@
 //  - letting admins switch it off instantly (settings/geocoding) without a redeploy
 
 import { fromNominatim } from "./areaTag";
+import { distanceKm } from "./distance";
 
 const ENDPOINT = "https://nominatim.openstreetmap.org/reverse";
-const CACHE_KEY = "csa-geocode-cache-v2"; // v2 adds the structured area
+const CACHE_KEY = "csa-geocode-cache-v3"; // v3 adds how far the named thing is, and the area's name
 const CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 const CACHE_MAX = 200;
 const MIN_INTERVAL_MS = 1100;
@@ -47,6 +48,19 @@ function shortName(a, displayName) {
   return displayName.split(",").slice(0, 2).join(",").trim();
 }
 
+// Only the area ("Ugbowo, Benin City"), for a point that's known roughly.
+export function areaOnly(a) {
+  const parts = [...new Set([a.suburb || a.neighbourhood || a.village || a.quarter, a.city || a.town || a.county, a.state].filter(Boolean))];
+  return parts.length ? { name: parts.slice(0, 2).join(", "), address: parts.join(", ") } : null;
+}
+// Metres from the point to what the map named. Many streets here aren't on the map yet, so the nearest named
+// one can be far away, and the same for everybody around.
+export function metresTo(lat, lng, box) {
+  const [s, n, w, e] = (box || []).map(Number);
+  if (![s, n, w, e].every(Number.isFinite)) return 0;
+  return Math.round(distanceKm({ lat, lng }, { lat: Math.min(n, Math.max(s, lat)), lng: Math.min(e, Math.max(w, lng)) }) * 1000);
+}
+
 export async function nominatimReverse(lat, lng) {
   const key = `${lat.toFixed(4)},${lng.toFixed(4)}`;
   const cache = readCache();
@@ -77,6 +91,8 @@ export async function nominatimReverse(lat, lng) {
     address: data.display_name,
     locationName: shortName(data.address || {}, data.display_name),
     area: fromNominatim(data.address || {}),
+    away: metresTo(lat, lng, data.boundingbox),
+    broad: areaOnly(data.address || {}),
   };
   cache[key] = { t: Date.now(), v: value };
   writeCache(cache);

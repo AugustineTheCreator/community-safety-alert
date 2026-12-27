@@ -1,3 +1,4 @@
+import { onOldAddress } from "../lib/links";
 import { useEffect, useState } from "react";
 import { Download, MoreVertical, Share, Shield, SquarePlus, X } from "lucide-react";
 import { canPromptInstall, dismissInstall, installDismissed, isInstalled, isIos, onInstallChange, promptInstall } from "../lib/install";
@@ -82,7 +83,7 @@ export function InstallSheet({ onClose }) {
 
 // Slim card at the top of Home until installed or dismissed (comes back after 14 days).
 export default function InstallStrip() {
-  const [hidden, setHidden] = useState(() => isInstalled() || installDismissed());
+  const [hidden, setHidden] = useState(() => isInstalled() || installDismissed() || onOldAddress());
   const [open, setOpen] = useState(false);
   if (hidden) return null;
   return (

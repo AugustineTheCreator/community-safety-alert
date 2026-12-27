@@ -1,5 +1,6 @@
 // Distance helpers for "Near me".
 import { tr } from "../i18n";
+import { distanceKm } from "./distance";
 
 // Great-circle distance between two {lat, lng} points, in kilometres.
 // Plain distance maths lives in distance.js so the news runner (Node) can use it too.
@@ -36,15 +37,21 @@ export const LOCATION_SLOW = "Finding your location took too long. Try again nea
 // or Wi-Fi (laptops, or a phone with location set to low accuracy). It can point to another city
 // (an internet provider's office in Lagos for someone in Benin City), so it's never used as "you".
 export const ROUGH_M = 5000;
+// For a report the place matters more. Phones that only share an approximate location (iPhone: "Precise
+// Location" off; Android: "approximate") give the same middle point to everyone nearby, 1 km or more off.
+//   up to EXACT_M: a street can be named · up to PIN_M: a pin with a circle, and only the area is named ·
+//   above that: not used at all
+export const EXACT_M = 150;
+export const PIN_M = 1000;
 export const LOCATION_ROUGH =
   "Your device could only make a rough guess of where you are (often from your internet connection, which can point to another city), so we didn't use it.";
 
 const LAST_KEY = "csa.lastFix.v1";
 
-export function lastFix(maxAgeMs = 30 * 60 * 1000) {
+export function lastFix(maxAgeMs = 30 * 60 * 1000, withinM = ROUGH_M) {
   try {
     const f = JSON.parse(localStorage.getItem(LAST_KEY) || "null");
-    if (f && Number.isFinite(f.lat) && Number.isFinite(f.lng) && !(f.accuracy > ROUGH_M) && Date.now() - f.at <= maxAgeMs) return f;
+    if (f && Number.isFinite(f.lat) && Number.isFinite(f.lng) && !(f.accuracy > withinM) && Date.now() - f.at <= maxAgeMs) return f;
   } catch {
     /* no storage */
   }
@@ -70,7 +77,7 @@ async function permissionState() {
 // Streams fixes as they get better. onFix({ lat, lng, accuracy }) runs for the first fix and for
 // each clearly better one; onFail(message) only if nothing at all arrived in maxMs (or location is
 // blocked). Stops by itself once a fix is within goodM metres, or after maxMs. Returns stop().
-export function locate({ onFix, onFail = () => {}, maxMs = 45000, goodM = 40 } = {}) {
+export function locate({ onFix, onFail = () => {}, maxMs = 45000, goodM = 40, maxAgeMs = 2 * 60 * 1000 } = {}) {
   let best = null;
   let done = false;
   let watchId = null;
@@ -88,9 +95,12 @@ export function locate({ onFix, onFail = () => {}, maxMs = 45000, goodM = 40 } =
   }
   const take = (pos) => {
     if (done) return;
+    // Where the phone was a while ago isn't where it is now. (Some iPhones count time from another year: ignored.)
+    const age = Date.now() - pos.timestamp;
+    if (age > maxAgeMs + 5000 && age < 7 * 864e5) return;
     const fix = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: Math.round(pos.coords.accuracy ?? 9999) };
-    // First fix, or one at least a third more accurate than what we have.
-    if (best && fix.accuracy > best.accuracy * 0.67) return;
+    // First fix, one at least a third more accurate than what we have, or the phone has clearly moved.
+    if (best && fix.accuracy > best.accuracy * 0.67 && !(distanceKm(best, fix) * 1000 > best.accuracy + fix.accuracy)) return;
     best = fix;
     remember(fix);
     onFix(fix);
@@ -110,8 +120,8 @@ export function locate({ onFix, onFail = () => {}, maxMs = 45000, goodM = 40 } =
       onFail(LOCATION_DENIED);
       return;
     }
-    // Quick and rough: a fix the phone already has (up to 10 minutes old) or network location.
-    navigator.geolocation.getCurrentPosition(take, fail, { enableHighAccuracy: false, timeout: maxMs, maximumAge: 10 * 60 * 1000 });
+    // Quick and rough: a fix the phone already has (up to maxAgeMs old) or network location.
+    navigator.geolocation.getCurrentPosition(take, fail, { enableHighAccuracy: false, timeout: maxMs, maximumAge: maxAgeMs });
     // Precise, and keeps improving.
     watchId = navigator.geolocation.watchPosition(take, fail, { enableHighAccuracy: true, timeout: maxMs, maximumAge: 0 });
     timers.push(
@@ -129,6 +139,7 @@ export function locate({ onFix, onFail = () => {}, maxMs = 45000, goodM = 40 } =
 // rough fix is fine (choosing an area, Near me). allowLast: on a slow day, fall back to where the
 // phone was in the last 30 minutes (marked last: true).
 export function getMyPosition({ precise = false, maxMs = precise ? 25000 : 15000, allowLast = true } = {}) {
+  const limit = precise ? PIN_M : ROUGH_M;
   return new Promise((resolve, reject) => {
     let best = null;
     let settled = false;
@@ -145,13 +156,14 @@ export function getMyPosition({ precise = false, maxMs = precise ? 25000 : 15000
     const stop = locate({
       maxMs,
       goodM: precise ? 60 : 3000,
+      maxAgeMs: precise ? 20 * 1000 : 2 * 60 * 1000,
       onFix: (fix) => {
         // Only a rough guess so far: wait a little for a real fix, then give up on it.
-        if (fix.accuracy > ROUGH_M) {
+        if (fix.accuracy > limit) {
           if (!roughTimer)
             roughTimer = setTimeout(() => {
               if (settled) return;
-              const last = allowLast ? lastFix() : null;
+              const last = allowLast ? lastFix(undefined, limit) : null;
               if (last) return finish({ ...last, last: true });
               settled = true;
               stop();
@@ -160,13 +172,13 @@ export function getMyPosition({ precise = false, maxMs = precise ? 25000 : 15000
           return;
         }
         best = fix;
-        if (!precise || !(fix.accuracy > 150)) return finish(fix);
+        if (!precise || !(fix.accuracy > EXACT_M)) return finish(fix);
         // A rough fix arrived: give GPS a few more seconds to do better, then use the best.
         if (!settleTimer) settleTimer = setTimeout(() => finish(best), 6000);
       },
       onFail: (message) => {
         if (settled) return;
-        const last = allowLast && message !== LOCATION_DENIED ? lastFix() : null;
+        const last = allowLast && message !== LOCATION_DENIED ? lastFix(undefined, limit) : null;
         if (last) return finish({ ...last, last: true });
         settled = true;
         reject(new Error(message));

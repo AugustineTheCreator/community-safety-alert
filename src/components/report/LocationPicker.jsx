@@ -4,22 +4,36 @@
 // If no address can be found for the point, the person names the place themselves.
 import { useEffect, useRef, useState } from "react";
 import { History, Loader2, LocateFixed, MapPin, MapPinned, Search, X } from "lucide-react";
-import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from "react-leaflet";
+import { Circle, MapContainer, Marker, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
-import { LOCATION_ROUGH, ROUGH_M, distanceKm, lastFix, locate } from "../../lib/geo";
+import { EXACT_M, LOCATION_ROUGH, PIN_M, distanceKm, lastFix, locate } from "../../lib/geo";
 import { timeAgo } from "../../lib/format";
-import { reverseGeocode } from "../../lib/geocode";
+import { metres, reverseGeocode } from "../../lib/geocode";
 import { SEARCH_PAUSE_MS, searchPlaces } from "../../lib/placeSearch";
 import { LAGOS, pickPinIcon } from "../../lib/mapIcons";
 import { MAX_LOCATION } from "../../lib/reports";
+import { isIos } from "../../lib/push";
 import { Message } from "../ui";
 import { tr } from "../../i18n";
 
-function FollowPoint({ point }) {
+// How to let the browser have the exact location: the usual reason for a rough one.
+function MakeExact() {
+  return (
+    <p className="mt-1.5">
+      <strong>{tr("To make it exact:")}</strong>{" "}
+      {isIos()
+        ? tr("open Settings, then Privacy & Security, Location Services, Safari Websites (or your browser), and turn on Precise Location. Then try again.")
+        : tr("open your phone's Settings, then Apps, your browser, Permissions, Location, and turn on “Use precise location”. Turn on Wi-Fi too. Then try again.")}
+    </p>
+  );
+}
+
+// roughM: how unsure the point is. The map zooms out so the whole circle shows.
+function FollowPoint({ point, roughM = 0 }) {
   const map = useMap();
-  const key = point ? `${point.lat.toFixed(5)},${point.lng.toFixed(5)}` : "";
+  const key = point ? `${point.lat.toFixed(5)},${point.lng.toFixed(5)},${roughM > EXACT_M ? roughM : 0}` : "";
   useEffect(() => {
-    if (point) map.setView([point.lat, point.lng], Math.max(map.getZoom(), 16), { animate: true });
+    if (point) map.setView([point.lat, point.lng], roughM > 500 ? 14 : roughM > EXACT_M ? 15 : Math.max(map.getZoom(), 16), { animate: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
   return null;
@@ -81,15 +95,16 @@ export default function LocationPicker({ value, onChange, near }) {
   }, [query]);
 
   // Look up an address for a point (GPS or dragged pin). Keeps the point either way.
-  async function setPoint(coords, source) {
+  // off: how far off a GPS point can be, in metres.
+  async function setPoint(coords, source, off = 0) {
     const id = ++lookupId.current;
-    onChange({ coords, location: "", locationName: "", area: null, source, addressSource: null });
+    onChange({ coords, location: "", locationName: "", area: null, source, accuracy: off, addressSource: null });
     setShowMap(true);
     setLooking(true);
     try {
-      const r = await reverseGeocode(coords.lat, coords.lng);
+      const r = await reverseGeocode(coords.lat, coords.lng, { accuracy: off });
       if (id !== lookupId.current) return;
-      onChange({ coords, location: r.address.slice(0, MAX_LOCATION), locationName: r.locationName, area: r.area || null, source, addressSource: r.provider });
+      onChange({ coords, location: r.address.slice(0, MAX_LOCATION), locationName: r.locationName, area: r.area || null, source, accuracy: off, addressSource: r.provider });
     } catch {
       // Off, or no address found: the person names the place.
     } finally {
@@ -120,12 +135,13 @@ export default function LocationPicker({ value, onChange, near }) {
     stopGps.current = locate({
       maxMs: 45000,
       goodM: 25,
+      maxAgeMs: 20 * 1000,
       onFix: (fix) => {
         clearTimeout(slowTimer);
         setSlow(false);
         setLocating(false);
-        // A rough guess can be in another city: say so, and keep trying for a real fix.
-        if (fix.accuracy > ROUGH_M) {
+        // Too rough to be a place: say so, and keep trying for a real fix.
+        if (fix.accuracy > PIN_M) {
           if (!shown) setRough(true);
           return;
         }
@@ -135,10 +151,10 @@ export default function LocationPicker({ value, onChange, near }) {
         if (!shown) {
           setQuery("");
           setResults([]);
-          setPoint(pt, "gps");
-        } else if (distanceKm(shown, pt) > 0.08) setPoint(pt, "gps");
-        else onChange({ ...valueRef.current, coords: pt });
-        shown = pt;
+          setPoint(pt, "gps", fix.accuracy);
+        } else if (distanceKm(shown, pt) > 0.08 || (shown.off > EXACT_M && fix.accuracy <= EXACT_M)) setPoint(pt, "gps", fix.accuracy);
+        else onChange({ ...valueRef.current, coords: pt, accuracy: fix.accuracy });
+        shown = { ...pt, off: fix.accuracy };
         if (fix.accuracy <= 25) setImproving(false);
       },
       onFail: (message) => {
@@ -161,10 +177,11 @@ export default function LocationPicker({ value, onChange, near }) {
     stopFollowing();
     setError("");
     setAccuracy(fix.accuracy || null);
-    setPoint({ lat: fix.lat, lng: fix.lng }, "gps");
+    setPoint({ lat: fix.lat, lng: fix.lng }, "gps", fix.accuracy || 0);
   }
 
-  const recent = slow || error || rough ? lastFix() : null;
+  const recent = slow || error || rough ? lastFix(undefined, PIN_M) : null;
+  const unsure = value.source === "gps" && value.coords && value.accuracy > EXACT_M ? value.accuracy : 0;
 
   function choose(r) {
     stopFollowing();
@@ -218,7 +235,7 @@ export default function LocationPicker({ value, onChange, near }) {
           <p className="mt-0.5">
             {tr(LOCATION_ROUGH)} {tr("Search for the place or pick it on the map instead. We'll keep trying in the background.")}
           </p>
-          <p className="mt-1 text-amber-800">{tr("On a phone, turning on precise location (or Wi-Fi) usually fixes this.")}</p>
+          <MakeExact />
         </div>
       )}
       {error && (
@@ -303,7 +320,8 @@ export default function LocationPicker({ value, onChange, near }) {
           <div className="relative h-[220px] rounded-2xl overflow-hidden border border-slate-200 bg-slate-100">
             <MapContainer center={center} zoom={16} scrollWheelZoom={false} className="h-full w-full" attributionControl>
               <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-              <FollowPoint point={value.coords} />
+              <FollowPoint point={value.coords} roughM={unsure} />
+              {unsure > 0 && <Circle center={center} radius={unsure} pathOptions={{ color: "#b45309", weight: 2, dashArray: "6 6", fillOpacity: 0.12 }} />}
               <TapToMove
                 onMove={(c) => {
                   stopFollowing();
@@ -328,6 +346,13 @@ export default function LocationPicker({ value, onChange, near }) {
               {tr("Drag the pin or tap the map to adjust")}
             </span>
           </div>
+          {unsure > 0 && (
+            <div className="rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-[13px] text-amber-950" role="status">
+              <p className="font-semibold">{tr("Your phone only knows roughly where you are, within about {0}.", metres(unsure))}</p>
+              <p className="mt-0.5">{tr("You're somewhere inside the circle. Drag the pin to the exact spot.")}</p>
+              <MakeExact />
+            </div>
+          )}
           {value.coords && (
             <div className="bg-white border border-slate-200 rounded-2xl px-3.5 py-3">
               {looking ? (

@@ -12,6 +12,7 @@ import { getApp } from "firebase/app";
 import { db } from "../firebase";
 import { readJson, writeJson } from "./storage";
 import { savePref } from "./cloudPrefs";
+import { roughArea } from "./roughly";
 import { cleanQuiet } from "./quietRule";
 import { currentLanguage, tr } from "../i18n";
 
@@ -79,7 +80,7 @@ async function currentToken(vapidKey) {
 
 // The areas saved with the token: only what the sender needs.
 export function areasForPush(watched) {
-  return (watched || []).slice(0, 4).map((a) => ({
+  return (watched || []).slice(0, 4).map(roughArea).map((a) => ({
     name: String(a.name || "My area").slice(0, 40),
     label: String(a.label || "").slice(0, 80),
     ...(a.kind === "road" && a.road ? { kind: "road", road: String(a.road).slice(0, 40) } : {}),

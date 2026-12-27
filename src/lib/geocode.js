@@ -14,6 +14,7 @@
 import { getGeocodingProvider } from "./geocodeSettings";
 import { nominatimReverse } from "./nominatim";
 import { fromGoogle } from "./areaTag";
+import { EXACT_M } from "./geo";
 
 export class GeocodingDisabledError extends Error {
   constructor() {
@@ -75,11 +76,18 @@ export function shortNameFrom(result) {
   return result.formatted_address.split(",").slice(0, 2).join(",").trim();
 }
 
+function broadFrom(comps) {
+  const pick = (...types) => comps.find((c) => types.some((t) => c.types.includes(t)))?.long_name;
+  const parts = [...new Set([pick("neighborhood", "sublocality_level_1", "sublocality"), pick("locality", "administrative_area_level_2"), pick("administrative_area_level_1")].filter(Boolean))];
+  return parts.length ? { name: parts.slice(0, 2).join(", "), address: parts.join(", ") } : null;
+}
+
 function toResult(result) {
   return {
     address: result.formatted_address,
     locationName: shortNameFrom(result),
     area: fromGoogle(result.address_components || []),
+    broad: broadFrom(result.address_components || []),
   };
 }
 
@@ -149,8 +157,22 @@ async function viaRest(lat, lng) {
   return toResult(data.results[0]);
 }
 
+// Never says more than is known: a rough point is only given its area's name, and a street that's far from the
+// point is called "Near …".
+const FAR_M = 120;
+export function honestName(r, accuracy = 0) {
+  if (accuracy > EXACT_M && r.broad) return { ...r, locationName: `Around ${r.broad.name}`, address: `Around ${r.broad.address} (within about ${metres(accuracy)})` };
+  if (r.away > FAR_M) return { ...r, locationName: `Near ${r.locationName}`, address: `Near ${r.address}` };
+  return r;
+}
+export const metres = (m) => (m < 1000 ? `${Math.max(5, Math.round(m / (m < 100 ? 5 : 50)) * (m < 100 ? 5 : 50))} m` : `${(m / 1000).toFixed(1)} km`);
+
+// accuracy: how exact the point is, in metres (0 for a pin someone placed).
 // Returns { address, locationName, provider } or throws.
-export async function reverseGeocode(lat, lng) {
+export async function reverseGeocode(lat, lng, { accuracy = 0 } = {}) {
+  return honestName(await lookUp(lat, lng), accuracy);
+}
+async function lookUp(lat, lng) {
   const provider = await getGeocodingProvider();
   if (provider === "off") throw new GeocodingDisabledError();
   if (provider === "google") return { ...(await googleReverseGeocode(lat, lng)), provider: "google" };
