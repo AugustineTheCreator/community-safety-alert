@@ -243,12 +243,6 @@
   ]
  },
  {
-  "en": "Abduction, attempted abduction, someone missing.",
-  "where": [
-   "constants/categories"
-  ]
- },
- {
   "en": "Kidnapping / missing",
   "where": [
    "constants/categories",
