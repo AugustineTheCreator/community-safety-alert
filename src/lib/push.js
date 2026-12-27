@@ -12,6 +12,7 @@ import { getApp } from "firebase/app";
 import { db } from "../firebase";
 import { readJson, writeJson } from "./storage";
 import { savePref } from "./cloudPrefs";
+import { cleanQuiet } from "./quietRule";
 import { tr } from "../i18n";
 
 const KEY = "csa.push.v1"; // { on, id, uid } on this phone
@@ -25,6 +26,9 @@ export function dailyOn() {
   const v = readJson(DAILY_KEY, null);
   return v === null ? pushLocal().daily === true : v === true;
 }
+// The Sunday summary and quiet hours follow the account in the same way.
+export const weeklyOn = () => readJson("csa.weekly.v1", null) === true;
+export const quietHours = () => cleanQuiet(readJson("csa.quiet.v1", null));
 const saveLocal = (v) => writeJson(KEY, v);
 
 export function isIos() {
@@ -89,21 +93,31 @@ export function areasForPush(watched) {
   }));
 }
 
-async function save(user, token, watched, daily = dailyOn()) {
+async function save(user, token, watched, { daily = dailyOn(), weekly = weeklyOn(), quiet = quietHours() } = {}) {
   const id = `${user.uid}_${await hash32(token)}`;
-  await setDoc(doc(db, "pushSubs", id), { uid: user.uid, token, areas: areasForPush(watched), daily, updatedAt: serverTimestamp() });
+  await setDoc(doc(db, "pushSubs", id), {
+    uid: user.uid,
+    token,
+    areas: areasForPush(watched),
+    daily,
+    ...(weekly ? { weekly } : {}),
+    ...(quiet.on ? { quiet } : {}),
+    updatedAt: serverTimestamp(),
+  });
   return id;
 }
 
-// The 7 pm daily summary for the areas you watch (only with notifications on).
-export async function setDailySummary(user, watched, on) {
+// What this person gets besides urgent alerts (only with notifications on):
+// daily: the 7 pm summary · weekly: the Sunday summary · quiet: { on, from, to }.
+const OPTION_PREFS = { daily: "dailySummary", weekly: "weeklySummary", quiet: "quietHours" };
+export async function setPushOptions(user, watched, options) {
   const local = pushLocal();
   if (!local.on) throw new Error(tr("Turn on phone notifications first."));
   const vapidKey = await getVapidKey();
   const token = await currentToken(vapidKey);
-  const id = await save(user, token, watched, on);
-  saveLocal({ ...local, id, uid: user.uid, daily: on });
-  savePref("dailySummary", on);
+  const id = await save(user, token, watched, options);
+  saveLocal({ ...local, id, uid: user.uid, daily: options.daily ?? dailyOn() });
+  for (const [k, v] of Object.entries(options)) savePref(OPTION_PREFS[k], v);
 }
 
 export async function enablePush(user, watched) {
