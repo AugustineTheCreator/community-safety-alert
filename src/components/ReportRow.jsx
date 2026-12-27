@@ -25,12 +25,14 @@ export function SeverityPill({ severity, showLow = false, size = "sm" }) {
 }
 
 // One report in a list: category tile, title, description, place · time · distance · confirmations.
-export default function ReportRow({ report, area }) {
+// when(report): other words for the time, instead of how long ago it was reported.
+export default function ReportRow({ report, area, when }) {
   const cat = getCategory(report.typeValue);
   const dist = distanceFromArea(report, area);
   const n = confirmCount(report);
   const over = isOver(report);
-  const meta = [placeLabel(report), timeAgo(report.createdAt), dist !== null ? formatDistance(dist).replace(" away", "") : null];
+  const place = placeLabel(report);
+  const meta = [...(when ? [when(report), place] : [place, timeAgo(report.createdAt)]), dist !== null ? formatDistance(dist).replace(" away", "") : null];
   return (
     <li>
       <Link to={`/report/${report.id}`} className={`flex gap-3 px-3.5 py-3 hover:bg-slate-50 transition ${over ? "opacity-60" : ""}`}>
@@ -68,11 +70,11 @@ export default function ReportRow({ report, area }) {
   );
 }
 
-export function ReportList({ reports, area, className = "" }) {
+export function ReportList({ reports, area, when, className = "" }) {
   return (
     <ul className={`bg-white border border-slate-200 rounded-[20px] overflow-hidden divide-y divide-slate-100 ${className}`}>
       {reports.map((r) => (
-        <ReportRow key={r.id} report={r} area={area} />
+        <ReportRow key={r.id} report={r} area={area} when={when} />
       ))}
     </ul>
   );

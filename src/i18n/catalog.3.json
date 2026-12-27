@@ -559,12 +559,6 @@
   ]
  },
  {
-  "en": "Counted from news and checked reports. The same incident told twice counts once.",
-  "where": [
-   "pages/RoadsPage"
-  ]
- },
- {
   "en": "What happened in the past 30 days",
   "where": [
    "pages/RoadsPage"
@@ -584,6 +578,54 @@
  },
  {
   "en": "Reports don't show everything, so stay careful on every road.",
+  "where": [
+   "pages/RoadsPage"
+  ]
+ },
+ {
+  "en": "{0} in the past 7 days",
+  "where": [
+   "lib/dangerText"
+  ]
+ },
+ {
+  "en": "None in the past 7 days",
+  "where": [
+   "lib/dangerText"
+  ]
+ },
+ {
+  "en": "It happened in the past 30 days. If the news didn't give a day, we use the day it was published, and only for fresh news.",
+  "where": [
+   "pages/RoadsPage"
+  ]
+ },
+ {
+  "en": "It names this road, or it was in a town on the road and involved traffic or travellers.",
+  "where": [
+   "pages/RoadsPage"
+  ]
+ },
+ {
+  "en": "It's a crash, kidnapping, robbery, attack, tanker fire or flood.",
+  "where": [
+   "pages/RoadsPage"
+  ]
+ },
+ {
+  "en": "It came from the news, or someone checked or confirmed it. Reports marked false don't count.",
+  "where": [
+   "pages/RoadsPage"
+  ]
+ },
+ {
+  "en": "The same incident told twice counts once. Old cases, arrests and court stories don't count.",
+  "where": [
+   "pages/RoadsPage"
+  ]
+ },
+ {
+  "en": "What counts here",
   "where": [
    "pages/RoadsPage"
   ]
