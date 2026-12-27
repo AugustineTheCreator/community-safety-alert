@@ -61,6 +61,8 @@ async function openPage(url) {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const url = new URL(event.notification.data?.url || "./", self.registration.scope).href;
+  // The runner writes addresses for GitHub Pages; on the short address the same page has no folder in front.
+  const page = String(event.notification.data?.url || "./").replace(/^\/community-safety-alert\//, "./");
+  const url = new URL(page, self.registration.scope).href;
   event.waitUntil(openPage(url).catch((err) => console.warn("[push] couldn't open the page:", err)));
 });

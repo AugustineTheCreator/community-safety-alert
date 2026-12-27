@@ -207,7 +207,7 @@ Other commands: `npm run build`, `npm run preview`, `npm run lint`. Try the news
 
 1. **Rules**: copy `firestore.rules` into **Firestore Database → Rules** and click **Publish** whenever the file changes. The file in the repo is only a reference.
 2. **Index**: the dashboards use a composite index on `incidents`: `hidden` + `createdAt` (both Ascending). The browser console prints a link to create it if it's missing.
-3. **Authentication**: enable **Anonymous**, **Google** and **Email/Password**, and add `augustinethecreator.github.io` to **Authorized domains**.
+3. **Authentication**: enable **Anonymous**, **Google** and **Email/Password**, and add `augustinethecreator.github.io` and `safetyalert.pages.dev` to **Authorized domains**.
 4. **App Check**: register the web app with a reCAPTCHA Enterprise site key and check the verified-request share before turning on **Enforce**.
 
 **Making someone an admin**: ask them to sign in and copy the **User ID** from their account page, then add a document with that ID to the `admins` collection in **Firestore Database → Data**. Moderators can be added from **Admin → People**.
