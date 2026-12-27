@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Plus, QrCode as QrIcon } from "lucide-react";
 import { useAuth } from "../auth/authContext";
+import { useAlerts } from "../lib/alertsContext";
 import { useAppState } from "../state/appState";
 import { myGroups } from "../lib/groups";
 import GroupRow from "../components/GroupRow";
@@ -13,24 +14,28 @@ import { tr } from "../i18n";
 export default function GroupsPage() {
   const { user, ready, isGuest } = useAuth();
   const { openSignIn } = useAppState();
+  const { watched } = useAlerts();
   const navigate = useNavigate();
   const [data, setData] = useState(null);
   const uid = isGuest ? null : user?.uid || null;
+  const areas = watched.map((w) => w.id).join();
   useEffect(() => {
     if (!ready) return;
     let off = false;
-    myGroups(uid)
+    myGroups(uid, watched)
       .then((d) => !off && setData(d))
       .catch(() => !off && setData({ made: [], joined: [] }));
     return () => {
       off = true;
     };
-  }, [ready, uid]);
+    // watched is a new list on every change; its ids say when it really changed
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, uid, areas]);
   const add = () => (isGuest ? openSignIn("group", "/groups/new") : navigate("/groups/new"));
   const box = "bg-white border border-slate-200 rounded-[20px] overflow-hidden divide-y divide-slate-100";
   return (
     <div className="max-w-lg md:max-w-2xl lg:max-w-3xl mx-auto px-4 lg:px-8 pt-[calc(16px+env(safe-area-inset-top))] lg:pt-8 pb-10 space-y-4">
-      <PageHeader title="Groups" subtitle="For estates, schools, churches and markets" />
+      <PageHeader title={tr("Groups")} subtitle={tr("For estates, schools, churches and markets")} />
       <section className="bg-blue-600 text-white rounded-[20px] p-4 space-y-3">
         <div className="flex gap-3">
           <QrIcon size={26} className="shrink-0" aria-hidden="true" />

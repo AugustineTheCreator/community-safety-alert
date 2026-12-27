@@ -49,7 +49,7 @@ export default function MissingPage() {
   const box = "bg-white border border-slate-200 rounded-[20px] overflow-hidden divide-y divide-slate-100";
   return (
     <div className="max-w-lg md:max-w-2xl lg:max-w-page mx-auto px-4 lg:px-8 pt-[calc(16px+env(safe-area-inset-top))] lg:pt-8 pb-10 space-y-4">
-      <PageHeader title="Missing persons" subtitle="Look at the faces. You may have seen someone." />
+      <PageHeader title={tr("Missing persons")} subtitle={tr("Look at the faces. You may have seen someone.")} />
       <button type="button" onClick={add} className="w-full sm:w-auto h-12 px-5 rounded-2xl bg-red-600 text-white text-[15px] font-semibold inline-flex items-center justify-center gap-2 hover:bg-red-700">
         <Plus size={18} aria-hidden="true" />
         {tr("Post a missing person")}

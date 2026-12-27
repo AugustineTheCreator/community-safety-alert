@@ -76,7 +76,7 @@ export default function GroupPage() {
   if (!g)
     return (
       <div className={shell}>
-        <PageHeader title="Groups" back="/" />
+        <PageHeader title={tr("Groups")} back="/" />
         <div className={`${card} text-center`}>
           <p className="font-semibold">{tr("This group isn't here")}</p>
           <p className="mt-1 text-sm text-slate-600">{tr("It may have been closed, or it's still waiting for approval.")}</p>
@@ -138,7 +138,7 @@ export default function GroupPage() {
 
   return (
     <div className={shell}>
-      <PageHeader title="Group" back={joined || own ? "/groups" : "/"} />
+      <PageHeader title={tr("Group")} back={joined || own ? "/groups" : "/"} />
       {g.status === "waiting" && <Message kind="info">{tr("Waiting for approval. Only you and our admin can see this. We'll notify you when it's live.")}</Message>}
       {g.status === "refused" && <Message kind="error">{g.why ? tr("This group wasn't approved: {0}", g.why) : tr("This group wasn't approved.")}</Message>}
       {note && (

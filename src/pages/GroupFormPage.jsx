@@ -32,7 +32,7 @@ export default function GroupFormPage() {
   if (isGuest || !user)
     return (
       <div className={shell}>
-        <PageHeader title="Start a group" back="/groups" />
+        <PageHeader title={tr("Start a group")} back="/groups" />
         <div className={card}>
           <SignInOptions reason="group" next="/groups/new" />
         </div>
@@ -65,7 +65,7 @@ export default function GroupFormPage() {
   }
   return (
     <form onSubmit={send} noValidate className={shell}>
-      <PageHeader title="Start a group" back="/groups" />
+      <PageHeader title={tr("Start a group")} back="/groups" />
       <section className={card}>
         <fieldset>
           <legend className="text-sm font-semibold mb-2">{tr("What kind of place is it?")}</legend>
