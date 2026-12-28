@@ -331,5 +331,16 @@
 "Your phone only knows roughly where you are, within about {0}.": "Ekwentị gị maara naanị ihe dị nso n'ebe ị nọ, n'ime ihe dịka {0}.",
 "You're somewhere inside the circle. Drag the pin to the exact spot.": "Ị nọ ebe n'ime okirikiri ahụ. Dọga akara ahụ n'ebe kpọmkwem.",
 "Only roughly here, within about {0}": "Ihe dị nso ebe a, n'ime ihe dịka {0}",
-"Tap Change and put the pin on the exact spot, if you can.": "Pịa Gbanwee ma tinye akara ahụ n'ebe kpọmkwem, ma i nwee ike."
+"Tap Change and put the pin on the exact spot, if you can.": "Pịa Gbanwee ma tinye akara ahụ n'ebe kpọmkwem, ma i nwee ike.",
+"Are you nearby? Can you see this?": "Ị nọ nso? Ị nwere ike ịhụ nke a?",
+"Only answer if you're safe. Don't go closer to check.": "Zaa naanị ma ọ bụrụ na ị nọ na nchekwa. Agakwala nso ka ị lelee ya.",
+"Yes, I see it": "Ee, ahụrụ m ya",
+"No, I see nothing": "Mba, ahụghị m ihe ọ bụla",
+"I'm not there": "Anọghị m ebe ahụ",
+"You're about {0} from it, so we didn't count this. Thanks for looking out.": "Ị nọ ihe dị ka {0} site na ya, ya mere anyị agụghị nke a. Daalụ maka ilekọta anya.",
+"Thank you. You've confirmed it, and that helps people nearby.": "Daalụ. I kwadola ya, nke ahụ na-enyere ndị nọ nso aka.",
+"Thank you. Moderators can see that you didn't see it.": "Daalụ. Ndị nlekọta nwere ike ịhụ na ị hụghị ya.",
+"Can you confirm this?": "Ị nwere ike ịkwado nke a?",
+"People nearby are asked": "A na-ajụ ndị nọ nso",
+"When something new is reported close to you, the app asks if you can see it. Someone who is far away isn't counted.": "Mgbe a kọrọ ihe ọhụrụ nso gị, ngwa a ga-ajụ ma ị nwere ike ịhụ ya. A naghị agụ onye nọ ebe dị anya."
 }
