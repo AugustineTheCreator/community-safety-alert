@@ -3,7 +3,7 @@
 // The address lookup and the search follow the admin switch (OpenStreetMap / Google / Off).
 // If no address can be found for the point, the person names the place themselves.
 import { useEffect, useRef, useState } from "react";
-import { History, Loader2, LocateFixed, MapPin, MapPinned, Search, X } from "lucide-react";
+import { History, Loader2, LocateFixed, MapPin, MapPinned, Pencil, RotateCw, Search, X } from "lucide-react";
 import { Circle, MapContainer, Marker, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import { EXACT_M, LOCATION_ROUGH, PIN_M, distanceKm, lastFix, locate } from "../../lib/geo";
@@ -50,6 +50,10 @@ export default function LocationPicker({ value, onChange, near }) {
   const [results, setResults] = useState([]);
   const [provider, setProvider] = useState(null);
   const [searching, setSearching] = useState(false);
+  const [noAnswer, setNoAnswer] = useState(false); // the search service didn't answer
+  const [again, setAgain] = useState(0);
+  const [middleOf, setMiddleOf] = useState(""); // a whole town was picked: the pin is only its middle
+  const [naming, setNaming] = useState(null); // the person is correcting the place's name
   const [locating, setLocating] = useState(false);
   const [looking, setLooking] = useState(false);
   const [showMap, setShowMap] = useState(Boolean(value.coords));
@@ -74,15 +78,19 @@ export default function LocationPicker({ value, onChange, near }) {
     }
     let cancelled = false;
     setSearching(true);
+    setNoAnswer(false);
     const timer = setTimeout(async () => {
       try {
-        const { provider: p, results: r } = await searchPlaces(q, near);
+        const { provider: p, results: r, failed } = await searchPlaces(q, value.coords || near);
         if (cancelled) return;
         setProvider(p);
         setResults(r);
+        setNoAnswer(failed);
       } catch (err) {
         console.warn("Place search failed:", err);
-        if (!cancelled) setResults([]);
+        if (cancelled) return;
+        setResults([]);
+        setNoAnswer(true);
       } finally {
         if (!cancelled) setSearching(false);
       }
@@ -92,19 +100,21 @@ export default function LocationPicker({ value, onChange, near }) {
       clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query]);
+  }, [query, again]);
 
   // Look up an address for a point (GPS or dragged pin). Keeps the point either way.
   // off: how far off a GPS point can be, in metres.
   async function setPoint(coords, source, off = 0) {
     const id = ++lookupId.current;
+    setNaming(null);
+    setMiddleOf("");
     onChange({ coords, location: "", locationName: "", area: null, source, accuracy: off, addressSource: null });
     setShowMap(true);
     setLooking(true);
     try {
       const r = await reverseGeocode(coords.lat, coords.lng, { accuracy: off });
       if (id !== lookupId.current) return;
-      onChange({ coords, location: r.address.slice(0, MAX_LOCATION), locationName: r.locationName, area: r.area || null, source, accuracy: off, addressSource: r.provider });
+      onChange({ coords, location: r.address.slice(0, MAX_LOCATION), locationName: r.locationName, area: r.area || null, source, accuracy: off, addressSource: r.provider, broad: r.broad || null });
     } catch {
       // Off, or no address found: the person names the place.
     } finally {
@@ -187,6 +197,8 @@ export default function LocationPicker({ value, onChange, near }) {
     stopFollowing();
     lookupId.current++;
     setLooking(false);
+    setNaming(null);
+    setMiddleOf(r.wide ? r.title : "");
     setQuery("");
     setResults([]);
     setShowMap(true);
@@ -202,6 +214,17 @@ export default function LocationPicker({ value, onChange, near }) {
       const start = near ? { lat: near.lat, lng: near.lng } : { lat: LAGOS[0], lng: LAGOS[1] };
       setPoint(start, "map");
     }
+  }
+
+  // The map had the wrong street, or none: what the person says goes on the report, and the pin stays.
+  function saveName() {
+    const name = naming.trim().replace(/\s+/g, " ");
+    if (name.length < 3) return;
+    const rest = value.broad?.address || value.location.split(",").slice(1).map((x) => x.trim()).filter(Boolean).join(", ");
+    const town = value.broad?.name || rest.split(",")[0] || "";
+    const has = (x) => x && name.toLowerCase().includes(x.toLowerCase());
+    onChange({ ...value, location: [name, has(rest) ? "" : rest].filter(Boolean).join(", ").slice(0, MAX_LOCATION), locationName: [name, has(town.split(",")[0]) ? "" : town].filter(Boolean).join(", "), addressSource: "person" });
+    setNaming(null);
   }
 
   const sourceLabel =
@@ -285,7 +308,18 @@ export default function LocationPicker({ value, onChange, near }) {
           <ul id="place-results" role="listbox" className="mt-1.5 bg-white border border-slate-200 rounded-2xl overflow-hidden divide-y divide-slate-100 shadow-sm">
             {searching && results.length === 0 && <li className="px-3.5 py-3 text-sm text-slate-500">{tr("Searching…")}</li>}
             {provider === "off" && <li className="px-3.5 py-3 text-sm text-slate-600">{tr("Place search is switched off right now. Use your location or pick on the map.")}</li>}
-            {!searching && provider !== "off" && results.length === 0 && <li className="px-3.5 py-3 text-sm text-slate-500">{tr("No places found. Try a nearby landmark, or pick on the map.")}</li>}
+            {!searching && noAnswer && (
+              <li>
+                <button type="button" onClick={() => setAgain((n) => n + 1)} className="w-full text-left px-3.5 py-3 flex gap-2.5 hover:bg-slate-50">
+                  <RotateCw size={18} className="text-amber-600 shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>
+                    <span className="block text-sm font-semibold">{tr("The place search isn't answering")}</span>
+                    <span className="block text-xs text-slate-500">{tr("Tap to try again, or pick the spot on the map.")}</span>
+                  </span>
+                </button>
+              </li>
+            )}
+            {!searching && !noAnswer && provider !== "off" && results.length === 0 && <li className="px-3.5 py-3 text-sm text-slate-500">{tr("No places found. Try a nearby landmark, or pick on the map.")}</li>}
             {results.map((r) => (
               <li key={r.id} role="option" aria-selected="false">
                 <button type="button" onClick={() => choose(r)} className="w-full text-left px-3.5 py-2.5 flex gap-2.5 hover:bg-slate-50">
@@ -346,6 +380,11 @@ export default function LocationPicker({ value, onChange, near }) {
               {tr("Drag the pin or tap the map to adjust")}
             </span>
           </div>
+          {middleOf && (
+            <p role="status" className="rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-[13px] text-amber-950">
+              {tr("This is only the middle of {0}. Drag the pin to the exact spot.", tr(middleOf))}
+            </p>
+          )}
           {unsure > 0 && (
             <div className="rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-[13px] text-amber-950" role="status">
               <p className="font-semibold">{tr("Your phone only knows roughly where you are, within about {0}.", metres(unsure))}</p>
@@ -359,12 +398,45 @@ export default function LocationPicker({ value, onChange, near }) {
                 <p className="text-sm text-slate-500 inline-flex items-center gap-2">
                   <Loader2 size={15} className="animate-spin" aria-hidden="true" /> {tr("Finding the address…")}
                 </p>
+              ) : naming !== null ? (
+                <div>
+                  <label htmlFor="place-rename" className="block text-sm font-semibold mb-1">
+                    {tr("What do people call this place?")}
+                  </label>
+                  <input
+                    id="place-rename"
+                    value={naming}
+                    maxLength={100}
+                    autoFocus
+                    autoComplete="off"
+                    onChange={(e) => setNaming(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key !== "Enter") return;
+                      e.preventDefault(); // the picker can sit inside a page's own form
+                      saveName();
+                    }}
+                    placeholder={tr("Street, landmark, bus stop…")}
+                    className="w-full h-11 rounded-xl border border-slate-300 px-3 text-[15px] focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    <button type="button" onClick={() => setNaming(null)} className="h-11 rounded-xl border border-slate-300 text-sm font-semibold">
+                      {tr("Cancel")}
+                    </button>
+                    <button type="button" onClick={saveName} disabled={naming.trim().length < 3} className="h-11 rounded-xl bg-blue-600 text-white text-sm font-semibold disabled:opacity-60">
+                      {tr("Save")}
+                    </button>
+                  </div>
+                </div>
               ) : value.location && value.locationName ? (
                 <>
                   <p className="text-sm font-semibold">{value.locationName}</p>
                   <p className="text-xs text-slate-500">
                     {value.location} · {sourceLabel}
                   </p>
+                  <button type="button" onClick={() => setNaming("")} className="mt-1 min-h-9 text-[13px] font-semibold text-blue-700 inline-flex items-center gap-1.5">
+                    <Pencil size={14} aria-hidden="true" />
+                    {tr("Wrong street or name? Correct it")}
+                  </button>
                 </>
               ) : (
                 <>
