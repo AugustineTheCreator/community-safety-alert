@@ -347,5 +347,8 @@
 "Tap to try again, or pick the spot on the map.": "Tap to try again, or pick the spot for map.",
 "What do people call this place?": "Wetin people dey call this place?",
 "Wrong street or name? Correct it": "Wrong street or name? Correct am",
-"This is only the middle of {0}. Drag the pin to the exact spot.": "This one na only the middle of {0}. Drag the pin go the exact spot."
+"This is only the middle of {0}. Drag the pin to the exact spot.": "This one na only the middle of {0}. Drag the pin go the exact spot.",
+"We only know roughly where {0} is. Drag the pin to the exact spot.": "We only sabi roughly where {0} dey. Drag the pin go the exact spot.",
+"Only roughly here": "E dey around here, no be exact",
+"Brings our list of streets and places to your phone. It can tell the area you look at (several kilometres wide), not your exact spot.": "E dey bring our list of streets and places come your phone. E fit know the area wey you dey look (plenty kilometres wide), no be your exact spot."
 }
