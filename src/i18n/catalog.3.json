@@ -2023,5 +2023,71 @@
   "where": [
    "components/report/LocationPicker"
   ]
+ },
+ {
+  "en": "Can you confirm this?",
+  "where": [
+   "components/home/AskNearCard"
+  ]
+ },
+ {
+  "en": "You're about {0} from it, so we didn't count this. Thanks for looking out.",
+  "where": [
+   "components/report/AskCard"
+  ]
+ },
+ {
+  "en": "Thank you. You've confirmed it, and that helps people nearby.",
+  "where": [
+   "components/report/AskCard"
+  ]
+ },
+ {
+  "en": "Thank you. Moderators can see that you didn't see it.",
+  "where": [
+   "components/report/AskCard"
+  ]
+ },
+ {
+  "en": "Are you nearby? Can you see this?",
+  "where": [
+   "components/report/AskCard"
+  ]
+ },
+ {
+  "en": "Only answer if you're safe. Don't go closer to check.",
+  "where": [
+   "components/report/AskCard"
+  ]
+ },
+ {
+  "en": "Yes, I see it",
+  "where": [
+   "components/report/AskCard"
+  ]
+ },
+ {
+  "en": "No, I see nothing",
+  "where": [
+   "components/report/AskCard"
+  ]
+ },
+ {
+  "en": "I'm not there",
+  "where": [
+   "components/report/AskCard"
+  ]
+ },
+ {
+  "en": "People nearby are asked",
+  "where": [
+   "constants/explainers"
+  ]
+ },
+ {
+  "en": "When something new is reported close to you, the app asks if you can see it. Someone who is far away isn't counted.",
+  "where": [
+   "constants/explainers"
+  ]
  }
 ]
