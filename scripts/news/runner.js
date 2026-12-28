@@ -22,6 +22,7 @@ import { clearHarm, fromGoogle, gate, isKnownOutlet, readNote } from "./evidence
 import { whatFrom, whatFromAi, whatLabel } from "../../src/lib/whatRule.js";
 import { saysNo, settle, voteOf } from "./settle.js";
 import { heldCase } from "../../src/lib/heldRule.js";
+import { distanceKm } from "../../src/lib/distance.js";
 import { AI, ARTICLE, MAX_AGE_HOURS, MERGE_HOURS, PUBLISH_SCORE, RUNNER_UID, SEEN_DAYS, SETTLE } from "./config.js";
 
 const HOUR = 3600 * 1000;
@@ -619,6 +620,11 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
     for (const r of recent.filter((x) => x.reporterKind === "news" && !x.binnedAt && !x.editedAt && x.area?.state && x.source?.placeName)) {
       const p = roadPlace(r.source.headline || "", gazetteer);
       if (p && p.name === r.source.placeName && p.state !== r.area.state) movePlace(r, p);
+      // Put at a spot the list has since corrected (Surulere in Oyo was pinned in Lagos): once, to the right one.
+      else if (r.coords && r.source.precision === "town") {
+        const e = gazetteer.entries.find((x) => x.was && x.name === r.source.placeName && x.state === r.area.state);
+        if (e && distanceKm(e.was, r.coords) < 1 && distanceKm(e, r.coords) > 10) movePlace(r, { name: e.name, state: e.state, lat: e.lat, lng: e.lng, precision: "town", label: r.locationName, area: r.area });
+      }
     }
 
   // Live reports the AI has now read (recheckList): close the clear mistakes, once each.
