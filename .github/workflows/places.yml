@@ -1,0 +1,41 @@
+name: Places
+
+# Makes the app's own list of Nigerian places (streets, landmarks, towns, boundaries) from the newest free map
+# data, twice a month, and puts it on the branch "places". A list that looks wrong is not used: the old one
+# stays, and GitHub emails the owner that this failed. Can also be started by hand from the Actions tab.
+on:
+  schedule:
+    - cron: "41 2 1,16 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: places
+  cancel-in-progress: false
+
+jobs:
+  places:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install --quiet "pyarrow==27.*" "shapely==2.*"
+      - name: The list in use now
+        run: git fetch -q --depth 1 origin places && git show FETCH_HEAD:meta.json > /tmp/old.json || rm -f /tmp/old.json
+      - name: Make the new list
+        run: python scripts/places/make.py /tmp/places --old /tmp/old.json
+      - name: Put it in use
+        run: |
+          cd /tmp/places
+          git init -q -b places
+          git config user.name "places"
+          git config user.email "places@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Places $(date +%F)"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" places
