@@ -9,6 +9,7 @@ import { onRoad } from "../../src/lib/roadRule.js";
 import { breaksQuiet, inQuiet, quietStart } from "../../src/lib/quietRule.js";
 import { WEEK_HOUR, weekNumbers } from "../../src/lib/weekRule.js";
 import { wordsIn } from "./pushWords.js";
+import { askable, closeBy } from "../../src/lib/askRule.js";
 import { stillHeld } from "../../src/lib/heldRule.js";
 
 export const HOUR = 3600 * 1000;
@@ -58,11 +59,13 @@ const cut = (s, n) => {
 };
 
 const kindOf = (r, t) => t(whatLabel(r) || SHORT[r.typeValue] || "Incident");
-export function messageFor(r, name, road = false, t = wordsIn("en")) {
+// ask: this phone watches a place right by it, and somebody (not the news) reported it.
+export function messageFor(r, name, road = false, t = wordsIn("en"), ask = false) {
+  const what = `${r.description || ""}${r.locationName ? ` · ${r.locationName}` : ""}`;
   return {
     title: t(road ? "{0}: {1} on the {2}" : "{0}: {1} near {2}", t(SEV[r.severity] || "Urgent"), kindOf(r, t), name),
-    body: cut(`${r.description || ""}${r.locationName ? ` · ${r.locationName}` : ""}`, 180),
-    url: `${BASE}report/${r.id}?source=push`,
+    body: ask ? `${cut(what, 130)}\n${t("Can you see it? Tap to answer.")}` : cut(what, 180),
+    url: `${BASE}report/${r.id}?source=push${ask ? "&ask=1" : ""}`,
     tag: `r-${r.id}`,
   };
 }
@@ -130,7 +133,7 @@ export function planPushes({ reports, subs, lastAt, now }) {
     if (!hits.length) continue;
     hits.sort((a, b) => (b.r.severity === "critical") - (a.r.severity === "critical") || (b.r.createdMs || 0) - (a.r.createdMs || 0));
     if (hits.length <= MAX_PER_PHONE) {
-      for (const h of hits) out.push({ token, ids, reports: [h.r.id], data: messageFor(h.r, areaName(h.area, t), h.area.kind === "road", t) });
+      for (const h of hits) out.push({ token, ids, reports: [h.r.id], data: messageFor(h.r, areaName(h.area, t), h.area.kind === "road", t, askable(h.r, now) && sub.areas.some((a) => closeBy(h.r, a))) });
     } else {
       out.push(manyMessage(token, ids, hits, t));
     }
