@@ -159,7 +159,7 @@ export function newsLimits(settings) {
   };
 }
 
-export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false, log = console.log, env = process.env, aiFetch = null, aiWait }) {
+export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false, log = console.log, env = process.env, aiFetch = null, aiWait, woken = false }) {
   const started = Date.now();
   const runId = new Date(now).toISOString().replace(/[:.]/g, "-");
   const settings = (await store.getSettings()) || {};
@@ -273,6 +273,10 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
   // enough, unless only the headline could be read the first time.
   const titleKey = (st) => `t${linkKey(`${st.outlet}|${st.title}`.toLowerCase().replace(/[^a-z0-9|]+/g, " ").trim())}`;
   for (const s of sources) for (const it of s.items) items.push({ it, outlet: ["gnews", "official"].includes(s.feed.id) ? { id: it.outletId, name: it.outlet } : s.feed });
+  // The same story also came through Google News, or waited since an earlier run: neither has the feed's text.
+  const inFeeds = new Map();
+  for (const { it, outlet } of items) if (it.full) inFeeds.set(titleKey(normalize(it, outlet)), it.full);
+  for (const { it, outlet } of items) if (!it.full) it.full = inFeeds.get(titleKey(normalize(it, outlet))) || "";
   items.sort((a, b) => (Date.parse(a.it.publishedAt) || 0) - (Date.parse(b.it.publishedAt) || 0));
 
   // Read the article itself for new stories that might be incidents: anything with even a faint
@@ -737,6 +741,7 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
   const run = {
     at: new Date(now),
     mode,
+    ...(woken ? { woken: true } : {}),
     ms: Date.now() - started,
     counts,
     ...(aiStats.provider ? { ai: { provider: aiStats.provider, calls: aiStats.calls, by: ai.stats.by, errors: aiStats.errors, lastError: aiStats.lastError, quota: aiStats.quota, corrections: aiOpts.corrections.length } } : {}),
@@ -770,6 +775,8 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
       lastRunAt: new Date(now),
       lastMode: mode,
       lastMs: run.ms,
+      // Runs the Scout (scripts/scout) asked for, today.
+      scout: woken ? { day: lagosDay(now), n: (state.scout?.day === lagosDay(now) ? state.scout.n : 0) + 1, at: new Date(now) } : state.scout || null,
       lastCounts: counts,
       lastAi: run.ai || null,
       lastFeeds: feedStatus,

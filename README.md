@@ -194,10 +194,12 @@ Other commands: `npm run build`, `npm run preview`, `npm run lint`. Try the news
 | Workflow | When | What it does |
 |---|---|---|
 | `deploy.yml` | every push to `main` | builds the app and publishes it to GitHub Pages |
-| `news-runner.yml` | every 30 minutes | news runner, auto-close, phone notifications, auto-moderation |
+| `news-runner.yml` | every 30 minutes, and whenever the Scout finds something urgent | news runner, auto-close, phone notifications, auto-moderation |
 | `nightly-stats.yml` | about 00:20 in Nigeria | daily totals for the admin Stats tab |
 
 **GitHub secrets** (Settings → Secrets and variables → Actions): the `VITE_*` values above for the build, and `FIREBASE_SERVICE_ACCOUNT` (a Firebase service account key as JSON) for the jobs.
+
+**The Scout** (`scripts/scout/worker.js`): a free Cloudflare Worker that looks every minute for an urgent report somebody just made, or an urgent new headline, and starts the news runner at once. It posts nothing itself, so every check stays the same. `npm run build:scout` makes the one file to paste into Cloudflare (`scripts/scout/dist/scout.txt`). It needs one secret, `GITHUB_KEY` (a fine-grained GitHub token for this repository only, with **Actions: Read and write**), and the cron trigger `* * * * *`.
 
 **AI key**: paste a free key from [Groq](https://console.groq.com/keys), [Google AI Studio](https://aistudio.google.com/apikey) or both in **Admin → Settings → AI reader**. With both, the work moves between them. They're stored where the app can't read them back. Without it, the news runner and auto-moderation use rules only.
 

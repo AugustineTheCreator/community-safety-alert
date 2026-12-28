@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../auth/authContext";
 import { getCategory, reportTitle, getSeverity, getStatus } from "../constants/categories";
-import { confirmCount, flagCount, isOver } from "../lib/community";
+import { confirmCount, flagCount, isOver, unseenCount } from "../lib/community";
 import { isAutoVerified, proofText } from "../lib/proof";
 import { adminModerate, adminSetStatus } from "../lib/reports";
 import { placeLabel, timeAgo } from "../lib/format";
@@ -71,6 +71,7 @@ function QueueCard({ report, hiddenBefore, onEdit, onNotice }) {
       </Link>
       <p className="text-xs text-slate-500">
         {placeLabel(report)} · {confirmCount(report)} confirmed · {flags} flagged
+        {unseenCount(report) > 0 && ` · ${unseenCount(report)} nearby saw nothing`}
         {isOver(report) ? " · probably over" : ""}
         {hiddenBefore > 0 && <span className="text-rose-700 font-semibold"> · reporter has {hiddenBefore} earlier report{hiddenBefore === 1 ? "" : "s"} hidden</span>}
       </p>

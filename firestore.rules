@@ -20,7 +20,7 @@
 // - Every new report must have a map point (coords).
 // - Community votes, members only, once each, never on your own report:
 //   confirmations ("Yes, still there" / "I can confirm"), flags ("This seems false"),
-//   overs ("It's over"). The marker lives at incidents/{id}/{kind}/{uid} and must be
+//   overs ("It's over"), unseen (asked "Can you see this?", said no). The marker lives at incidents/{id}/{kind}/{uid} and must be
 //   written together with a +1/-1 change to the matching counter, so counts can't be faked.
 // - Updates timeline (incidents/{id}/updates): the reporter (a member) and admins add
 //   entries; there are no open comments.
@@ -856,6 +856,7 @@ service cloud.firestore {
         || safeChange()
         || voteChange('flags', 'flagCount')
         || voteChange('overs', 'overCount')
+        || voteChange('unseen', 'unseenCount')
         // A guest who later signs in: their own guest report becomes a member's.
         || (isOwner(resource.data) && isMember()
             && changed().hasOnly(['reporterKind'])
@@ -950,16 +951,18 @@ service cloud.firestore {
                   && countAfter('flagCount') == report().get('flagCount', 0) + step)
               || (kind == 'overs'
                   && countAfter('overCount') == report().get('overCount', 0) + step)
+              || (kind == 'unseen'
+                  && countAfter('unseenCount') == report().get('unseenCount', 0) + step)
               || (kind == 'safe'
                   && countAfter('safeCount') == report().get('safeCount', 0) + step);
         }
 
         // You can see only your own vote (to show "You confirmed this").
-        allow get: if signedIn() && request.auth.uid == uid && kind in ['confirmations', 'flags', 'overs', 'safe'];
+        allow get: if signedIn() && request.auth.uid == uid && kind in ['confirmations', 'flags', 'overs', 'unseen', 'safe'];
 
         allow create: if isMember() && request.auth.uid == uid
           && notSuspended()
-          && kind in ['confirmations', 'flags', 'overs']
+          && kind in ['confirmations', 'flags', 'overs', 'unseen']
           && request.resource.data.keys().hasOnly(['createdAt'])
           && request.resource.data.createdAt == request.time
           && report().get('hidden', false) == false
@@ -976,7 +979,7 @@ service cloud.firestore {
           && counterMoves(1);
 
         allow delete: if signedIn() && request.auth.uid == uid
-          && kind in ['confirmations', 'flags', 'overs', 'safe']
+          && kind in ['confirmations', 'flags', 'overs', 'unseen', 'safe']
           && counterMoves(-1);
 
         allow list, update: if false;

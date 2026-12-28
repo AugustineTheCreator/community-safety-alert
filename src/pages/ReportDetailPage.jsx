@@ -1,6 +1,6 @@
 // One report: map, badges, "Is it still happening?", updates timeline, confirm and share.
 import { useEffect, useState } from "react";
-import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { BadgeCheck, ChevronLeft, ChevronRight, Clock, Copy, ExternalLink, Flag, HeartHandshake, Loader2, Navigation, Newspaper, SearchX, Send, Share2, UserCheck, Users } from "lucide-react";
 import { doc, onSnapshot, updateDoc } from "firebase/firestore";
 import { Circle, MapContainer, Marker, TileLayer } from "react-leaflet";
@@ -32,6 +32,11 @@ import { HowLink } from "../components/Explainer";
 import { tr, trn } from "../i18n";
 import { firstProblem } from "../lib/moderationRules";
 import { happenedText } from "../lib/happened";
+import AskCard from "../components/report/AskCard";
+import { askable, closeBy } from "../lib/askRule";
+import { askedIds } from "../lib/asked";
+import { getSavedArea } from "../lib/area";
+import { lastFix } from "../lib/geo";
 import FollowCard from "../components/report/FollowCard";
 import StillHeldPill from "../components/StillHeld";
 import { stillHeld } from "../lib/heldRule";
@@ -90,6 +95,9 @@ export default function ReportDetailPage() {
   const [newsInfo, setNewsInfo] = useState(false);
   const [safeOpen, setSafeOpen] = useState(false);
   const [safeHow, setSafeHow] = useState(false);
+  const [params] = useSearchParams();
+  const [answered, setAnswered] = useState(() => askedIds().includes(id));
+  const [openedAt] = useState(() => Date.now());
 
   useEffect(
     () =>
@@ -111,6 +119,7 @@ export default function ReportDetailPage() {
   const canVote = Boolean(user && !isGuest && report && !mine);
   const confirmed = useMyVote("confirm", id, user?.uid, canVote);
   const saidOver = useMyVote("over", id, user?.uid, canVote);
+  const saidUnseen = useMyVote("unseen", id, user?.uid, canVote);
   const flagged = useMyVote("flag", id, user?.uid, canVote);
   // "I'm safe" is open to guests too, and to the reporter.
   const markedSafe = useMyVote("safe", id, user?.uid, Boolean(user && report));
@@ -206,6 +215,8 @@ export default function ReportDetailPage() {
   const nConfirm = confirmCount(report);
   const nOver = overCount(report);
   const binned = isBinned(report);
+  // "Can you see this?": from a notification or Home, or when they're close by.
+  const asking = !mine && !answered && !confirmed && !flagged && !saidUnseen && askable(report, openedAt) && !over && (params.get("ask") === "1" || closeBy(report, lastFix()) || closeBy(report, getSavedArea()));
 
   return (
     // Desktop: the details on the left; the map and the main buttons stay in view on the right.
@@ -412,6 +423,17 @@ export default function ReportDetailPage() {
               ))}
             </ul>
           </div>
+        )}
+        {asking && (
+          <AskCard
+            report={report}
+            user={user}
+            onSignIn={() => openSignIn("confirm", `/report/${id}?ask=1`)}
+            onDone={(text) => {
+              setAnswered(true);
+              if (text) setNotice({ kind: "success", text });
+            }}
+          />
         )}
         {!isNews(report) && report.newsLinks?.length > 0 && (
           <div className="bg-indigo-50 border border-indigo-100 rounded-[18px] p-3.5 space-y-2">

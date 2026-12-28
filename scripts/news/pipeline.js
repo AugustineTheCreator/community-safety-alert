@@ -4,6 +4,7 @@
 import { MAYBE, SAME, alike, likeness } from "./match.js";
 import { aboutSeveral, settleNumbers } from "./numbers.js";
 import { CATEGORIES, SKIP_SECTIONS, SKIP_TAGS, STALE } from "./lexicon.js";
+import { isTally, onlyTalk } from "./headline.js";
 import { MAX_AGE_HOURS, MERGE_HOURS, NEAR_MISS_SCORE, PUBLISH_SCORE } from "./config.js";
 import { understand } from "./understand.js";
 import { better, fromAi, withClock } from "./eventTime.js";
@@ -533,20 +534,6 @@ export function storyKind(title) {
   // "Bandits demand N140m ransom", "Kidnappers vow…": the attackers acting is the incident itself.
   if (k?.decision === "near" && /^(?:[\w’'.,:&-]+\s+){0,4}?(?:bandits|kidnappers|abductors|gunmen|terrorists|herders|cultists|robbers|insurgents)\b/i.test(title)) return null;
   return k;
-}
-// "Christmas stampedes kill 52", "THE WEEK: … 40 dead, 100 abducted": a total over several incidents,
-// each with a report of its own. As one report it puts everybody at one of the places.
-const TALLY = /\b(?:stampedes|massacres|explosions|tragedies|disasters|incidents)\b/i;
-// "11 killed in Ebonyi stampede as tragedies spread" is still about one: what follows "as" is left out.
-const isTally = (title, t = String(title).replace(/\s+as\s.*$/i, "")) => /^(?:the|this|last) week\b|\bweek in review\b/i.test(t) || (TALLY.test(t) && /\b\d+\b/.test(t) && /\b(?:kill\w*|die[sd]?|dead|deaths?|toll|injur\w*|abduct\w*)\b/i.test(t));
-// "Monarch seeks sustained operations on bandits", "Group faults peace claims after abduction": the news
-// is what somebody said. "Tinubu condemns killing as bandits murder 12" does say what happened.
-const TALKS = /^(?:[^:]{0,40}:\s*)?((?:[\w’'.,&-]+\s+){1,6}?)(?:seeks?|faults?|warns?|calls? (?:for|on)|urges?|demands?|tasks?|laments?|slams?|knocks|wants?|advocates?|decr(?:y|ies)|reacts?|reads? (?:the )?riot act)\b(.*)$/i;
-const HAPPENED = /\b(?:kill(?:s|ed|ing|ings)?|die[sd]?|dead|deaths?|murder\w*|abduct(?:s|ed)?|kidnap(?:s|ped)?|attack(?:ed)?|shot|shoot|injured|wounded|burnt|razed?s?|guts?|missing|trapped|collapse[sd]?|drown\w*|crash(?:es|ed)?|hits?|outbreak)\b/i;
-const ATTACKERS = /\b(?:bandits|kidnappers|abductors|gunmen|terrorists|herders|cultists|robbers|insurgents|captors)\b/i;
-export function onlyTalk(title) {
-  const m = TALKS.exec(String(title || ""));
-  return Boolean(m) && !ATTACKERS.test(m[1]) && !HAPPENED.test(m[1]) && !HAPPENED.test(m[2]);
 }
 // "ADC alleges assassination attempt": a political side's word against another's.
 const PARTY_CLAIM = /\b(?:ADC|APC|PDP|NDC|NNPP|LP|APGA|SDP|Labour Party|opposition|campaign|supporters|party|aide|spokes\w+)\b[^:]{0,30}\b(?:alleges?|claims?)\b/i;

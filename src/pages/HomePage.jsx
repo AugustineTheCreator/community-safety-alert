@@ -19,6 +19,7 @@ import WeatherCard from "../components/home/WeatherCard";
 import SeasonCard from "../components/home/SeasonCard";
 import TripCard from "../components/home/TripCard";
 import MissingCard from "../components/home/MissingCard";
+import AskNearCard from "../components/home/AskNearCard";
 import MovedNote from "../components/home/MovedNote";
 import WeekCard from "../components/home/WeekCard";
 import { weekCardDay } from "../lib/weekRule";
@@ -332,6 +333,7 @@ function Home() {
       <InstallStrip />
       <EmergencyCard area={area} />
       <TripCard />
+      <AskNearCard area={area} reports={local} />
       <MissingCard area={area} />
       <WeatherCard area={area} />
       {urgentBanner}
@@ -418,6 +420,7 @@ function DesktopHome({ season, area, local, active, urgent, status, searching, s
           )}
           {urgentBanner}
           {safeSheet}
+          <AskNearCard area={area} reports={local} />
           <TripCard />
           <MissingCard area={area} />
           <SeasonCard />

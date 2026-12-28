@@ -371,6 +371,11 @@ export default function AdminNews() {
             <Tile label="Being checked" value={state.lastCounts?.checking || state.lastCounts?.near || 0} hint={`${state.lastCounts?.dropped ?? 0} skipped`} />
           </div>
         )}
+        {state?.scout && (
+          <p className="text-xs rounded-xl px-3 py-2 bg-blue-50 text-blue-900">
+            Started early {state.scout.n} {state.scout.n === 1 ? "time" : "times"} on {state.scout.day} by the Scout (or by hand). Last: {ago(state.scout.at)}.
+          </p>
+        )}
         {state && (
           <p className={`text-xs rounded-xl px-3 py-2 ${state.lastAi ? (state.lastAi.errors ? "bg-amber-50 text-amber-900" : "bg-teal-50 text-teal-900") : "bg-slate-50 text-slate-600"}`}>
             {state.lastAi
@@ -506,13 +511,13 @@ export default function AdminNews() {
                   <li key={r.id} className="py-2 flex items-center gap-3 text-[13px]">
                     <span className="w-20 shrink-0 text-slate-600 whitespace-nowrap">{ago(r.at)}</span>
                     <span className="flex-1 min-w-0 flex flex-wrap gap-x-3 gap-y-0.5 tabular-nums text-slate-600">
+                      {r.woken && <span className="font-semibold text-blue-700">Scout</span>}
                       <span>Read {r.counts?.fetched ?? 0}</span>
                       <span>New {r.counts?.fresh ?? 0}</span>
                       <span className="font-semibold text-indigo-700">Published {r.counts?.published ?? 0}</span>
                       {r.counts?.recorded > 0 && <span>On record {r.counts.recorded}</span>}
                       <span>Merged {r.counts?.merged ?? 0}</span>
                       {r.counts?.joined > 0 && <span>Duplicates joined {r.counts.joined}</span>}
-                      {r.counts?.near > 0 && <span>Near {r.counts.near}</span>}
                       {r.counts?.checking > 0 && <span>Being checked {r.counts.checking}</span>}
                       {r.counts?.settled > 0 && <span>Confirmed {r.counts.settled}</span>}
                       {down > 0 && <span className="text-amber-700">{down} source{down === 1 ? "" : "s"} down</span>}

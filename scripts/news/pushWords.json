@@ -1,5 +1,6 @@
 {
  "pcm": {
+  "Can you see it? Tap to answer.": "You fit see am? Tap to answer.",
   "{0}: {1} near {2}": "{0}: {1} near {2}",
   "{0}: {1} on the {2}": "{0}: {1} for {2}",
   "Urgent": "Urgent",
@@ -38,6 +39,7 @@
   "Open it to get the link and QR code, and invite everyone.": "Open am to get the link and QR code, and invite everybody."
  },
  "yo": {
+  "Can you see it? Tap to answer.": "Ṣé o lè rí i? Tẹ̀ ẹ́ láti dáhùn.",
   "{0}: {1} near {2}": "{0}: {1} nítòsí {2}",
   "{0}: {1} on the {2}": "{0}: {1} ní {2}",
   "Urgent": "Kánjúkánjú",
@@ -76,6 +78,7 @@
   "Open it to get the link and QR code, and invite everyone.": "Ṣí i láti gba ìjápọ̀ àti QR code, kí o sì pe gbogbo èèyàn."
  },
  "ha": {
+  "Can you see it? Tap to answer.": "Kana iya ganinsa? Taɓa don amsawa.",
   "{0}: {1} near {2}": "{0}: {1} kusa da {2}",
   "{0}: {1} on the {2}": "{0}: {1} a kan {2}",
   "Urgent": "Gaggawa",
@@ -114,6 +117,7 @@
   "Open it to get the link and QR code, and invite everyone.": "Buɗe ta don samun mahaɗi da QR code, ka gayyaci kowa."
  },
  "ig": {
+  "Can you see it? Tap to answer.": "Ị nwere ike ịhụ ya? Pịa ka ị zaa.",
   "{0}: {1} near {2}": "{0}: {1} nso {2}",
   "{0}: {1} on the {2}": "{0}: {1} na {2}",
   "Urgent": "Ngwa ngwa",

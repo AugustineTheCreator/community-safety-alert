@@ -24,6 +24,7 @@ let cache = null;
 let feed = async () => {};
 let health = async () => {};
 let people = async () => {};
+let urgentReport = async () => false;
 async function firestoreStore() {
   const { initializeApp, cert } = await import("firebase-admin/app");
   const { getFirestore, FieldValue, GeoPoint, Timestamp } = await import("firebase-admin/firestore");
@@ -39,6 +40,12 @@ async function firestoreStore() {
     await leaveOnce({ db, auth: getAuth(), FieldValue, Timestamp });
     await restoreOnce({ db, auth: getAuth(), Timestamp, GeoPoint });
   };
+  // Has somebody reported something urgent since phones were last told?
+  urgentReport = async () => {
+    const last = Number((await db.doc("meta/push").get()).data()?.lastAt) || Date.now();
+    const snap = await db.collection("incidents").where("createdAt", ">=", Timestamp.fromMillis(Math.max(last, Date.now() - 60 * 60e3))).get();
+    return snap.docs.some((d) => d.data().reporterKind !== "news" && ["high", "critical"].includes(d.data().severity));
+  };
   feed = () => feedOnce({ db, FieldValue, Timestamp, cache });
   modStore = firestoreModStore({ db, Timestamp });
   cardStore = firestoreCardStore({ db, FieldValue, Timestamp });
@@ -50,8 +57,22 @@ async function firestoreStore() {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const dry = process.argv.includes("--dry");
   const store = dry ? memoryStore() : await firestoreStore();
+  // Started by the Scout (scripts/scout) or by hand, not by the clock.
+  const woken = process.env.GITHUB_EVENT_NAME === "workflow_dispatch";
+  // Someone's urgent report goes out first: checked, verified and sent before the news is read.
+  if (woken && !dry) {
+    try {
+      if (await urgentReport()) {
+        console.log("An urgent report came in: phones first, then the news.");
+        await moderateOnce({ store: modStore });
+        await autoCloseOnce({ store });
+      }
+    } catch (err) {
+      console.error("The quick pass failed (the full run does it again):", err);
+    }
+  }
   try {
-    await runOnce({ store, fetchImpl: fetch, dry });
+    await runOnce({ store, fetchImpl: fetch, dry, woken });
     if (!dry) {
       // Auto-moderation of people's reports (moderate.js), every run. First, so a report it hides
       // or doubts is never verified or sent as a notification.

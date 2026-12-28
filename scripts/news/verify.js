@@ -5,7 +5,7 @@
 //   official a news report in 2 or more outlets where an agency (FRSC, police, NEMA…) confirms it
 //   news     someone's report matches a news report: same kind of thing, place and time
 //   people   different accounts reported the same thing within 1 km and 3 hours
-//   members  3 members confirmed it
+//   members  3 members confirmed it (one more for each member nearby who was asked and saw nothing)
 //   trusted  a trusted reporter's report that 1 other member confirmed
 // The AI never verifies anything: it can't know whether something really happened.
 //
@@ -120,6 +120,7 @@ export async function verifyOnce({ open, store, now = Date.now(), log = console.
   const withdrawn = [];
   for (const { r, others, news, outlets, confirmers } of facts) {
     const members = confirmers.filter(full).length;
+    const unseen = Math.max(0, Number(r.unseenCount) || 0);
     const proof = [];
     if (outlets >= VERIFY.outlets) proof.push({ kind: "outlets", n: outlets });
     if (official(r, outlets)) proof.push({ kind: "official", n: outlets, names: r.source.officials.slice(0, 3).join(", ") });
@@ -128,8 +129,8 @@ export async function verifyOnce({ open, store, now = Date.now(), log = console.
     const crowd = [r, ...others].filter((x) => !who[x.userId]?.suspended);
     const isFull = (x) => x.reporterKind === "member" && full(x.userId);
     if (crowd.includes(r) && crowd.length >= 2 && crowd.some(isFull) && crowd.reduce((n, x) => n + (isFull(x) ? 1 : 0.5), 0) >= 2) proof.push({ kind: "people", n: crowd.length });
-    if (members >= VERIFY.members) proof.push({ kind: "members", n: members });
-    else if (r.reporterKind === "member" && full(r.userId) && ["trusted", "top"].includes(who[r.userId]?.badge) && members >= VERIFY.trusted) proof.push({ kind: "trusted", n: members });
+    if (members >= VERIFY.members + unseen) proof.push({ kind: "members", n: members });
+    else if (r.reporterKind === "member" && full(r.userId) && ["trusted", "top"].includes(who[r.userId]?.badge) && members >= VERIFY.trusted && !unseen) proof.push({ kind: "trusted", n: members });
     const words = proofWords(proof);
     if (proof.length) verified.push({ r, proof, again: edited(r), text: `Verified automatically: ${words}`.slice(0, 280) });
     else if (edited(r)) withdrawn.push({ r, text: "Back to unverified: the report was edited after it was verified" });

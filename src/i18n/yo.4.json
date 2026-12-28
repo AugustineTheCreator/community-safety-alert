@@ -331,5 +331,16 @@
 "Your phone only knows roughly where you are, within about {0}.": "Fóònù rẹ mọ ibi tó súnmọ́ ibi tí o wà nìkan, láàárín bíi {0}.",
 "You're somewhere inside the circle. Drag the pin to the exact spot.": "O wà níbì kan nínú òbìrí náà. Fa àmì náà lọ sí ibi gan-an.",
 "Only roughly here, within about {0}": "Ibí tó súnmọ́ nìkan, láàárín bíi {0}",
-"Tap Change and put the pin on the exact spot, if you can.": "Tẹ Yí i padà kí o sì fi àmì náà sí ibi gan-an, tí o bá lè."
+"Tap Change and put the pin on the exact spot, if you can.": "Tẹ Yí i padà kí o sì fi àmì náà sí ibi gan-an, tí o bá lè.",
+"Are you nearby? Can you see this?": "Ṣé o wà nítòsí? Ṣé o lè rí èyí?",
+"Only answer if you're safe. Don't go closer to check.": "Dáhùn nìkan tí o bá wà ní ààbò. Má ṣe sún mọ́ ọn láti yẹ̀ ẹ́ wò.",
+"Yes, I see it": "Bẹ́ẹ̀ ni, mo rí i",
+"No, I see nothing": "Rárá, mi ò rí nǹkan kan",
+"I'm not there": "Mi ò sí níbẹ̀",
+"You're about {0} from it, so we didn't count this. Thanks for looking out.": "O jìnnà sí i tó bí {0}, nítorí náà a ò ka èyí. A dúpẹ́ pé o ń ṣọ́ra.",
+"Thank you. You've confirmed it, and that helps people nearby.": "A dúpẹ́. O ti jẹ́rìí sí i, èyí yóò ran àwọn tó wà nítòsí lọ́wọ́.",
+"Thank you. Moderators can see that you didn't see it.": "A dúpẹ́. Àwọn alábòójútó lè rí i pé o kò rí i.",
+"Can you confirm this?": "Ṣé o lè jẹ́rìí sí èyí?",
+"People nearby are asked": "A máa ń béèrè lọ́wọ́ àwọn tó wà nítòsí",
+"When something new is reported close to you, the app asks if you can see it. Someone who is far away isn't counted.": "Nígbà tí wọ́n bá ròyìn nǹkan tuntun nítòsí rẹ, áàpù náà yóò béèrè bóyá o lè rí i. A kì í ka ẹni tó jìnnà."
 }

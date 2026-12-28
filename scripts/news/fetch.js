@@ -8,6 +8,9 @@ const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "@"
 const asArray = (x) => (x == null ? [] : Array.isArray(x) ? x : [x]);
 const text = (x) => (x == null ? "" : typeof x === "object" ? x["#text"] ?? "" : String(x));
 
+// Many outlets put the story itself in their feed, for programs to read, though their website turns
+// programs away (HTTP 403). Used when the page can't be opened.
+const feedText = (html) => (html.length > 200 ? extractParagraphs(html) : "");
 export function parseFeed(xml) {
   const doc = parser.parse(xml);
   if (doc.rss?.channel) {
@@ -15,6 +18,7 @@ export function parseFeed(xml) {
       title: text(it.title),
       url: text(it.link) || text(it.guid),
       summary: text(it.description) || text(it["content:encoded"]).slice(0, 2000),
+      full: feedText(text(it["content:encoded"])),
       publishedAt: text(it.pubDate) || text(it["dc:date"]) || null,
       tags: asArray(it.category).map(text),
     }));
@@ -27,6 +31,7 @@ export function parseFeed(xml) {
         title: text(it.title),
         url: link?.["@href"] || text(link),
         summary: text(it.summary) || text(it.content).slice(0, 2000),
+        full: feedText(text(it.content)),
         publishedAt: text(it.published) || text(it.updated) || null,
         tags: asArray(it.category).map((c) => c?.["@term"] || text(c)),
       };
@@ -260,7 +265,25 @@ export async function readArticle(it, fetchImpl, cache = {}) {
     }
     it.realUrl = url;
   }
-  const { text: found, extra, date, why } = await openArticle(url, fetchImpl);
+  // A site that refused eight times in a row isn't asked again for six hours: we respect the no, and it saves
+  // time. (Some only refuse now and then: one that answers starts from nothing.)
+  const host = (() => {
+    try {
+      return new URL(url).host.replace(/^www\./, "");
+    } catch {
+      return "";
+    }
+  })();
+  const no = cache[`no:${host}`];
+  const resting = no && Date.now() - no.at < 6 * 3600e3 && no.n >= 8;
+  const { text: found, extra, date, why } = resting ? { text: "", why: "the site refused (HTTP 403)" } : await openArticle(url, fetchImpl);
+  if (host && !resting) {
+    if (/HTTP 403/.test(why || "")) {
+      delete cache[`no:${host}`]; // so it's kept among the newest
+      cache[`no:${host}`] = { n: Math.min(8, (no?.n || 0) + 1), at: Date.now() };
+    }
+    else if (found && no) delete cache[`no:${host}`];
+  }
   if (date) it.pageDate = date;
   // Some sites give programs the same few lines on every page (Punch). Text already seen on another
   // page of the site isn't this story. Remembered between runs.
@@ -275,6 +298,12 @@ export async function readArticle(it, fetchImpl, cache = {}) {
   }
   // What the page tells search engines and link previews about the story.
   if (body.length < 200 && extra && !body.includes(extra)) body = [extra, body].filter(Boolean).join(" ");
+  // What the outlet's own feed says about it, when the page says nothing (or less).
+  const feed = it.full || "";
+  if (feed.length > 120 && feed.length > body.length * 1.5) {
+    it.fromFeed = true;
+    return feed;
+  }
   if (!body) it.readWhy = why || "the page shows the same text for every story";
   return body;
 }
