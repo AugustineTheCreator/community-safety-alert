@@ -11,7 +11,8 @@ const LEAD = /\b(?:opposite|opp|beside|near|close to|behind|by|off|along|inside|
 
 export function tidy(q) {
   const t = fold(q).replace(/\bb (?:stop|s)\b/g, "bus stop").replace(/\bbstop\b/g, "bus stop");
-  return t.split(" ").map((w, i) => (w === "st" && i === 0 ? w : SHORT[w] || w)).join(" ").trim(); // "St Mary" stays
+  return t.split(" ").map((w, i) => (w === "st" && i === 0 ? w : SHORT[w] || w)).join(" ").trim() // "St Mary" stays
+    .replace(/(?<= )iii\b/g, "3").replace(/(?<= )ii\b/g, "2").replace(/\b(phase|zone|estate|layout|extension) i\b/g, "$1 1"); // "Lekki Phase I"
 }
 export const withoutLead = (q) => q.replace(LEAD, " ").replace(/\s+/g, " ").trim();
 

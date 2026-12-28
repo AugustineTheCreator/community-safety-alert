@@ -52,6 +52,7 @@ export const PRIVACY = [
     items: [
       { title: "Google", text: "Keeps the database, signs you in, sends notifications and blocks bots. Google Maps finds addresses if we switch it on." },
       { title: "Cloudflare and GitHub", text: "Bring the app to your phone." },
+      { title: "jsDelivr", text: "Brings our list of streets and places to your phone. It can tell the area you look at (several kilometres wide), not your exact spot." },
       { title: "OpenStreetMap and Photon", text: "Draw the map and find addresses. They get the place you look at or search for." },
       { title: "Open-Meteo", text: "Gives the weather. It gets a rough point in your area." },
       { title: "AI services", text: "Check people's reports for abuse and spam. They get the report's words, kind and place. We don't send them your name or account." },

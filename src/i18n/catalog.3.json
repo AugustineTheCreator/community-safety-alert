@@ -1767,24 +1767,6 @@
   ]
  },
  {
-  "en": "Crime and attacks",
-  "where": [
-   "lib/placeRule"
-  ]
- },
- {
-  "en": "Road accidents",
-  "where": [
-   "lib/placeRule"
-  ]
- },
- {
-  "en": "Fires, floods and hazards",
-  "where": [
-   "lib/placeRule"
-  ]
- },
- {
   "en": "Go there at night too",
   "where": [
    "pages/PlacePage"
@@ -2137,6 +2119,24 @@
   "en": "Abuja",
   "where": [
    "lib/placeWords"
+  ]
+ },
+ {
+  "en": "Only roughly here",
+  "where": [
+   "components/report/LocationPicker"
+  ]
+ },
+ {
+  "en": "We only know roughly where {0} is. Drag the pin to the exact spot.",
+  "where": [
+   "components/report/LocationPicker"
+  ]
+ },
+ {
+  "en": "Brings our list of streets and places to your phone. It can tell the area you look at (several kilometres wide), not your exact spot.",
+  "where": [
+   "constants/privacy"
   ]
  }
 ]

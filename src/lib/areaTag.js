@@ -6,7 +6,7 @@ const MAX = 80;
 
 function clean(s) {
   if (typeof s !== "string") return "";
-  return s.replace(/\s+State$/i, "").replace(/\s+Local Government Area$/i, "").replace(/\s+LGA$/i, "").trim().slice(0, MAX);
+  return s.replace(/^(?:Federal Capital Territory|Abuja \(FCT\))$/i, "FCT").replace(/\s+State$/i, "").replace(/\s+Local Government Area$/i, "").replace(/\s+LGA$/i, "").trim().slice(0, MAX);
 }
 
 export function areaTag({ state, lga, hood } = {}) {

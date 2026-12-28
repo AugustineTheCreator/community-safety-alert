@@ -12,6 +12,7 @@ import { saveModerationSettings, saveVerifySwitch, watchModerationSettings, watc
 import { LANGUAGES } from "../i18n";
 import AiKeySettings from "./AdminAiKey";
 import AdminSeasons from "./AdminSeasons";
+import { placesMeta } from "../lib/places";
 import { AdminBackups, ContactEmail } from "./AdminBackups";
 
 const PROVIDER_OPTIONS = [
@@ -19,7 +20,7 @@ const PROVIDER_OPTIONS = [
     value: "osm",
     label: "OpenStreetMap",
     tag: "Free",
-    hint: "No key or billing. Addresses from Nominatim, search from Photon. Can be less precise.",
+    hint: "No key or billing. Our own list of Nigerian places first, then Nominatim (addresses) and Photon (search).",
   },
   {
     value: "google",
@@ -34,6 +35,27 @@ const PROVIDER_OPTIONS = [
     hint: "No search or address lookup. People use GPS or the map pin and name the place.",
   },
 ];
+
+// How fresh our own list of places is. GitHub makes a new one on the 1st and the 16th.
+const STALE_DAYS = 25;
+function PlaceList() {
+  const [meta, setMeta] = useState(undefined);
+  useEffect(() => {
+    placesMeta().then(setMeta, () => setMeta(null));
+  }, []);
+  if (meta === undefined) return null;
+  const c = meta?.counts;
+  const old = meta && Date.now() - Date.parse(meta.at) > STALE_DAYS * 86400e3;
+  return (
+    <p className={`mt-3 rounded-xl px-3 py-2.5 text-xs ${!meta || old ? "bg-amber-50 text-amber-950" : "bg-gray-50 text-gray-700"}`}>
+      <strong>Our list of places: </strong>
+      {!meta
+        ? "can't be reached right now. The app is using Nominatim and Photon instead."
+        : `updated ${timeAgo({ toMillis: () => Date.parse(meta.at) }).toLowerCase()} (map data of ${String(meta.release).slice(0, 10)}). ${c.towns.toLocaleString()} towns and areas, ${(c.streets + c.learned).toLocaleString()} streets, ${c.places.toLocaleString()} landmarks, ${c.lgas} local governments.`}
+      {old && " It should be renewed twice a month: look at “Places” in the Actions tab on GitHub."}
+    </p>
+  );
+}
 
 // The address-lookup switch: controls the address lookup and the place search, instantly, for everyone.
 function AddressLookupSettings({ onNotice }) {
@@ -94,6 +116,7 @@ function AddressLookupSettings({ onNotice }) {
           );
         })}
       </div>
+      <PlaceList />
     </section>
   );
 }
