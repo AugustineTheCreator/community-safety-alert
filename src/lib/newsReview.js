@@ -25,8 +25,8 @@ export const VERDICTS = [
   { value: "kind", label: "Wrong type", for: "posted" },
   { value: "place", label: "Wrong place", for: "posted" },
   { value: "time", label: "Wrong time", for: "posted" },
-  { value: "skip-right", label: "Right to skip it", for: "skipped", good: true },
-  { value: "missed", label: "Should have been posted", for: "skipped" },
+  { value: "skip-right", label: "Right to skip it", button: "Yes, right to skip it", for: "skipped", good: true },
+  { value: "missed", label: "Should have been posted", button: "No, it should be posted", for: "skipped" },
 ];
 export const verdictOf = (v) => VERDICTS.find((x) => x.value === v);
 
@@ -45,11 +45,13 @@ export function weekOf(ms) {
 // The Monday the next check opens, in ms.
 export const nextCheck = (now = Date.now()) => Date.parse(`${weekOf(now)}T00:00:00+01:00`) + 7 * DAY;
 
+// The runner took it down itself after a second look: nothing left to rate.
+const takenDown = (r) => Boolean(r.binnedAt) && r.binnedBy === "news-runner";
 // Reports from this week when there are enough of them, so a score shows how the runner did that week and
 // not before its latest fixes; early in the week, from the last 7 days.
 function pool(reports, now) {
   const at = (r) => r.createdAt?.toMillis?.() || 0;
-  const good = reports.filter((r) => at(r) > now - 7 * DAY && !r.mergedInto && r.binnedByRole !== "reporter");
+  const good = reports.filter((r) => at(r) > now - 7 * DAY && !r.mergedInto && r.binnedByRole !== "reporter" && !takenDown(r));
   const fresh = good.filter((r) => at(r) >= nextCheck(now) - 7 * DAY);
   return fresh.length >= SAMPLE.posted ? fresh : good;
 }
@@ -64,6 +66,17 @@ export function pickSample({ reports, stories, reviews, now = Date.now() }) {
   const posted = order(pool(reports, now).map((report) => ({ kind: "posted", report, title: report.source?.headline || report.description }))).filter((x) => !reviews[reviewId(x)]).slice(0, left("posted"));
   const skipped = order(stories.map((s) => ({ kind: "skipped", ...s }))).filter((x) => x.url && !reviews[reviewId(x)]).slice(0, left("skipped"));
   return [...posted, ...skipped];
+}
+
+// What was rated this week, newest answer first, to change an answer: the same items as pickSample's,
+// each with its verdict.
+export function ratedItems({ reports, stories, reviews, now = Date.now() }) {
+  const week = weekOf(now);
+  const byId = new Map([...reports.map((report) => ({ kind: "posted", report, title: report.source?.headline || report.description })), ...stories.filter((s) => s.url).map((s) => ({ ...s, kind: "skipped" }))].map((x) => [reviewId(x), x]));
+  return Object.entries(reviews)
+    .filter(([id, r]) => r.week === week && byId.has(id))
+    .sort(([, a], [, b]) => (b.at?.toMillis?.() || 0) - (a.at?.toMillis?.() || 0))
+    .map(([id, r]) => ({ ...byId.get(id), verdict: r.verdict }));
 }
 
 // [{ week, rated, right, pct, wrong: { place: 2, … } }], newest first. Skipped stories count too.
