@@ -11,6 +11,7 @@ export const VOTES = {
   confirm: { kind: "confirmations", field: "confirmCount" },
   flag: { kind: "flags", field: "flagCount" },
   over: { kind: "overs", field: "overCount" }, // "It's over" — the incident has ended
+  unseen: { kind: "unseen", field: "unseenCount" }, // asked "Can you see this?", they said no
   safe: { kind: "safe", field: "safeCount" }, // "I'm safe": people nearby who are okay (guests too)
 };
 
@@ -39,6 +40,7 @@ export function watchMyVote(type, reportId, uid, cb) {
 export const confirmCount = (r) => Math.max(0, Number(r?.confirmCount) || 0);
 export const flagCount = (r) => Math.max(0, Number(r?.flagCount) || 0);
 export const overCount = (r) => Math.max(0, Number(r?.overCount) || 0);
+export const unseenCount = (r) => Math.max(0, Number(r?.unseenCount) || 0);
 export const safeCount = (r) => Math.max(0, Number(r?.safeCount) || 0);
 
 // "I'm safe" is offered on High and Critical reports that are still going on.

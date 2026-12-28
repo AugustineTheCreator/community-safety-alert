@@ -37,6 +37,7 @@ export const EXPLAINERS = {
       { title: "Checked by moderators", text: "A moderator can look into a report and mark it verified." },
       { title: "It's in the news", text: "A news report is verified when 3 or more different outlets carry it. Someone's report is verified when it matches a news story about the same thing, in the same place, around the same time." },
       { title: "People back it up", text: "Different people report the same thing close by, or 3 members tap \"I can confirm\". For a trusted reporter, 1 member is enough." },
+      { title: "People nearby are asked", text: "When something new is reported close to you, the app asks if you can see it. Someone who is far away isn't counted." },
       { title: "If someone says it's false", text: "It isn't verified automatically. Moderators decide." },
       { title: "Not verified doesn't mean false", text: "Many true reports are new or have nobody nearby to confirm them yet. Stay careful, and confirm it if you can see it." },
     ],
