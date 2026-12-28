@@ -14,6 +14,7 @@
 import { getGeocodingProvider } from "./geocodeSettings";
 import { nominatimReverse } from "./nominatim";
 import { fromGoogle } from "./areaTag";
+import { areaOfPoint, nameOfPoint } from "./places";
 import { EXACT_M } from "./geo";
 
 export class GeocodingDisabledError extends Error {
@@ -170,13 +171,31 @@ export const metres = (m) => (m < 1000 ? `${Math.max(5, Math.round(m / (m < 100 
 // accuracy: how exact the point is, in metres (0 for a pin someone placed).
 // Returns { address, locationName, provider } or throws.
 export async function reverseGeocode(lat, lng, { accuracy = 0 } = {}) {
-  return honestName(await lookUp(lat, lng), accuracy);
+  return honestName(await lookUp(lat, lng, accuracy), accuracy);
 }
-async function lookUp(lat, lng) {
+async function lookUp(lat, lng, accuracy) {
   const provider = await getGeocodingProvider();
   if (provider === "off") throw new GeocodingDisabledError();
-  if (provider === "google") return { ...(await googleReverseGeocode(lat, lng)), provider: "google" };
-  return { ...(await nominatimReverse(lat, lng)), provider: "osm" };
+  if (provider === "google") {
+    const r = await googleReverseGeocode(lat, lng);
+    return { ...r, area: (await areaOfPoint(lat, lng)) || r.area, provider: "google" };
+  }
+  // Our own list first: the street the point is on, or the nearest landmark, and the real local government.
+  let ours = null;
+  try {
+    ours = await nameOfPoint(lat, lng, accuracy);
+  } catch (err) {
+    console.warn("[geocode] our place list didn't answer:", err);
+  }
+  if (ours && ours.sure !== "area") return { ...ours, provider: "osm" };
+  try {
+    const r = await nominatimReverse(lat, lng);
+    // It knows something close by that we don't: use its name, but our area.
+    if (!ours || r.away <= FAR_M) return { ...r, area: ours?.area || r.area, broad: ours?.broad || r.broad, provider: "osm" };
+  } catch (err) {
+    if (!ours) throw err;
+  }
+  return { ...ours, provider: "osm" };
 }
 
 async function googleReverseGeocode(lat, lng) {
