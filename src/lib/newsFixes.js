@@ -4,11 +4,11 @@
 //   Wrong kind       → the kind is changed; the same trigger words map to the right kind next time
 //   Wrong place      → the place is edited; a place name corrected twice is no longer used
 // And "Publish anyway" for a near miss: a request the runner posts on its next run.
-import { collection, doc, onSnapshot, orderBy, query, limit, serverTimestamp, writeBatch } from "firebase/firestore";
+import { collection, deleteDoc, doc, getDocs, onSnapshot, orderBy, query, limit, serverTimestamp, where, writeBatch } from "firebase/firestore";
 import { db } from "../firebase";
 import { getCategory } from "../constants/categories";
 import { addLogEntry } from "./adminLog";
-import { adminBinReport, binFields } from "./bin";
+import { adminBinReport, binFields, isBinned, restoreReport } from "./bin";
 import { adminSetStatus } from "./reports";
 import { staffChanged } from "./feedChanges";
 
@@ -80,6 +80,13 @@ export async function applyCorrection(user, report, should, toType) {
     return `The type was changed to ${getCategory(toType).label}.`;
   }
   return "";
+}
+
+// An answer that was a mistake: the report comes back from the Bin, and the runner forgets the lesson.
+export async function undoCorrection(user, report) {
+  if (isBinned(report) && report.binnedBy === user.uid && !report.mergedInto) await restoreReport(user, report);
+  const snap = await getDocs(query(collection(db, "newsFeedback"), where("reportId", "==", report.id)));
+  await Promise.all(snap.docs.filter((d) => d.data().kind === "not-incident").map((d) => deleteDoc(doc(db, "newsFeedback", d.id))));
 }
 
 // sample: a near miss from the run log { title, url, outlet, category }
