@@ -331,5 +331,16 @@
 "Your phone only knows roughly where you are, within about {0}.": "Wayarka ta san kusan inda kake ne kawai, cikin kusan {0}.",
 "You're somewhere inside the circle. Drag the pin to the exact spot.": "Kana wani wuri a cikin da'irar. Ja alamar zuwa ainihin wurin.",
 "Only roughly here, within about {0}": "Kusan nan ne kawai, cikin kusan {0}",
-"Tap Change and put the pin on the exact spot, if you can.": "Danna Canza ka sa alamar a ainihin wurin, idan za ka iya."
+"Tap Change and put the pin on the exact spot, if you can.": "Danna Canza ka sa alamar a ainihin wurin, idan za ka iya.",
+"Are you nearby? Can you see this?": "Kana kusa? Kana iya ganin wannan?",
+"Only answer if you're safe. Don't go closer to check.": "Ka amsa ne kawai idan kana lafiya. Kada ka matsa kusa don dubawa.",
+"Yes, I see it": "Eh, na gani",
+"No, I see nothing": "A'a, ban ga komai ba",
+"I'm not there": "Ba na wurin",
+"You're about {0} from it, so we didn't count this. Thanks for looking out.": "Kana da nisan kusan {0} daga wurin, don haka ba mu kirga wannan ba. Mun gode da kulawa.",
+"Thank you. You've confirmed it, and that helps people nearby.": "Mun gode. Ka tabbatar da shi, kuma hakan zai taimaki mutanen da ke kusa.",
+"Thank you. Moderators can see that you didn't see it.": "Mun gode. Masu kulawa za su iya ganin cewa ba ka gan shi ba.",
+"Can you confirm this?": "Za ka iya tabbatar da wannan?",
+"People nearby are asked": "Ana tambayar mutanen da ke kusa",
+"When something new is reported close to you, the app asks if you can see it. Someone who is far away isn't counted.": "Idan aka ba da rahoton sabon abu kusa da kai, manhajar za ta tambaya ko kana iya ganinsa. Ba a kirga wanda yake nesa."
 }
