@@ -11,7 +11,7 @@ export const GONE = "deleted";
 const HOUR = 3600e3;
 const AGAIN_AFTER = 2 * HOUR;
 export const KEEP_REQUEST_DAYS = 40;
-const VOTES = ["confirmations", "flags", "overs", "safe"];
+const VOTES = ["confirmations", "flags", "overs", "safe", "unseen"];
 const ms = (t) => (t?.toMillis ? t.toMillis() : 0);
 
 export async function clearPerson({ db, FieldValue, uid, reports = "keep" }) {
