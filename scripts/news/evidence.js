@@ -69,6 +69,7 @@ export function pageDate(html, url = "", now = Date.now()) {
 
 // What was read, in a few words, for Admin.
 export function readNote(it) {
+  if (it?.article && it.fromFeed) return `read in the outlet's feed (${it.article.length.toLocaleString("en")} letters)`;
   if (it?.article) return `article read (${it.article.length.toLocaleString("en")} letters)`;
   return it?.readWhy ? `headline only: ${it.readWhy}` : "headline only";
 }
