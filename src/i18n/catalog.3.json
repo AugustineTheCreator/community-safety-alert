@@ -2089,5 +2089,54 @@
   "where": [
    "constants/explainers"
   ]
+ },
+ {
+  "en": "The place search isn't answering",
+  "where": [
+   "pages/NearbyPage",
+   "components/report/LocationPicker"
+  ]
+ },
+ {
+  "en": "Tap to try again, or pick the spot on the map.",
+  "where": [
+   "components/report/LocationPicker"
+  ]
+ },
+ {
+  "en": "This is only the middle of {0}. Drag the pin to the exact spot.",
+  "where": [
+   "components/report/LocationPicker"
+  ]
+ },
+ {
+  "en": "What do people call this place?",
+  "where": [
+   "components/report/LocationPicker"
+  ]
+ },
+ {
+  "en": "Wrong street or name? Correct it",
+  "where": [
+   "components/report/LocationPicker"
+  ]
+ },
+ {
+  "en": "Benin",
+  "where": [
+   "lib/placeWords"
+  ]
+ },
+ {
+  "en": "Benin City",
+  "where": [
+   "lib/placeWords"
+  ]
+ },
+ {
+  "en": "Abuja",
+  "where": [
+   "lib/placeWords"
+  ]
  }
 ]

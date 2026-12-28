@@ -35,6 +35,7 @@ export default function NearbyPage() {
   const [selected, setSelected] = useState(null);
   const [q, setQ] = useState("");
   const [results, setResults] = useState([]);
+  const [noAnswer, setNoAnswer] = useState(false);
   const [locating, setLocating] = useState(false);
   const { reports, status } = useVisibleReports(Number(days), { held: true });
 
@@ -53,13 +54,22 @@ export default function NearbyPage() {
   useEffect(() => {
     if (q.trim().length < 3) {
       setResults([]);
+      setNoAnswer(false);
       return;
     }
     let cancelled = false;
     const t = setTimeout(() => {
       searchPlaces(q, center)
-        .then(({ results: r }) => !cancelled && setResults(r))
-        .catch(() => !cancelled && setResults([]));
+        .then(({ results: r, failed }) => {
+          if (cancelled) return;
+          setResults(r);
+          setNoAnswer(failed || !r.length ? (failed ? "failed" : "none") : false);
+        })
+        .catch(() => {
+          if (cancelled) return;
+          setResults([]);
+          setNoAnswer("failed");
+        });
     }, 400);
     return () => {
       cancelled = true;
@@ -125,6 +135,11 @@ export default function NearbyPage() {
               {locating ? <Loader2 size={19} className="animate-spin" aria-hidden="true" /> : <LocateFixed size={19} className="text-blue-600" aria-hidden="true" />}
             </button>
           </div>
+          {noAnswer && !results.length && q.trim().length >= 3 && (
+            <p role="status" className="bg-white rounded-2xl shadow-lg px-3.5 py-3 text-sm text-slate-600">
+              {noAnswer === "failed" ? tr("The place search isn't answering") : tr("No places found. Try a nearby landmark, or pick on the map.")}
+            </p>
+          )}
           {results.length > 0 && (
             <ul className="bg-white rounded-2xl shadow-lg overflow-hidden divide-y divide-slate-100">
               {results.map((r) => (
