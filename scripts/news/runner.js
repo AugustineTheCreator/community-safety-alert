@@ -161,6 +161,8 @@ export function newsLimits(settings) {
 
 export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false, log = console.log, env = process.env, aiFetch = null, aiWait, woken = false }) {
   const started = Date.now();
+  // The regular timer starts runs the same way, on the hour and the half hour: those aren't the Scout's.
+  const byScout = woken && new Date(now).getUTCMinutes() % 30 >= 3;
   const runId = new Date(now).toISOString().replace(/[:.]/g, "-");
   const settings = (await store.getSettings()) || {};
   const mode = dry ? "log" : ["publish", "log", "off"].includes(settings.mode) ? settings.mode : "publish";
@@ -741,7 +743,7 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
   const run = {
     at: new Date(now),
     mode,
-    ...(woken ? { woken: true } : {}),
+    ...(byScout ? { woken: true } : {}),
     ms: Date.now() - started,
     counts,
     ...(aiStats.provider ? { ai: { provider: aiStats.provider, calls: aiStats.calls, by: ai.stats.by, errors: aiStats.errors, lastError: aiStats.lastError, quota: aiStats.quota, corrections: aiOpts.corrections.length } } : {}),
@@ -776,7 +778,7 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
       lastMode: mode,
       lastMs: run.ms,
       // Runs the Scout (scripts/scout) asked for, today.
-      scout: woken ? { day: lagosDay(now), n: (state.scout?.day === lagosDay(now) ? state.scout.n : 0) + 1, at: new Date(now) } : state.scout || null,
+      scout: byScout ? { day: lagosDay(now), n: (state.scout?.day === lagosDay(now) ? state.scout.n : 0) + 1, at: new Date(now) } : state.scout || null,
       lastCounts: counts,
       lastAi: run.ai || null,
       lastFeeds: feedStatus,
