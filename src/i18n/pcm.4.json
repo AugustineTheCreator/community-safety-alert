@@ -331,5 +331,16 @@
 "Your phone only knows roughly where you are, within about {0}.": "Your phone only sabi roughly where you dey, within about {0}.",
 "You're somewhere inside the circle. Drag the pin to the exact spot.": "You dey somewhere inside the circle. Drag the pin go the exact spot.",
 "Only roughly here, within about {0}": "Na roughly here, within about {0}",
-"Tap Change and put the pin on the exact spot, if you can.": "Tap Change am and put the pin for the exact spot, if you fit."
+"Tap Change and put the pin on the exact spot, if you can.": "Tap Change am and put the pin for the exact spot, if you fit.",
+"Are you nearby? Can you see this?": "You dey near? You fit see am?",
+"Only answer if you're safe. Don't go closer to check.": "Answer only if you dey safe. No go near am to check.",
+"Yes, I see it": "Yes, I see am",
+"No, I see nothing": "No, I no see anything",
+"I'm not there": "I no dey there",
+"You're about {0} from it, so we didn't count this. Thanks for looking out.": "You dey about {0} from am, so we no count this one. Thank you for looking out.",
+"Thank you. You've confirmed it, and that helps people nearby.": "Thank you. You don confirm am, and e go help people wey dey near.",
+"Thank you. Moderators can see that you didn't see it.": "Thank you. Moderators fit see say you no see am.",
+"Can you confirm this?": "You fit confirm this one?",
+"People nearby are asked": "App dey ask people wey dey near",
+"When something new is reported close to you, the app asks if you can see it. Someone who is far away isn't counted.": "When person report new thing near you, the app go ask if you fit see am. We no dey count person wey dey far."
 }
