@@ -157,7 +157,7 @@ export default function WeeklyCheck({ reports, stories, health, onNotice }) {
           </button>
         </div>
         {sample && <p className="text-[13px] text-slate-600">{sample.length ? "Best done at the weekend, when the week's stories are in." : `Next check opens on ${nextDay()}.`}</p>}
-        <p className="text-xs text-slate-500">The file has everything from the last 7 days in one place: reports, AI decisions, near misses, skipped stories, joined duplicates, your marks and the sources.</p>
+        <p className="text-xs text-slate-500">The file has everything from the last 7 days in one place: reports, AI decisions, stories being checked, skipped stories, joined duplicates, your marks and the sources.</p>
       </div>
       {open && sample && <RateSheet first={sample} user={user} onClose={() => setOpen(false)} onNotice={onNotice} />}
     </Section>
