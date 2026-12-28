@@ -74,7 +74,7 @@ export default function AdminSearch({ onOpenPerson, onEditReport }) {
         const out = [];
         for (const r of runs)
           for (const [kind, label] of [
-            ["near", "Near miss"],
+            ["near", "Being checked"],
             ["dropped", "Skipped"],
             ["published", "Published"],
           ])
