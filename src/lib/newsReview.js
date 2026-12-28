@@ -139,7 +139,7 @@ export function weekRows({ runs, reports, reviews, marks = [], feedback = [], he
       Why: [r.binReason, r.lastUpdate?.text, Object.entries(c).filter(([, n]) => n).map(([k, n]) => `${n} ${k}`).join(", "), r.source?.officials?.length && `confirmed by ${r.source.officials.join(", ")}`].filter(Boolean).join(" | "),
       Happened: r.incidentPrecision && r.incidentPrecision !== "unknown" ? `${happenedCell(r.incidentAt, r.incidentPrecision)}` : "not said",
       "Your mark": reviews[r.id] ? verdictOf(reviews[r.id].verdict)?.label : "",
-      "What it read": [r.source?.readArticle ? "article read" : r.reporterKind === "news" ? "headline only" : "", r.source?.pageDate && `page dated ${iso(r.source.pageDate).slice(0, 10)}`, r.source?.early && "no phone alert until confirmed"].filter(Boolean).join(", "),
+      "What it read": [r.source?.readArticle ? "story read" : r.reporterKind === "news" ? "headline only" : "", r.source?.pageDate && `page dated ${iso(r.source.pageDate).slice(0, 10)}`, r.source?.early && "no phone alert until confirmed"].filter(Boolean).join(", "),
       "Report ID": r.id,
       Link: r.source?.url,
     });
