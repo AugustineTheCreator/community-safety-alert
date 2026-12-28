@@ -1,7 +1,9 @@
 // Nigerian places the runner can recognise in a story, with a map point for each:
 //   states and the FCT (from the app's own list), Lagos neighbourhoods (the app's list),
 //   all 774 LGAs at their centre point (@some19ice/nigeria-geo-core),
-//   named areas outside Lagos, pinned to their LGA's centre (nigeria-location-data),
+//   (its points are checked against the real boundaries: src/constants/lgas.json, scripts/places/lgas.py),
+//   named areas outside Lagos (nigeria-location-data), at their real spot when the map has it (towns.json),
+//   else at their LGA's centre,
 //   about 900 towns and LGA seats (GeoNames, via the all-the-cities package),
 //   and the main highways and bridges where crashes and attacks are often reported.
 // No address lookups are made while running: everything is in this list.
@@ -11,6 +13,12 @@ import { getLGAs } from "@some19ice/nigeria-geo-core";
 import { getPlaces } from "nigeria-location-data";
 
 const require = createRequire(import.meta.url);
+
+const LGA_POINTS = require("../../src/constants/lgas.json");
+const TOWN_POINTS = require("./towns.json");
+// Local governments the package gives by another name.
+const RENAMED = { "Osun|Ataoja": "Osogbo", "Osun|Ayedaade East": "Ifedayo", "Ondo|Oko Igbo": "Okitipupa" };
+const pointOf = Object.fromEntries(LGA_POINTS.map(([n, s, lat, lng]) => [`${s === "Abuja (FCT)" ? "FCT" : s}|${n}`, { lat, lng }]));
 
 const stateName = (s) => (s.name === "Abuja (FCT)" ? "FCT" : s.name);
 // These state names are also ordinary words or other countries, so they only count as
@@ -116,13 +124,15 @@ export function loadGazetteer(cities = null, wikidataTowns = null) {
   for (const l of getLGAs()) {
     const state = STATE_BY_ID[l.stateId];
     if (!state || stateNamesAll.has(l.name) || !l.coordinates) continue;
-    const names = new Set([l.name]);
-    if (l.name.includes("/")) {
-      names.add(l.name.replace(/\//g, "-"));
-      names.add(l.name.replace(/\//g, " "));
+    const name = RENAMED[`${state}|${l.name}`] || l.name;
+    const names = new Set([name]);
+    if (name.includes("/")) {
+      names.add(name.replace(/\//g, "-"));
+      names.add(name.replace(/\//g, " "));
     }
-    if (l.name.includes("-")) names.add(l.name.replace(/-/g, " "));
-    const e = { name: l.name, aliases: [...names], kind: "lga", state, lat: l.coordinates.latitude, lng: l.coordinates.longitude, pop: 2e5 };
+    if (name.includes("-")) names.add(name.replace(/-/g, " "));
+    const at = pointOf[`${state}|${name}`] || { lat: l.coordinates.latitude, lng: l.coordinates.longitude };
+    const e = { name, aliases: [...names], kind: "lga", state, ...at, was: { lat: l.coordinates.latitude, lng: l.coordinates.longitude }, pop: 2e5 };
     lgaByKey[`${state}|${l.name.toLowerCase()}`] = e;
     entries.push(e);
   }
@@ -133,7 +143,8 @@ export function loadGazetteer(cities = null, wikidataTowns = null) {
     if (state === "Lagos" || !p.lga || !p.name || p.name.length < 4 || isGeneric(p.name) || PEOPLES.has(p.name.toLowerCase())) continue;
     const lga = lgaByKey[`${state}|${p.lga.toLowerCase()}`];
     if (!lga || p.name === lga.name) continue;
-    entries.push({ name: p.name, aliases: [p.name], kind: "town", state, lat: lga.lat, lng: lga.lng, pop: 1e5 });
+    const spot = TOWN_POINTS[`${state === "FCT" ? "Abuja (FCT)" : state}|${p.name}`];
+    entries.push({ name: p.name, aliases: [p.name], kind: "town", state, lat: spot?.[0] ?? lga.lat, lng: spot?.[1] ?? lga.lng, was: lga.was, pop: 1e5 });
   }
 
   // Towns: GeoNames admin codes → our states, by majority of each town's nearest LGA (state

@@ -10,6 +10,7 @@ import { db } from "../firebase";
 import { getCategory, getSeverity, hasValidCoords } from "../constants/categories";
 import { firstName } from "../state/appState";
 import { cleanArea } from "./areaTag";
+import { areaOfPoint } from "./places";
 import { tr, trn } from "../i18n";
 
 export const MEMBER_COOLDOWN_SECONDS = 60; // matches firestore.rules
@@ -83,7 +84,8 @@ export async function submitReport(user, data, { hideName = false, quick = false
     createdAt: serverTimestamp(),
   };
   if (data.happenedAt) Object.assign(report, { incidentAt: Timestamp.fromMillis(data.happenedAt), incidentPrecision: "time" });
-  const area = cleanArea(data.area);
+  // By the real boundaries when they can be read in time: search results can name the wrong local government.
+  const area = cleanArea({ ...data.area, ...(await areaOfPoint(data.coords.lat, data.coords.lng)) });
   if (area) report.area = area; // state / LGA / neighbourhood, for the stats pages
   const name = firstName(user);
   if (!guest && !hideName && name) report.reporterName = name.slice(0, 60);

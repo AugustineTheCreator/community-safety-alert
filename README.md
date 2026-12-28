@@ -130,7 +130,7 @@ flowchart LR
 | Frontend | React 19, React Router 7, Vite 7, Tailwind CSS 3, lucide-react |
 | Maps | Leaflet + react-leaflet, OpenStreetMap tiles, marker clustering |
 | Backend | Firebase: Firestore (offline cache), Authentication, App Check |
-| Places | OpenStreetMap (Photon search, Nominatim lookup), Nigerian state and LGA data; Google Geocoding optional |
+| Places | Our own list of Nigerian streets, landmarks, towns and LGA boundaries (`scripts/places`, from Overture Maps and OpenStreetMap, renewed twice a month on the branch `places`), then Photon and Nominatim; Google Geocoding optional |
 | Jobs | GitHub Actions running Node 22: news runner, auto-moderation, phone notifications, nightly stats |
 | AI (optional) | Free tiers of Groq, Google Gemini, Cloudflare Workers AI and OpenRouter: when one runs out, the next takes over |
 | Hosting | GitHub Pages, deployed on every push to `main` |
