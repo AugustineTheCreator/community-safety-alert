@@ -53,6 +53,7 @@ export default function LocationPicker({ value, onChange, near }) {
   const [noAnswer, setNoAnswer] = useState(false); // the search service didn't answer
   const [again, setAgain] = useState(0);
   const [middleOf, setMiddleOf] = useState(""); // a whole town was picked: the pin is only its middle
+  const [aboutIt, setAboutIt] = useState(""); // a street we only know roughly was picked
   const [naming, setNaming] = useState(null); // the person is correcting the place's name
   const [locating, setLocating] = useState(false);
   const [looking, setLooking] = useState(false);
@@ -108,6 +109,7 @@ export default function LocationPicker({ value, onChange, near }) {
     const id = ++lookupId.current;
     setNaming(null);
     setMiddleOf("");
+    setAboutIt("");
     onChange({ coords, location: "", locationName: "", area: null, source, accuracy: off, addressSource: null });
     setShowMap(true);
     setLooking(true);
@@ -199,6 +201,7 @@ export default function LocationPicker({ value, onChange, near }) {
     setLooking(false);
     setNaming(null);
     setMiddleOf(r.wide ? r.title : "");
+    setAboutIt(r.about ? r.title : "");
     setQuery("");
     setResults([]);
     setShowMap(true);
@@ -327,6 +330,7 @@ export default function LocationPicker({ value, onChange, near }) {
                   <span className="min-w-0">
                     <span className="block text-sm font-semibold truncate">{tr(r.title)}</span>
                     {r.detail && <span className="block text-xs text-slate-500 truncate">{tr(r.detail)}</span>}
+                    {r.about && <span className="block text-xs text-amber-800">{tr("Only roughly here")}</span>}
                   </span>
                 </button>
               </li>
@@ -383,6 +387,11 @@ export default function LocationPicker({ value, onChange, near }) {
           {middleOf && (
             <p role="status" className="rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-[13px] text-amber-950">
               {tr("This is only the middle of {0}. Drag the pin to the exact spot.", tr(middleOf))}
+            </p>
+          )}
+          {aboutIt && (
+            <p role="status" className="rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-[13px] text-amber-950">
+              {tr("We only know roughly where {0} is. Drag the pin to the exact spot.", aboutIt)}
             </p>
           )}
           {unsure > 0 && (
@@ -462,6 +471,7 @@ export default function LocationPicker({ value, onChange, near }) {
                       {tr("OpenStreetMap contributors")}
                     </a>,
                   )}
+                  , Overture Maps
                 </p>
               )}
             </div>

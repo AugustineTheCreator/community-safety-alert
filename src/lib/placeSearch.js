@@ -7,6 +7,7 @@
 import { getGeocodingProvider } from "./geocodeSettings";
 import { loadMapsGeocoding, shortNameFrom, withTimeout } from "./geocode";
 import { areaTag, fromGoogle, fromPhoton } from "./areaTag";
+import { searchList } from "./places";
 import { knownPlaces, localMatches, splitPlace, tidy, withoutLead, wordsFound } from "./placeWords";
 import { tr } from "../i18n";
 
@@ -64,10 +65,27 @@ async function ask(q, { near = null, within = null } = {}) {
 }
 
 const asResult = (p) => {
-  const title = p.kind === "state" ? (p.name === "FCT" ? "Abuja (FCT)" : `${p.name} State`) : p.label || p.name;
-  const detail = p.kind === "state" ? "" : p.state === "FCT" ? "Abuja (FCT)" : `${p.state} State`;
+  const title = p.kind === "state" ? (/FCT/.test(p.name) ? "Abuja (FCT)" : `${p.name} State`) : p.label || p.name;
+  const detail = p.kind === "state" ? "" : /FCT/.test(p.state) ? "Abuja (FCT)" : `${p.state} State`;
   return { id: `ng-${p.kind}-${p.name}-${p.state}`, title, detail, lat: p.lat, lng: p.lng, address: [title, detail].filter(Boolean).join(", "), locationName: [title, p.kind === "state" ? "" : p.state].filter(Boolean).join(", "), area: areaTag({ state: p.state, lga: p.kind === "lga" ? p.name : "" }), wide: true };
 };
+
+const ownResult = (r) => {
+  const parts = r.place.split(", ");
+  return {
+    id: `own-${r.kind}-${r.lat}-${r.lng}-${r.name}`,
+    title: r.name,
+    detail: r.place,
+    lat: r.lat,
+    lng: r.lng,
+    address: `${r.name}, ${r.place}`,
+    locationName: [...new Set([r.name, parts[0]])].join(", "),
+    area: areaTag({ state: parts[parts.length - 1], lga: parts[parts.length - 2] }),
+    wide: r.kind === "t" || r.kind === "s",
+    about: r.kind === "l", // learned from addresses: only roughly there
+  };
+};
+const ENOUGH = 5; // our own results; with fewer, the map service is asked too
 
 // First as typed, then in simpler ways until something fits: "Shoprite Lagos" is also looked for as
 // "shoprite" around Lagos, and "opposite GTB Ring Road" as "gtb ring road".
@@ -76,10 +94,10 @@ async function photon(q, near) {
   const { what, where } = splitPlace(q, places);
   const local = localMatches(q, places).map(asResult);
   const core = withoutLead(what) || what;
-  const found = [];
+  const found = (await searchList(q, { what, where, near: where || near }).catch(() => [])).map(ownResult);
   let failed = null;
   const add = (list) => {
-    for (const r of list) if (!found.some((x) => x.id === r.id || (x.title === r.title && Math.abs(x.lat - r.lat) < 0.002 && Math.abs(x.lng - r.lng) < 0.002))) found.push(r);
+    for (const r of list) if (!found.some((x) => x.id === r.id || (x.title === r.title && Math.abs(x.lat - r.lat) < 0.005 && Math.abs(x.lng - r.lng) < 0.005))) found.push(r);
   };
   const fits = (r) => wordsFound(core, `${r.title} ${r.detail}`);
   const good = () => found.filter((r) => fits(r) === 1).length;
@@ -90,7 +108,7 @@ async function photon(q, near) {
     // Last: the most telling word alone, around the place named (or around here).
     core.includes(" ") && (where || near) && (() => ask(core.split(" ").sort((a, b) => b.length - a.length)[0], { within: where || { ...near, km: 40 } })),
   ].filter(Boolean);
-  for (const [i, t] of tries.entries()) {
+  for (const [i, t] of found.length >= ENOUGH ? [] : tries.entries()) {
     if (good() >= 3 || (i === tries.length - 1 && i > 1 && found.length)) break;
     try {
       add(await t());
