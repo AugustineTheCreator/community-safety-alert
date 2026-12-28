@@ -22,7 +22,8 @@ const MIN = 60e3;
 
 // Each run uses some of the database's free daily reads and the AI's free allowance.
 export const LIMITS = {
-  perDay: { news: 40, people: 70, late: 90 }, // runs it may ask for in a day, by reason (people's reports come first)
+  // Extra runs in a day, on top of the regular one every half hour, by reason (people's reports come first).
+  perDay: { news: 40, people: 70, late: 90 },
   newsGap: 8 * MIN, // a headline waits until the last run is at least this old
   lateAfter: 45 * MIN,
   feeds: 3, // read each minute
@@ -51,10 +52,14 @@ async function lastRun(env) {
   const run = (await r.json()).workflow_runs?.[0];
   return { at: Date.parse(run?.created_at) || 0, waiting: ["queued", "pending", "waiting", "requested"].includes(run?.status), done: run?.status === "completed" };
 }
-async function askedToday(env, now) {
+// Runs today beyond the regular ones. The regular timer may start them the same way the Scout does, so
+// they can't be told apart by how they started: one every half hour is taken off instead.
+async function extraToday(env, now) {
   const day = new Date(now).toISOString().slice(0, 10);
-  const r = await github(env, `${JOB}/runs?event=workflow_dispatch&created=%3E%3D${day}&per_page=1`);
-  return r.ok ? (await r.json()).total_count || 0 : Infinity;
+  const r = await github(env, `${JOB}/runs?created=%3E%3D${day}&per_page=1`);
+  if (!r.ok) return Infinity;
+  const regular = Math.floor((now - Date.parse(day)) / (30 * MIN)) + 1;
+  return Math.max(0, ((await r.json()).total_count || 0) - regular);
 }
 
 let project = null;
@@ -113,8 +118,8 @@ export async function look(env, now = Date.now()) {
     if (h) why = ["news", `"${h.title.slice(0, 90)}"`];
   }
   if (!why) return "Nothing urgent.";
-  const n = await askedToday(env, now);
-  if (n >= LIMITS.perDay[why[0]]) return `Found ${why[1]}, but today's limit is reached (${n} runs). The normal run picks it up.`;
+  const n = await extraToday(env, now);
+  if (n >= LIMITS.perDay[why[0]]) return `Found ${why[1]}, but today's limit is reached (${n} extra runs). The normal run picks it up.`;
   const r = await github(env, `${JOB}/dispatches`, { method: "POST", body: JSON.stringify({ ref: "main" }) });
   if (!r.ok) throw new Error(`GitHub didn't start the runner (${r.status})`);
   return `Woke the runner: ${why[1]}.`;
@@ -133,8 +138,8 @@ export default {
       try {
         if (!env.GITHUB_KEY) text = "Almost there: the key GITHUB_KEY isn't saved yet.";
         else {
-          const [run, n] = [await lastRun(env), await askedToday(env, Date.now())];
-          text = `The Scout is on. The news runner last started ${Math.max(0, Math.round((Date.now() - run.at) / MIN))} minutes ago. Runs asked for today: ${n}.`;
+          const [run, n] = [await lastRun(env), await extraToday(env, Date.now())];
+          text = `The Scout is on. The news runner last started ${Math.max(0, Math.round((Date.now() - run.at) / MIN))} minutes ago. Extra runs today: ${n}.`;
         }
       } catch (err) {
         text = `Something is wrong: ${err.message}.`;
