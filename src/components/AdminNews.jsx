@@ -50,7 +50,7 @@ const REPORT_COLUMNS = [
   { label: "In Bin", value: (r) => (isBinned(r) ? (r.mergedInto ? "Joined to another" : "Yes") : "") },
 ];
 
-// Near misses and skipped stories come from the saved runs (the last 7 days, about 336 runs).
+// Stories being checked and skipped stories come from the saved runs (the last 7 days, about 336 runs).
 const STORY_COLUMNS = [
   { label: "Seen at", value: (s) => (s.runAt ? new Date(s.runAt) : null) },
   { label: "Headline", value: (s) => s.title || "" },
@@ -78,7 +78,7 @@ async function exportStories(kind) {
       rows.push({ ...s, runAt: msOf(r.at) });
     }
   }
-  downloadCsv(kind === "near" ? "news-near-misses" : "news-skipped", rows, STORY_COLUMNS);
+  downloadCsv(kind === "near" ? "news-being-checked" : "news-skipped", rows, STORY_COLUMNS);
 }
 
 const REQUEST_TEXT = { pending: "Queued: posts on the next run", done: "Posted", failed: "Couldn't post" };

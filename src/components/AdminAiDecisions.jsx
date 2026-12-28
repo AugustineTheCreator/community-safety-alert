@@ -22,7 +22,7 @@ const OUTCOME = {
   publish: { label: "Posted live", tone: "bg-indigo-100 text-indigo-800" },
   record: { label: "On record", tone: "bg-slate-200 text-slate-700" },
   merge: { label: "Joined to a report", tone: "bg-sky-100 text-sky-800" },
-  near: { label: "Near miss", tone: "bg-amber-100 text-amber-800" },
+  near: { label: "Being checked", tone: "bg-amber-100 text-amber-800" },
   drop: { label: "Skipped", tone: "bg-slate-100 text-slate-600" },
   closed: { label: "Closed", tone: "bg-rose-100 text-rose-800" },
 };

@@ -5,7 +5,7 @@
 //   publish  stories that pass go straight into the app
 //   log      everything is checked and logged, nothing is published
 //   off      the runner only notes that it ran
-import { assess, classify, compareReports, describeFrom, findPlace, followUp, learnFrom, linkKey, normalize, skipReason } from "./pipeline.js";
+import { assess, classify, compareReports, describeFrom, findPlace, followUp, learnFrom, linkKey, normalize, roadPlace, skipReason } from "./pipeline.js";
 import { fetchFeeds, fetchGoogleSearch, fetchOfficial, googleArticleId, pool, readArticle, searchNews } from "./fetch.js";
 import { mightBeIncident } from "./understand.js";
 import { loadGazetteer } from "./gazetteer.js";
@@ -135,7 +135,7 @@ const maybe = async (fn) => (fn ? await fn().catch(() => null) : null);
 
 // Reports not checked under today's rules yet (CHECK_VERSION), live ones first, then the last week's
 // records, with their article read again. Raise the number when the checks get stricter.
-export const CHECK_VERSION = 3;
+export const CHECK_VERSION = 4;
 async function recheckList(recent, fetchImpl, cache, now) {
   const live = (r) => r.status === "unverified" && !r.autoClosedAt;
   const open = recent
@@ -603,6 +603,18 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
     }
   }
 
+  const movePlace = (r, p) => {
+    log(`MOVE    ${r.id}: ${r.location} → ${p.label}`);
+    const description = describeFrom({ typeValue: r.typeValue, what: r.source.what || null, label: p.label, placeName: p.name, casualties: r.source.casualties || {}, outlet: r.source.outlet, record: Boolean(r.source.record) });
+    writes.push(() => store.setPlace(r.id, p, description));
+  };
+  // A road in the headline that was put in the wrong state ("Sagamu-Ijebu-Ode Expressway" in Ondo).
+  if (mode === "publish" && store.setPlace)
+    for (const r of recent.filter((x) => x.reporterKind === "news" && !x.binnedAt && !x.editedAt && x.area?.state && x.source?.placeName)) {
+      const p = roadPlace(r.source.headline || "", gazetteer);
+      if (p && p.name === r.source.placeName && p.state !== r.area.state) movePlace(r, p);
+    }
+
   // Live reports the AI has now read (recheckList): close the clear mistakes, once each.
   for (const f of firstLook) {
     const hint = f.report && hints.get(f.key);
@@ -637,6 +649,12 @@ export async function runOnce({ store, fetchImpl, now = Date.now(), dry = false,
     if (wrong && mode === "publish" && store.binMistake) {
       writes.push(() => store.binMistake(f.report, `Removed by the news runner: ${verdict}${old || !hint.why ? "" : ` (${hint.why})`}`));
       continue;
+    }
+    // Put in the wrong state ("Abacha Bridge" in Abuja, pinned to Abacha in Anambra): moved when the AI is
+    // sure and the headline itself names the right state.
+    if (mode === "publish" && store.setPlace && !verdict && hint.incident && hint.sure >= 0.9 && f.report.area?.state) {
+      const p = assess({ title: f.title, summary: "", article: f.article || "", url: f.report.source.url, publishedAt: f.publishedAt }, { id: f.report.source.outletId || "", name: f.outlet }, { ...ctx, existing: [], seen: new Set(), hint }).place;
+      if (p && p.state !== f.report.area.state && findPlace(f.title, gazetteer)?.state === p.state) movePlace(f.report, p);
     }
     if (mode === "publish" && store.finishAiCheck) writes.push(() => store.finishAiCheck(f.report.id, verdict ? `Closed by the news runner after the AI read the story: ${verdict} (${hint.why || "no reason given"}). Reopen it if this is wrong.` : null, when && better(when, { precision: f.report.incidentPrecision }) ? when : null));
   }
@@ -883,6 +901,9 @@ export function firestoreStoreFrom({ db, FieldValue, Timestamp, cache = null }) 
     async setNumbers(id, casualties, description = null) {
       await db.doc(`incidents/${id}`).update({ "source.casualties": casualties, ...(description ? { description } : {}), lastUpdate: FieldValue.delete(), updatedAt: FieldValue.serverTimestamp() });
     },
+    async setPlace(id, p, description) {
+      await db.doc(`incidents/${id}`).update({ coords: { lat: p.lat, lng: p.lng }, location: p.label, locationName: p.label, area: p.area, newsKey: `${p.state}|${p.name}`.toLowerCase(), "source.precision": p.precision, "source.placeName": p.name, description, updatedAt: FieldValue.serverTimestamp() });
+    },
     async setWhen(id, at, precision) {
       await db.doc(`incidents/${id}`).update({ incidentAt: new Date(at), incidentPrecision: precision });
     },
@@ -1022,6 +1043,11 @@ export function memoryStore(seed = {}) {
       const r = [...s.reports, ...(s.held || [])].find((y) => y.id === id);
       Object.assign(r.source, x);
       if (description) r.description = description;
+    },
+    setPlace: async (id, p, description) => {
+      const r = s.reports.find((x) => x.id === id);
+      Object.assign(r, { coords: { lat: p.lat, lng: p.lng }, location: p.label, locationName: p.label, area: p.area, newsKey: `${p.state}|${p.name}`.toLowerCase(), description });
+      Object.assign(r.source, { precision: p.precision, placeName: p.name });
     },
     setWhen: async (id, at, precision) => void Object.assign(s.reports.find((x) => x.id === id), { incidentAt: new Date(at), incidentPrecision: precision }),
     updateReport: async (id, fields, note) => {

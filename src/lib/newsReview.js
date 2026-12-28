@@ -2,7 +2,7 @@
 //   1. A fair sample to rate: some of the week's posted reports and some it skipped, picked evenly
 //      over the week, not just the ones that looked wrong. Each answer is kept in newsReviews.
 //   2. A score per week from those answers.
-//   3. One file with everything: reports, AI decisions, near misses, skipped stories, runs, sources.
+//   3. One file with everything: reports, AI decisions, being checked, skipped stories, runs, sources.
 import { collection, doc, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc } from "firebase/firestore";
 import { db } from "../firebase";
 
@@ -54,7 +54,7 @@ function pool(reports, now) {
   return fresh.length >= SAMPLE.posted ? fresh : good;
 }
 
-// reports: news reports; stories: skipped and near-miss stories; reviews: { id: review }.
+// reports: news reports; stories: skipped stories and ones being checked; reviews: { id: review }.
 // The same items come up each time you open it, until they're rated.
 export function pickSample({ reports, stories, reviews, now = Date.now() }) {
   const week = weekOf(now);
@@ -142,7 +142,7 @@ export function weekRows({ runs, reports, reviews, marks = [], feedback = [], he
       add("AI decision", { When: iso(at), Headline: d.title, Outlet: d.outlet, Type: d.final?.category, Place: d.final?.place, Result: d.final?.decision, Why: d.ai?.why, "What it read": readText(d), Happened: happenedCell(d.final?.at, d.final?.atPrecision), "Rules wanted": d.rules?.decision, "AI said": d.ai?.country ? `outside Nigeria (${d.ai.country})` : [d.ai?.incident ? "incident" : "not an incident", d.ai?.phase, d.ai?.kind, d.ai?.where].filter(Boolean).join(", "), "AI sure": `${Math.round((d.ai?.sure || 0) * 100)}%`, "Your mark": m ? [m.verdict, m.should, m.note].filter(Boolean).join(": ") : "", "Report ID": d.id, Link: d.url });
     }
     for (const j of run.joined || []) add("Duplicate joined", { When: iso(at), Headline: [j.title, j.into].filter(Boolean).join(" || "), Why: j.why, "Report ID": j.main });
-    for (const [kind, label] of [["near", "Near miss"], ["checking", "Being checked"], ["dropped", "Skipped"]])
+    for (const [kind, label] of [["near", "Being checked"], ["checking", "Being checked"], ["dropped", "Skipped"]])
       for (const s of run[kind] || []) if ((kind !== "dropped" || s.category) && once(kind, s)) add(label, { When: iso(at), "What it read": readText(s), Headline: s.title, Outlet: s.outlet, Type: s.category, Place: s.place, Result: s.confidence != null ? `score ${s.confidence}` : "", Why: s.reason, "Your mark": reviews[reviewId({ kind: "skipped", url: s.url })] ? verdictOf(reviews[reviewId({ kind: "skipped", url: s.url })].verdict)?.label : "", Link: s.url });
   }
   for (const f of feedback) if ((f.at?.toMillis?.() || 0) >= from) add("Your fix", { When: iso(f.at), Headline: f.headline, Outlet: f.outlet, Result: f.kind, Why: [f.fromType && f.toType && `${f.fromType} → ${f.toType}`, f.fromPlace && `was ${f.fromPlace}`].filter(Boolean).join("; "), "Report ID": f.reportId });

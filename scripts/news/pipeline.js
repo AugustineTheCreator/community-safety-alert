@@ -177,10 +177,18 @@ let compiled = null;
 function compile(gaz) {
   if (compiled?.gaz === gaz) return compiled;
   const items = [];
+  // "Ode" in "Ijebu Ode" is part of a longer name, not the town of Ode.
+  const longer = new Map();
+  for (const e of gaz.entries)
+    for (const alias of e.aliases) {
+      const m = /^([A-Z][a-z]+)[ -]([A-Z][a-z]+)$/.exec(alias);
+      if (m) (longer.get(m[2]) || longer.set(m[2], new Set()).get(m[2])).add(m[1]);
+    }
   for (const e of gaz.entries) {
     for (const alias of e.aliases) {
       if (alias.length < 3) continue;
-      const a = esc(alias);
+      const before = e.kind !== "state" && longer.get(alias);
+      const a = `${before ? `(?<!\\b(?:${[...before].map(esc).join("|")})[ -])` : ""}${esc(alias)}`;
       items.push({
         e,
         alias,
@@ -197,31 +205,34 @@ function compile(gaz) {
 
 // "along Ife-Ede Road", "on the Ibadan–Oyo Expressway": a road named after two towns we know
 // is placed between them (or at the one we know).
-const ROAD_RE = /\b([A-Z][a-z]+(?:[- ][A-Z][a-z]+)?)\s*[-–]\s*([A-Z][a-z]+(?:[- ][A-Z][a-z]+)?)\s+([Rr]oad|[Ee]xpressway|[Hh]ighway|[Ee]xpress [Rr]oad|[Ff]ederal [Hh]ighway)\b/g;
+const ROAD_RE = /\b([A-Z][a-z]+(?:[- ][A-Z][a-z]+)?(?:\s*[-–]\s*[A-Z][a-z]+(?: [A-Z][a-z]+)?){1,3})\s+([Rr]oad|[Ee]xpressway|[Hh]ighway|[Ee]xpress [Rr]oad|[Ff]ederal [Hh]ighway)\b/g;
 function townPoint(name, gaz) {
-  const n = name.toLowerCase();
-  const exact = gaz.entries.filter((e) => e.kind !== "state" && e.aliases.some((a) => a.toLowerCase() === n || a.toLowerCase() === `ile-${n}`));
+  const n = name.toLowerCase().replace(/-/g, " ");
+  const exact = gaz.entries.filter((e) => e.kind !== "state" && e.aliases.some((a) => a.toLowerCase().replace(/-/g, " ") === n || a.toLowerCase() === `ile-${n}`));
   if (exact.length) return exact;
   // "Ife" → Ife Central, Ife East...; "Ede" → Ede North, Ede South
   return gaz.entries.filter((e) => e.kind === "lga" && new RegExp(`^${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} (north|south|east|west|central)$`, "i").test(e.name));
 }
 export function roadPlace(text, gaz) {
   for (const m of text.matchAll(ROAD_RE)) {
-    const a = townPoint(m[1], gaz);
-    const b = townPoint(m[2], gaz);
-    if (!a.length && !b.length) continue;
-    // Prefer the pair of points in the same state.
-    let pa = a[0];
-    let pb = b[0];
-    if (a.length && b.length) {
+    // "Sagamu-Ijebu-Ode": Sagamu to Ijebu-Ode, not Sagamu-Ijebu to Ode. Every way of splitting it is
+    // tried; two towns we know in the same state is best, then two we know, then one.
+    let found = null;
+    for (const d of m[1].matchAll(/\s*[-–]\s*/g)) {
+      const names = [m[1].slice(0, d.index), m[1].slice(d.index + d[0].length)];
+      const [a, b] = names.map((n) => townPoint(n, gaz));
+      if (!a.length && !b.length) continue;
       const pair = a.flatMap((x) => b.filter((y) => y.state === x.state).map((y) => [x, y]))[0];
-      if (pair) [pa, pb] = pair;
+      const rank = pair ? 3 : a.length && b.length ? 2 : 1;
+      if (!found || rank > found.rank) found = { rank, names, pa: pair ? pair[0] : a[0], pb: pair ? pair[1] : b[0] };
     }
+    if (!found) continue;
+    const { pa, pb, names } = found;
     const pts = [pa, pb].filter(Boolean);
     const lat = pts.reduce((t, p) => t + p.lat, 0) / pts.length;
     const lng = pts.reduce((t, p) => t + p.lng, 0) / pts.length;
     const state = pts[0].state;
-    const name = `${m[1]}-${m[2]} ${m[3].replace(/\b\w/g, (c) => c.toUpperCase())}`;
+    const name = `${names[0]}-${names[1]} ${m[2].replace(/\b\w/g, (c) => c.toUpperCase())}`;
     return {
       name,
       state,
@@ -523,6 +534,23 @@ export function storyKind(title) {
   if (k?.decision === "near" && /^(?:[\w’'.,:&-]+\s+){0,4}?(?:bandits|kidnappers|abductors|gunmen|terrorists|herders|cultists|robbers|insurgents)\b/i.test(title)) return null;
   return k;
 }
+// "Christmas stampedes kill 52", "THE WEEK: … 40 dead, 100 abducted": a total over several incidents,
+// each with a report of its own. As one report it puts everybody at one of the places.
+const TALLY = /\b(?:stampedes|massacres|explosions|tragedies|disasters|incidents)\b/i;
+// "11 killed in Ebonyi stampede as tragedies spread" is still about one: what follows "as" is left out.
+const isTally = (title, t = String(title).replace(/\s+as\s.*$/i, "")) => /^(?:the|this|last) week\b|\bweek in review\b/i.test(t) || (TALLY.test(t) && /\b\d+\b/.test(t) && /\b(?:kill\w*|die[sd]?|dead|deaths?|toll|injur\w*|abduct\w*)\b/i.test(t));
+// "Monarch seeks sustained operations on bandits", "Group faults peace claims after abduction": the news
+// is what somebody said. "Tinubu condemns killing as bandits murder 12" does say what happened.
+const TALKS = /^(?:[^:]{0,40}:\s*)?((?:[\w’'.,&-]+\s+){1,6}?)(?:seeks?|faults?|warns?|calls? (?:for|on)|urges?|demands?|tasks?|laments?|slams?|knocks|wants?|advocates?|decr(?:y|ies)|reacts?|reads? (?:the )?riot act)\b(.*)$/i;
+const HAPPENED = /\b(?:kill(?:s|ed|ing|ings)?|die[sd]?|dead|deaths?|murder\w*|abduct(?:s|ed)?|kidnap(?:s|ped)?|attack(?:ed)?|shot|shoot|injured|wounded|burnt|razed?s?|guts?|missing|trapped|collapse[sd]?|drown\w*|crash(?:es|ed)?|hits?|outbreak)\b/i;
+const ATTACKERS = /\b(?:bandits|kidnappers|abductors|gunmen|terrorists|herders|cultists|robbers|insurgents|captors)\b/i;
+export function onlyTalk(title) {
+  const m = TALKS.exec(String(title || ""));
+  return Boolean(m) && !ATTACKERS.test(m[1]) && !HAPPENED.test(m[1]) && !HAPPENED.test(m[2]);
+}
+// "ADC alleges assassination attempt": a political side's word against another's.
+const PARTY_CLAIM = /\b(?:ADC|APC|PDP|NDC|NNPP|LP|APGA|SDP|Labour Party|opposition|campaign|supporters|party|aide|spokes\w+)\b[^:]{0,30}\b(?:alleges?|claims?)\b/i;
+
 // "Police arrest two suspected kidnappers…", "Court remands 3 over…": the danger has passed.
 const AFTERMATH_RE = /^(?:[\w’'.-]+\s+){0,4}(?:arrests?|arrested|nabs?|nabbed|apprehends?|apprehended|parades?|paraded|arraigns?|arraigned|sentences?|sentenced|convicts?|convicted|remands?|remanded|jails?|jailed|bursts?|busts?|busted)\b|^suspected\b.{0,60}\b(?:arrested|nabbed|paraded|arraigned|in custody)\b/i;
 // "Woman confesses to hiring hitmen", "six survivors conscious", "govt moves 3 victims to Calabar".
@@ -681,14 +709,22 @@ export function assess(raw, outlet, ctx) {
   // It also replaces a place the rules picked wrongly (where a victim came from, where an official
   // spoke), but only when it's very sure and the story really names the AI's place.
   if (hint?.incident && (hint.place || hint.state)) {
-    const named = [hint.place, hint.state && !hint.place.includes(hint.state) && `${hint.state} State`].filter(Boolean).join(", ");
+    const aiState = /\b(?:abuja|fct|federal capital)\b/i.test(hint.state || "") ? "FCT" : hint.state || "";
     const all = `${text} ${article}`.toLowerCase();
+    const said = (n) => n === "FCT" ? /\b(?:abuja|fct|federal capital)\b/.test(all) : n && n.length > 2 && all.includes(n.toLowerCase());
+    const inState = aiState && (aiState === "FCT" ? "FCT" : `${aiState} State`);
+    const named = [hint.place, inState && !hint.place.includes(aiState) && inState].filter(Boolean).join(", ");
     // A state the story never mentions is the AI's guess: the place itself knows better.
-    const guessed = hint.place && hint.state && !all.includes(hint.state.toLowerCase());
-    const fromAi = (guessed && findPlace(`in ${hint.place}`, ctx.gazetteer, blocked)) || findPlace(`in ${named}`, ctx.gazetteer, blocked);
+    const guessed = hint.place && aiState && !said(aiState);
+    let fromAi = (guessed && findPlace(`in ${hint.place}`, ctx.gazetteer, blocked)) || findPlace(`in ${named}`, ctx.gazetteer, blocked);
+    // "Abacha Bridge, Abuja" isn't Abacha in Anambra: a place of that name in another state than the one
+    // the story gives is a different place, so only the state is used.
+    if (fromAi && aiState && !guessed && fromAi.state !== aiState) {
+      const parts = hint.place.split(",").map((x) => findPlace(`in ${x.trim()}, ${inState}`, ctx.gazetteer, blocked));
+      fromAi = parts.find((x) => x?.state === aiState && x.precision !== "state") || findPlace(`in ${inState}`, ctx.gazetteer, blocked) || fromAi;
+    }
     const inStory = fromAi && [hint.place.split(",")[0], fromAi.name].some((n) => n && n.length > 2 && all.includes(n.toLowerCase()));
     // Is it really in this story? The AI reads several at once and can mix up their places.
-    const said = (n) => n && n.length > 2 && all.includes(n.toLowerCase());
     const grounded = fromAi && (inStory || said(fromAi.state) || !place);
     const stateSaid = fromAi && said(fromAi.state) && place && !said(place.state);
     const better = grounded && place && (fromAi.state !== place.state || (fromAi.precision !== "state" && fromAi.name !== place.name));
@@ -791,11 +827,16 @@ export function assess(raw, outlet, ctx) {
   // Before looking for the report it belongs to: an operation against bandits isn't news about the
   // attack people reported nearby.
   if (!ctx.force && isOperation(story.title) && !(c.rescued || c.abducted)) return { ...out, decision: "drop", reason: "a security forces' operation, not an attack on people" };
+  if (!ctx.force && isTally(story.title)) return { ...out, decision: "drop", reason: "a total for several incidents, each reported on its own" };
   // A warning, roundup or announcement mustn't be added to a real incident because a word matches.
   if (dup && dup.score < 9 && /announcement|warning|roundup/.test(kind?.reason || "") && !(hint?.incident && hint.same === dup.report.id)) dup = null;
   if (dup) return { ...out, decision: "merge", reason: dup.why, into: dup.report.id, matchScore: dup.score };
   if (tooOld && !ctx.force) return { ...out, decision: "drop", reason: `old: ${stale}` };
   if (ctx.force) return { ...out, decision: "publish", reason: "published by an admin (Publish anyway)" };
+  // The headline is a statement. If the text tells of people hurt, it's checked with other outlets.
+  if (onlyTalk(story.title)) return { ...out, decision: hint?.incident && (c.killed || c.abducted || c.injured) ? "near" : "drop", reason: "somebody's statement, not a report of what happened" };
+  if (PARTY_CLAIM.test(story.title)) return { ...out, decision: "near", reason: "a claim by one political side; check before publishing" };
+  if (/burial/.test(kind?.reason || "")) return { ...out, decision: "drop", reason: kind.reason };
   if (isQuote(story.title)) return { ...out, decision: "drop", reason: "a quote or opinion, not a report of an incident" };
   if (hint?.phase === "stats") return { ...out, decision: "drop", reason: "AI: statistics or a report, not one incident" };
   if (u.phase === "stats" || /statistics/.test(kind?.reason || "")) return { ...out, decision: "drop", reason: "statistics or a report, not one incident" };
@@ -811,7 +852,7 @@ export function assess(raw, outlet, ctx) {
       : { ...out, decision: "drop", reason: why };
   if (u.phase === "ongoing" || /still going on/.test(kind?.reason || "")) return recordAs("long-running: on record, not a new alert");
   if (outcome || u.phase === "outcome") return recordAs(`already over (${outcome || "victims back or fire out"}): on record`);
-  if (isAftermath(story.title) || u.phase === "aftermath" || /burial/.test(kind?.reason || "")) return recordAs("arrest, court or burial story: on record");
+  if (isAftermath(story.title) || u.phase === "aftermath") return recordAs("arrest or court story: on record");
   if (stale) return recordAs(`old (${stale}): on record`);
   const aiLive = hint?.incident && !hint.noAdd && hint.phase === "live" && hint.sure >= 0.85;
   if ((kind?.decision === "near" && (!aiLive || /^about the cause/.test(kind.reason))) || u.phase === "reaction") {
