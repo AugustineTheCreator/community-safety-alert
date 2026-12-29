@@ -350,5 +350,9 @@
 "This is only the middle of {0}. Drag the pin to the exact spot.": "Nke a bụ naanị etiti {0}. Dọkpụrụ pin ahụ gaa n'ebe ahụ kpọmkwem.",
 "We only know roughly where {0} is. Drag the pin to the exact spot.": "Anyị maara naanị ebe {0} dị n'atụmatụ. Dọkpụrụ akara ahụ gaa n'ebe ahụ kpọmkwem.",
 "Only roughly here": "Ọ bụ naanị n'akụkụ ebe a",
-"Brings our list of streets and places to your phone. It can tell the area you look at (several kilometres wide), not your exact spot.": "Ọ na-ebute ndepụta okporo ámá na ebe anyị na ekwentị gị. O nwere ike ịmata mpaghara ị na-ele (nke sara mbara ọtụtụ kilomita), ọ bụghị ebe ị nọ kpọmkwem."
+"Brings our list of streets and places to your phone. It can tell the area you look at (several kilometres wide), not your exact spot.": "Ọ na-ebute ndepụta okporo ámá na ebe anyị na ekwentị gị. O nwere ike ịmata mpaghara ị na-ele (nke sara mbara ọtụtụ kilomita), ọ bụghị ebe ị nọ kpọmkwem.",
+"If other people give this spot the same name, everyone will see it. House numbers are never shared.": "Ọ bụrụ na ndị ọzọ enye ebe a otu aha ahụ, onye ọ bụla ga-ahụ ya. Anyị anaghị ekekọrịta nọmba ụlọ.",
+"Place names you correct": "Aha ebe ị gbaziri",
+"The name and the spot you gave it. When enough people agree, everyone sees the name, never who gave it.": "Aha ahụ na ebe ị nyere ya. Mgbe ndị zuru ezu kwetara, onye ọ bụla ga-ahụ aha ahụ, ma ọ bụghị onye nyere ya.",
+"If other people give this spot the same name, everyone will see it, without the house number.": "Ọ bụrụ na ndị ọzọ enye ebe a otu aha ahụ, onye ọ bụla ga-ahụ ya, ma nọmba ụlọ agaghị eso."
 }

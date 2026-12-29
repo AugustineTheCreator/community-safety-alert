@@ -350,5 +350,9 @@
 "This is only the middle of {0}. Drag the pin to the exact spot.": "Wannan tsakiyar {0} ne kawai. Ja alamar zuwa ainihin wurin.",
 "We only know roughly where {0} is. Drag the pin to the exact spot.": "Mun san inda {0} yake ne kawai da kusanci. Ja alamar zuwa ainihin wurin.",
 "Only roughly here": "Kusan nan ne kawai",
-"Brings our list of streets and places to your phone. It can tell the area you look at (several kilometres wide), not your exact spot.": "Yana kawo jerin titunanmu da wurarenmu zuwa wayarka. Zai iya sanin yankin da kake dubawa (mai faɗin kilomitoci da yawa), ba ainihin inda kake ba."
+"Brings our list of streets and places to your phone. It can tell the area you look at (several kilometres wide), not your exact spot.": "Yana kawo jerin titunanmu da wurarenmu zuwa wayarka. Zai iya sanin yankin da kake dubawa (mai faɗin kilomitoci da yawa), ba ainihin inda kake ba.",
+"If other people give this spot the same name, everyone will see it. House numbers are never shared.": "Idan wasu mutane sun ba wannan wurin suna iri ɗaya, kowa zai gani. Ba ma raba lambar gida.",
+"Place names you correct": "Sunayen wuraren da ka gyara",
+"The name and the spot you gave it. When enough people agree, everyone sees the name, never who gave it.": "Sunan da wurin da ka ba shi. Idan isassun mutane sun yarda, kowa zai ga sunan, amma ba wanda ya bayar ba.",
+"If other people give this spot the same name, everyone will see it, without the house number.": "Idan wasu mutane sun ba wannan wurin suna iri ɗaya, kowa zai gani, ba tare da lambar gida ba."
 }

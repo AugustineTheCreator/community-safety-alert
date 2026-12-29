@@ -710,6 +710,22 @@ service cloud.firestore {
         && request.resource.data.at == request.time;
     }
 
+    // What someone called a spot ("Wrong street or name? Correct it", src/lib/placeShared.js). Only they and the
+    // admins can read it; the nightly job shares a name once enough people agree (feed/placeNames).
+    match /placeNames/{id} {
+      allow read, delete: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create, update: if isMember() && notSuspended()
+        && (resource == null || resource.data.uid == request.auth.uid)
+        && request.resource.data.keys().hasOnly(['uid','name','lat','lng','where','at'])
+        && request.resource.data.uid == request.auth.uid
+        && id.matches(request.auth.uid + '_[0-9]+_[0-9]+')
+        && request.resource.data.name is string && request.resource.data.name.size() >= 3 && request.resource.data.name.size() <= 60
+        && request.resource.data.lat is number && request.resource.data.lat > 4 && request.resource.data.lat < 14
+        && request.resource.data.lng is number && request.resource.data.lng > 2.6 && request.resource.data.lng < 14.8
+        && request.resource.data.where is string && request.resource.data.where.size() <= 150
+        && request.resource.data.at == request.time;
+    }
+
     // Alerts that turned out wrong, written by the notification sender: the kind and place only.
     match /corrections/{id} {
       allow read: if true;

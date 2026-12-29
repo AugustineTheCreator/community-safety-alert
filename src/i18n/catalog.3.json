@@ -2138,5 +2138,41 @@
   "where": [
    "constants/privacy"
   ]
+ },
+ {
+  "en": "If other people give this spot the same name, everyone will see it, without the house number.",
+  "where": [
+   "components/report/LocationPicker"
+  ]
+ },
+ {
+  "en": "Place names you correct",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "The name and the spot you gave it. When enough people agree, everyone sees the name, never who gave it.",
+  "where": [
+   "constants/privacy"
+  ]
+ },
+ {
+  "en": "Crime and attacks",
+  "where": [
+   "lib/placeRule"
+  ]
+ },
+ {
+  "en": "Road accidents",
+  "where": [
+   "lib/placeRule"
+  ]
+ },
+ {
+  "en": "Fires, floods and hazards",
+  "where": [
+   "lib/placeRule"
+  ]
  }
 ]

@@ -350,5 +350,9 @@
 "This is only the middle of {0}. Drag the pin to the exact spot.": "Àárín {0} nìkan ni èyí. Fa pínnì náà lọ sí ibi gan-an.",
 "We only know roughly where {0} is. Drag the pin to the exact spot.": "A kàn mọ ibi tí {0} wà ní ìfojúbù ni. Fa àmì náà lọ sí ibi gan-an.",
 "Only roughly here": "Ó wà ní àyíká ibí, kì í ṣe ibi gan-an",
-"Brings our list of streets and places to your phone. It can tell the area you look at (several kilometres wide), not your exact spot.": "Ó ń gbé àkójọ òpópónà àti ibi wa wá sórí fóònù rẹ. Ó lè mọ àgbègbè tí ò ń wò (tó fẹ̀ ní ọ̀pọ̀ kìlómítà), kì í ṣe ibi tí o wà gan-an."
+"Brings our list of streets and places to your phone. It can tell the area you look at (several kilometres wide), not your exact spot.": "Ó ń gbé àkójọ òpópónà àti ibi wa wá sórí fóònù rẹ. Ó lè mọ àgbègbè tí ò ń wò (tó fẹ̀ ní ọ̀pọ̀ kìlómítà), kì í ṣe ibi tí o wà gan-an.",
+"If other people give this spot the same name, everyone will see it. House numbers are never shared.": "Bí àwọn mìíràn bá fún ibí yìí ní orúkọ kan náà, gbogbo ènìyàn ni yóò rí i. A kì í pín nọ́ńbà ilé.",
+"Place names you correct": "Orúkọ ibi tí o ṣàtúnṣe",
+"The name and the spot you gave it. When enough people agree, everyone sees the name, never who gave it.": "Orúkọ náà àti ibi tí o fún. Tí àwọn ènìyàn tó pọ̀ tó bá gbà, gbogbo ènìyàn yóò rí orúkọ náà, ṣùgbọ́n kì í ṣe ẹni tó fún un.",
+"If other people give this spot the same name, everyone will see it, without the house number.": "Bí àwọn mìíràn bá fún ibí yìí ní orúkọ kan náà, gbogbo ènìyàn ni yóò rí i, láìsí nọ́ńbà ilé."
 }
