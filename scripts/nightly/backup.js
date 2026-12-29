@@ -12,7 +12,7 @@ const DAY = 864e5;
 const CHUNK = 900e3; // a document can hold 1 MB
 export const KEEP = { days: 7, weeks: 5 };
 const TOO_MANY = 12000; // records: above this it runs on Sundays only, to leave the day's free reads for people
-const TOP = ["incidents", "missing", "missingPhotos", "groups", "groupDays", "prefs", "users", "visits", "profiles", "moderators", "admins", "suspended", "accounts", "daily", "shares", "follows", "settings", "adminLog", "aiTuning", "aiFeedback", "newsFeedback", "newsReviews", "deletions"];
+const TOP = ["incidents", "missing", "missingPhotos", "groups", "groupDays", "prefs", "users", "visits", "profiles", "moderators", "admins", "suspended", "accounts", "daily", "shares", "follows", "placeNames", "settings", "adminLog", "aiTuning", "aiFeedback", "newsFeedback", "newsReviews", "deletions"];
 const INSIDE = ["updates", "confirmations", "flags", "overs", "safe", "private", "tips", "members"]; // "members" is also a list of its own
 // Never put back by itself: a family may have taken a post down, and phones and photos went with it.
 const NOT_RESTORED = /^(missing|missingPhotos)\//;
