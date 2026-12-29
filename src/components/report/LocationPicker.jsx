@@ -9,6 +9,7 @@ import "leaflet/dist/leaflet.css";
 import { EXACT_M, LOCATION_ROUGH, PIN_M, distanceKm, lastFix, locate } from "../../lib/geo";
 import { timeAgo } from "../../lib/format";
 import { metres, reverseGeocode } from "../../lib/geocode";
+import { giveName } from "../../lib/placeShared";
 import { SEARCH_PAUSE_MS, searchPlaces } from "../../lib/placeSearch";
 import { LAGOS, pickPinIcon } from "../../lib/mapIcons";
 import { MAX_LOCATION } from "../../lib/reports";
@@ -228,6 +229,9 @@ export default function LocationPicker({ value, onChange, near }) {
     const has = (x) => x && name.toLowerCase().includes(x.toLowerCase());
     onChange({ ...value, location: [name, has(rest) ? "" : rest].filter(Boolean).join(", ").slice(0, MAX_LOCATION), locationName: [name, has(town.split(",")[0]) ? "" : town].filter(Boolean).join(", "), addressSource: "person" });
     setNaming(null);
+    // A rough point would put the name on the wrong street.
+    const a = value.area || {};
+    if (value.coords && !(accuracy > EXACT_M)) giveName(name, value.coords, [a.hood, a.lga, a.state].filter(Boolean).join(", "));
   }
 
   const sourceLabel =
@@ -427,6 +431,7 @@ export default function LocationPicker({ value, onChange, near }) {
                     placeholder={tr("Street, landmark, bus stop…")}
                     className="w-full h-11 rounded-xl border border-slate-300 px-3 text-[15px] focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
+                  <p className="mt-1.5 text-xs text-slate-500">{tr("If other people give this spot the same name, everyone will see it, without the house number.")}</p>
                   <div className="mt-2 grid grid-cols-2 gap-2">
                     <button type="button" onClick={() => setNaming(null)} className="h-11 rounded-xl border border-slate-300 text-sm font-semibold">
                       {tr("Cancel")}

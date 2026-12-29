@@ -12,7 +12,7 @@ What comes out (all JSON):
   c/I_J.json     what is around a point, by 0.1 degree cell (a busy one says { split: 4 } and is in c/I_J/K.json):
                  { a: [[lga, state, polygon...]], s: [[street, line...]], l: [[learned street, lat, lng]],
                    p: [[landmark, lat, lng]], t: [[town or area, lat, lng]] }
-  q/abc.json     for the search box, by the first letters of each word: { r: [[name, where, lat, lng, kind]...] };
+  q/abc.json     for the search box, by the first letters of each word: { r: [[name, where, lat, lng, kind, off, [[house number, lat, lng]...]]...] };
                  { more: 1 } means there are longer ones too, by the first five letters
 Points are whole numbers: degrees x 100000.
 
@@ -101,6 +101,7 @@ def tidy(s):
     s = re.sub(r"[^a-z0-9]+", " ", s).strip()
     s = re.sub(r"\bb (?:stop|s)\b", "bus stop", s)
     s = " ".join(w if w == "st" and i == 0 else SHORT.get(w, w) for i, w in enumerate(s.split())).strip()
+    s = re.sub(r"\b1st\b", "first", re.sub(r"\b2nd\b", "second", re.sub(r"\b3rd\b", "third", s)))
     s = re.sub(r"(?<= )iii\b", "3", re.sub(r"(?<= )ii\b", "2", s))  # "Wuse II"
     return re.sub(r"\b(phase|zone|estate|layout|extension) i\b", r"\1 1", s)
 
@@ -143,9 +144,9 @@ def deduped(items, within):
     return kept
 
 
-STREET = re.compile(r"((?:[A-Za-z][\w’'.-]*\s+){1,4})(street|str|st|road|rd|avenue|ave|close|crescent|cres|way|lane|drive|dr|expressway|boulevard|blvd)\b", re.I)
+STREET = re.compile(r"((?:[A-Za-z][\w’'.-]*\s+){1,4}?)(street|str|st|road|rd|avenue|ave|close|crescent|cres|way|lane|drive|dr|expressway|boulevard|blvd)\b", re.I)
 KIND = {"str": "Street", "st": "Street", "rd": "Road", "ave": "Avenue", "cres": "Crescent", "dr": "Drive", "blvd": "Boulevard"}
-NOT_NAME = set("no off by along opposite opp beside behind after before at the and plot block suite shop near of on house km number first second floor flat adjacent close to from inside".split())
+NOT_NAME = set("no off by along opposite opp beside behind after before at the and plot block suite shop near of on house km number floor flat adjacent to from inside bustop stop bank ff".split())
 
 
 def streets_in(address):
@@ -156,7 +157,11 @@ def streets_in(address):
         while w and len(w[0]) < 2:  # "12 A Adeola Odeku Street"
             w = w[1:]
         if w and len("".join(w)) >= 4:
-            yield " ".join(w).title() + " " + KIND.get(m[2].lower(), m[2].title())
+            # The house number right before the name; not a kilometre, a plot or a shop.
+            before = address[: m.start()] + " ".join(m[1].split()[: last + 1])
+            num = re.search(r"(?:^|[^\d])(\d{1,4})\s*[A-Za-z]?(?:\s*[/&-]\s*\d+\w?)?[\s,.]*$", before)
+            other = re.search(r"\b(?:km|kilomet\w+|plot|block|shop|suite|flat|floor|room)\W*[\dA-Za-z]*\W*$", before, re.I)
+            yield " ".join(w).title() + " " + KIND.get(m[2].lower(), m[2].title()), int(num[1]) if num and not other and int(num[1]) else 0
 
 
 def official(rows, known):
@@ -228,15 +233,18 @@ def make(t, release, out):
         return ", ".join(p for p in (near, a[0], a[1]) if p)  # always ends with the local government and the state
 
     # Streets that have a name
-    streets = []
+    streets, main = [], []
     for r in row("transportation/segment"):
         n = clean((r["names"] or {}).get("primary"))
         if r["subtype"] == "road" and n and r["class"] not in ("footway", "path", "steps", "track", "cycleway"):
             streets.append((n, shapely.from_wkb(r["geometry"]).simplify(0.00008)))
+            main.append(r["class"] in ("motorway", "trunk", "primary", "secondary", "tertiary"))
     known = collections.defaultdict(list)
     for n, g in streets:
         c = g.centroid
         known[tidy(n)].append((c.y, c.x))
+        if tidy(n).split()[-1] not in COMMON:  # "First East Circular" on the map, "First East Circular Road" in addresses
+            known[tidy(n) + " road"].append((c.y, c.x))
 
     # Landmarks: OpenStreetMap's named buildings, grounds and stops are where the map draws them.
     marks = []
@@ -254,8 +262,11 @@ def make(t, release, out):
         lat, lng, sure = r["bbox"]["ymin"], r["bbox"]["xmin"], r["confidence"] or 0
         if at[(round(lat, 5), round(lng, 5))] >= 4 or sure < 0.4:
             continue
-        for s in streets_in(r["addresses"][0].get("freeform")):
-            notes[s].append((lat, lng, (r["names"] or {}).get("primary")))
+        said = list(streets_in(r["addresses"][0].get("freeform")))
+        for i, (s, number) in enumerate(said):
+            # "107 Owina St, off First East Circular Road", pinned by First East Circular Road: that agrees.
+            off = next((o for o, _ in said if tidy(o) != tidy(s) and any(km((lat, lng), k) < 0.6 for k in known.get(tidy(o), []))), "") if i == 0 else ""
+            notes[s].append((lat, lng, (r["names"] or {}).get("primary"), off, number))
         n = clean((r["names"] or {}).get("primary"))
         if not n or sure < 0.5 or r["basic_category"] not in PUBLIC:
             continue
@@ -267,20 +278,26 @@ def make(t, release, out):
         shops.append((sure, n, lat, lng))
     places = deduped(marks + shops, 1.0)
 
-    # Streets the map doesn't have, learned from two or more businesses close together that give the same one.
-    learned = []
+    # Streets the map doesn't have, learned from two or more businesses close together that give the same one, or
+    # from one whose address also names a street the map does have there ("off First East Circular Road").
+    learned, sure_ones, off_of = [], [], {}
     for name, spots in notes.items():
         left = spots
         while left:
             near = [p for p in left if km(p, left[0]) < 0.6]
             left = [p for p in left if p not in near]
-            if len({p[2] for p in near}) < 2:
+            offs = collections.Counter(p[3] for p in near if p[3])
+            if len({p[2] for p in near}) < 2 and not offs:
                 continue
             mid = (sorted(p[0] for p in near)[len(near) // 2], sorted(p[1] for p in near)[len(near) // 2])
-            # The same street on the map in the same city: these are more likely badly pinned than a second one.
-            if not any(km(mid, o) < 15 for o in known.get(tidy(name), [])):
-                learned.append((len(near) + 1, name, *mid))
-    learned = deduped(learned, 15.0)
+            # A city can have two streets of one name (Owina Street in Benin): believed when a neighbour agrees.
+            # Without one, the same name elsewhere in the city more likely means these are badly pinned.
+            if not any(km(mid, o) < (1 if offs else 15) for o in known.get(tidy(name), [])):
+                (sure_ones if offs else learned).append((len(near) + 1, name, *mid))
+                if offs:
+                    off_of[(name, *mid)] = offs.most_common(1)[0][0]
+    sure_ones = deduped(sure_ones, 1.5)
+    learned = sure_ones + [x for x in deduped(learned, 15.0) if not any(tidy(x[1]) == tidy(y[1]) and km(x[2:], y[2:]) < 15 for y in sure_ones)]
 
     # ---- Files ----
     shutil.rmtree(out, ignore_errors=True)
@@ -336,14 +353,43 @@ def make(t, release, out):
         entries.append((3, n, lat, lng, "s"))
     entries += [(2.5 if p[0] > 1 else 1 + p[0], p[1], p[2], p[3], "p") for p in places]
     entries += [(1, n, lat, lng, "l") for _, n, lat, lng in learned]
+    # Streets of one name in one city are told apart by the bigger road each is off.
+    main_ones = [(n, g) for (n, g), big in zip(streets, main) if big]
+    main_tree = STRtree([g for _, g in main_ones])
+    spots = collections.defaultdict(list)
+    for _, n, lat, lng, kind in entries:
+        if kind in "sl":
+            spots[tidy(n)].append((lat, lng))
+
+    def off(n, lat, lng):
+        if (n, lat, lng) in off_of:
+            return off_of[(n, lat, lng)]
+        if not any(0 < km((lat, lng), o) < 25 for o in spots[tidy(n)]):
+            return ""
+        p = Point(lng, lat)
+        near = [(main_ones[i][1].distance(p), main_ones[i][0]) for i in main_tree.query(p.buffer(0.012)) if not set(tidy(main_ones[i][0]).split()) - COMMON <= set(tidy(n).split())]
+        return min(near)[1] if near else ""
+
+    # House numbers from business addresses, each with the closest street of that name.
+    numbers = collections.defaultdict(dict)
+    for name, found in notes.items():
+        for lat, lng, _, _, number in found:
+            here = min(spots.get(tidy(name), []), key=lambda o: km((lat, lng), o), default=None)
+            on = here and (km((lat, lng), here) < 0.7 or any(km((lat, lng), o) < 0.25 for o in known.get(tidy(name), [])))
+            if number and on and km((lat, lng), here) < 3:
+                numbers[(tidy(name), here)].setdefault(number, [number, round(lat * 1e5), round(lng * 1e5)])
     files = collections.defaultdict(list)
     for rank, n, lat, lng, kind in entries:
         place = where(lat, lng, n)
         if place is None:
             continue
+        row_out = [n, place, whole(lat), whole(lng), kind]
+        if kind in "sl":
+            beside, nums = off(n, lat, lng), sorted(numbers[(tidy(n), (lat, lng))].values())[:80]
+            row_out += [beside, nums] if nums else [beside] if beside else []
         words = [w for w in dict.fromkeys(tidy(n).split()) if len(w) > 1]
         for w in [w for w in words if w not in COMMON] or words[:1]:
-            files[w].append((rank, [n, place, whole(lat), whole(lng), kind]))
+            files[w].append((rank, row_out))
     by3 = collections.defaultdict(dict)
     for w, v in files.items():
         by3[w[:3]][w] = v
@@ -361,7 +407,7 @@ def make(t, release, out):
         for k5, d5 in by5.items():
             write(f"q/{k5}.json", {"r": best(flat(d5))}) if k5 != k else None
         write(f"q/{k}.json", {"more": 1, "r": best(flat(d))[:900]})  # while only three or four letters are typed
-    counts = {"states": len({x[1] for x in lgas}), "lgas": len(lgas), "towns": len(towns), "streets": len({(tidy(n), round(g.centroid.y, 1), round(g.centroid.x, 1)) for n, g in streets}), "learned": len(learned), "places": len(places), "landmarks": len(naming), "cells": cells}
+    counts = {"states": len({x[1] for x in lgas}), "lgas": len(lgas), "towns": len(towns), "streets": len({(tidy(n), round(g.centroid.y, 1), round(g.centroid.x, 1)) for n, g in streets}), "learned": len(learned), "numbers": sum(len(v) for v in numbers.values()), "places": len(places), "landmarks": len(naming), "cells": cells}
     meta = {"release": release, "at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "counts": counts}
     write("meta.json", meta)
     open(f"{out}/README.md", "w").write("Made by scripts/places/make.py, twice a month. Don't edit by hand.\n\nStreets, boundaries, towns and named buildings: © OpenStreetMap contributors (ODbL). Businesses: Overture Maps Foundation, from Meta, Microsoft, Foursquare and others (CDLA Permissive 2.0, Apache 2.0, CC0), filtered and joined.\n")

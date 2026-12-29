@@ -8,7 +8,8 @@
 //   3. deletes activity records older than 90 days (their totals live on in daily/{day});
 //   4. tells the admins if the news runner has stopped;
 //   5. records how the run went in meta/nightly;
-//   6. makes a safety copy of the database (backup.js) and the list behind "Check a place" (history.js).
+//   6. makes a safety copy of the database (backup.js) and the list behind "Check a place" (history.js);
+//   7. shares the place names enough people agree on (names.js).
 // It never changes reports or anyone's data. It needs the FIREBASE_SERVICE_ACCOUNT secret; without it, it stops.
 import { cert, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
@@ -17,6 +18,7 @@ import { getMessaging } from "firebase-admin/messaging";
 import { checkStopped } from "../news/health.js";
 import { backupOnce } from "./backup.js";
 import { historyOnce } from "./history.js";
+import { namesOnce } from "./names.js";
 import { addDays, dayOf, dayStartMs, daysBetween, summarizeDay } from "../../src/lib/dailyStats.js";
 
 const KEEP_ACTIVITY_DAYS = 90;
@@ -176,6 +178,7 @@ try {
     error: null,
   });
   log("done");
+  await namesOnce({ db, Timestamp, log }).catch((err) => console.error("Place names failed:", err));
   // After the totals, so a problem here never stops them. How it went is shown in Admin → Settings → Backups.
   try {
     const copy = await backupOnce({ db, auth, Timestamp, log });
