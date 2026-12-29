@@ -66,7 +66,7 @@ export async function clearPerson({ db, FieldValue, uid, reports = "keep" }) {
     if (seat.exists || g.uid === uid) await d.ref.update({ ...(seat.exists ? { members: FieldValue.increment(-1) } : {}), ...(g.uid === uid ? { uid: GONE } : {}) });
   }
 
-  for (const name of ["groupDays", "pushSubs", "follows", "activity", "shares"]) await drop(await mine(name));
+  for (const name of ["groupDays", "pushSubs", "follows", "activity", "shares", "placeNames"]) await drop(await mine(name));
   for (const name of ["prefs", "users", "visits", "profiles", "moderators", "members", "accounts", "suspended"]) await db.doc(`${name}/${uid}`).delete();
   // What admins did stays on record, without saying to whom.
   for (const d of await mine("adminLog", "targetUid")) await d.ref.update({ targetUid: GONE, summary: "A deleted account", details: "" });
