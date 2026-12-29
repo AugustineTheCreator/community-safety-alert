@@ -5,17 +5,59 @@ import { around, cellOf, inFull, lookups, nameFor, partOf, pick, withPeople } fr
 import { peopleNames } from "./placeShared";
 
 const REPO = "AugustineTheCreator/community-safety-alert";
-const BASES = import.meta.env.VITE_PLACES_URL ? [import.meta.env.VITE_PLACES_URL] : [`https://cdn.jsdelivr.net/gh/${REPO}@places`, `https://raw.githubusercontent.com/${REPO}/places`];
+const OWN = import.meta.env.VITE_PLACES_URL; // tests
+const CDN = OWN || `https://cdn.jsdelivr.net/gh/${REPO}@places`;
+const GITHUB = OWN || `https://raw.githubusercontent.com/${REPO}/places`;
 const WAIT_MS = 6000;
 const got = new Map(); // path → promise, for this visit
 
+// Which list is the newest: GitHub knows within minutes. The file network can give the old one for 12 hours, and
+// phones keep a file for a week, so every file is asked for with the list's date in its address, and from
+// GitHub first while the list is new.
+const VERSION = "csa.places.version";
+const LOOK_MS = 6 * 3600e3;
+const NEW_MS = 36 * 3600e3;
+let version = null;
+async function readVersion() {
+  try {
+    const kept = JSON.parse(localStorage.getItem(VERSION));
+    if (kept?.at && Date.now() - kept.seen < LOOK_MS) return kept.at;
+  } catch {
+    /* no storage */
+  }
+  const at = (await readMeta())?.at || "";
+  try {
+    if (at) localStorage.setItem(VERSION, JSON.stringify({ at, seen: Date.now() }));
+  } catch {
+    /* no storage */
+  }
+  return at;
+}
+async function readMeta() {
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), 4000);
+  try {
+    const res = await fetch(`${GITHUB}/meta.json`, { signal: stop.signal, cache: "no-cache" });
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function read(path) {
+  version ||= readVersion();
+  const at = await version;
+  if (!at) version = null; // look again next time
+  const bases = OWN ? [OWN] : at && Date.now() - Date.parse(at) < NEW_MS ? [GITHUB, CDN] : [CDN, GITHUB];
+  const v = at ? `?v=${at.replace(/\D/g, "").slice(0, 12)}` : "";
   let failed = null;
-  for (const base of BASES) {
+  for (const base of bases) {
     const stop = new AbortController();
     const timer = setTimeout(() => stop.abort(), WAIT_MS);
     try {
-      const res = await fetch(`${base}/${path}`, { signal: stop.signal });
+      const res = await fetch(`${base}/${path}${v}`, { signal: stop.signal });
       if (res.ok) return await res.json();
       if (res.status !== 404) failed = new Error(`Place list: HTTP ${res.status}`);
     } catch (err) {
@@ -72,4 +114,4 @@ export async function searchList(q, options) {
 }
 
 // { release, at, counts }: how fresh the list is, for the Admin page.
-export const placesMeta = () => file("meta.json");
+export const placesMeta = () => readMeta();
