@@ -1,7 +1,8 @@
 // The app's own list of Nigerian places: streets, landmarks, towns and the real boundaries of the 774 local
 // governments. Small files, made twice a month by scripts/places/make.py on GitHub (branch "places"), read from
 // a free file network with GitHub itself as the spare. Only the file for the area around the point is fetched.
-import { around, cellOf, inFull, lookups, nameFor, partOf, pick } from "./placeNames";
+import { around, cellOf, inFull, lookups, nameFor, partOf, pick, withPeople } from "./placeNames";
+import { peopleNames } from "./placeShared";
 
 const REPO = "AugustineTheCreator/community-safety-alert";
 const BASES = import.meta.env.VITE_PLACES_URL ? [import.meta.env.VITE_PLACES_URL] : [`https://cdn.jsdelivr.net/gh/${REPO}@places`, `https://raw.githubusercontent.com/${REPO}/places`];
@@ -39,7 +40,8 @@ function file(path) {
 async function whatIsAround(lat, lng) {
   const id = cellOf(lat, lng);
   const cell = await file(`c/${id}.json`);
-  return around(cell?.split ? await file(`c/${id}/${partOf(lat, lng, cell.split)}.json`) : cell, lat, lng);
+  const [w, people] = await Promise.all([Promise.resolve(cell?.split ? file(`c/${id}/${partOf(lat, lng, cell.split)}.json`) : cell).then((c) => around(c, lat, lng)), peopleNames()]);
+  return withPeople(w, people, lat, lng);
 }
 
 // { locationName, address, area, broad, sure } or null (not in Nigeria). Throws when the list can't be reached.
@@ -62,10 +64,11 @@ async function entriesFor(word) {
 }
 // options: { what, where, near }, as in placeWords.splitPlace().
 export async function searchList(q, options) {
-  const ask = async (words, o) => pick((await Promise.all(lookups(words).map(entriesFor))).flat(), words, o);
+  const people = (await peopleNames()).map(([name, lat, lng, where]) => [name, where, lat * 1e5, lng * 1e5, "n"]);
+  const ask = async (words, o) => pick([...people, ...(await Promise.all(lookups(words).map(entriesFor))).flat()], words, o);
   const full = inFull(q); // "UNIBEN" → "university of benin"
   const found = [...(full ? await ask(full, { ...options, what: inFull(options.what) || options.what }) : []), ...(await ask(q, options))];
-  return found.filter((r, i) => found.findIndex((x) => x.name === r.name && x.lat === r.lat) === i).slice(0, 8);
+  return found.filter((r, i) => found.findIndex((x) => x.name === r.name && x.lat === r.lat) === i).slice(0, options.max || 8);
 }
 
 // { release, at, counts }: how fresh the list is, for the Admin page.

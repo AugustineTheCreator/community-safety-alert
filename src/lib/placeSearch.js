@@ -8,6 +8,7 @@ import { getGeocodingProvider } from "./geocodeSettings";
 import { loadMapsGeocoding, shortNameFrom, withTimeout } from "./geocode";
 import { areaTag, fromGoogle, fromPhoton } from "./areaTag";
 import { searchList } from "./places";
+import { findAddress, readAddress } from "./placeNames";
 import { knownPlaces, localMatches, splitPlace, tidy, withoutLead, wordsFound } from "./placeWords";
 import { tr } from "../i18n";
 
@@ -75,14 +76,14 @@ const ownResult = (r) => {
   return {
     id: `own-${r.kind}-${r.lat}-${r.lng}-${r.name}`,
     title: r.name,
-    detail: r.place,
+    detail: [r.beside && `off ${r.beside}`, r.place].filter(Boolean).join(", "),
     lat: r.lat,
     lng: r.lng,
-    address: `${r.name}, ${r.place}`,
+    address: [r.name, r.beside && `off ${r.beside}`, r.place].filter(Boolean).join(", "),
     locationName: [...new Set([r.name, parts[0]])].join(", "),
     area: areaTag({ state: parts[parts.length - 1], lga: parts[parts.length - 2] }),
     wide: r.kind === "t" || r.kind === "s",
-    about: r.kind === "l", // learned from addresses: only roughly there
+    about: r.kind === "l" || r.kind === "h", // learned from addresses, or a house number: only roughly there
   };
 };
 const ENOUGH = 5; // our own results; with fewer, the map service is asked too
@@ -95,6 +96,14 @@ async function photon(q, near) {
   const local = localMatches(q, places).map(asResult);
   const core = withoutLead(what) || what;
   const found = (await searchList(q, { what, where, near: where || near }).catch(() => [])).map(ownResult);
+  // "92 Owina Street, off Akpakpava Road, Benin": the number, the street and what it's off, each on its own.
+  const address = readAddress(q, places);
+  if (address) {
+    const placed = await findAddress(address, searchList, near).catch(() => []);
+    for (const r of placed.map(ownResult)) if (!found.some((x) => x.id === r.id)) found.push(r);
+    if (placed.length) return { results: found.slice(0, 8), failed: false };
+  }
+  const plain = address?.number ? q.replace(/^\D*\d+\w*\W+/, "") : q; // the map service doesn't know house numbers here
   let failed = null;
   const add = (list) => {
     for (const r of list) if (!found.some((x) => x.id === r.id || (x.title === r.title && Math.abs(x.lat - r.lat) < 0.005 && Math.abs(x.lng - r.lng) < 0.005))) found.push(r);
@@ -102,7 +111,7 @@ async function photon(q, near) {
   const fits = (r) => wordsFound(core, `${r.title} ${r.detail}`);
   const good = () => found.filter((r) => fits(r) === 1).length;
   const tries = [
-    () => ask(q, { near: where || near }),
+    () => ask(plain, { near: where || near }),
     where && (() => ask(core, { within: where })),
     !where && core !== tidy(q) && (() => ask(core, { near })),
     // Last: the most telling word alone, around the place named (or around here).

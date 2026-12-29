@@ -1,5 +1,5 @@
 // The Privacy page. Every line describes what the code really does: change it together with the code named here.
-export const PRIVACY_UPDATED = "2026-12-27";
+export const PRIVACY_UPDATED = "2026-12-29";
 export const PRIVACY = [
   {
     id: "short",
@@ -21,6 +21,7 @@ export const PRIVACY = [
       { title: "Your settings", text: "Your area, places you watch, quiet hours, language, and the names and numbers you add for “I'm safe”. When you're signed in they follow you to a new phone. The app shows them only to you." },
       { title: "Missing persons", text: "The person's name, age, photo, and where they were last seen are public once approved. Your number is hidden unless you choose to show it." },
       { title: "Groups", text: "Your phone number and your role, so our admin can check the group is real. Members never see them." },
+      { title: "Place names you correct", text: "The name and the spot you gave it. When enough people agree, everyone sees the name, never who gave it." },
       { title: "Notifications", text: "Your phone's notification address and the areas you watch, so alerts can reach you." },
       { title: "How the app is used", text: "Once a day: that you opened it, the kind of device, how you opened it, and the state and town of your area. Also which app you shared a link to. So we know where to improve." },
     ],
